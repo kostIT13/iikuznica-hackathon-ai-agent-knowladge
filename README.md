@@ -29,6 +29,12 @@ pnpm --dir web dev
 
 По умолчанию PostgreSQL использует локальный порт `5432`, Qdrant — `6333`. При работе с другим стендом задайте `DATABASE_URL` для SQLAlchemy в формате `postgresql+psycopg://…` и `QDRANT_URL` через переменные процесса. Команда `docker compose down` останавливает сервисы, сохраняя данные в именованных томах.
 
+### Цитаты и демо-доступ
+
+Для локального стенда с синтетическими документами задайте в окружении API два разных кода `DEMO_EMPLOYEE_CODE` и `DEMO_SPECIALIST_CODE`. Маршрут `POST /api/v1/demo/session` принимает JSON с полем `code` и выдаёт cookie на восемь часов. При открытии `GET /api/v1/citations/{chunk_id}` и ссылки на оригинал сервер проверяет сессию, публикацию версии и доступ по профилю. Схема ответа описана в [контракте API](docs/api/chat-v1.md).
+
+`DOCUMENT_FILES_ROOT` указывает каталог оригиналов и по умолчанию равен `fixtures/demo`. `ORGANIZATION_TIMEZONE` задаёт часовой пояс для статуса редакции и по умолчанию равен `Asia/Novosibirsk`.
+
 ## Проверки
 
 ~~~sh
@@ -37,6 +43,8 @@ uv run --locked ruff format --check .
 uv run --locked pytest
 pnpm --dir web build
 ~~~
+
+Для интеграционного теста реестра задайте `TEST_DATABASE_URL` на отдельную тестовую PostgreSQL с применёнными миграциями. Тест создаёт собственный документ и проверяет оба профиля, отзыв доступа и истечение сессии.
 
 ### Проверка LLM API
 

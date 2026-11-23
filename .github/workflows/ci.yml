@@ -14,9 +14,12 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
-      - run: uv run --locked pytest
       - run: docker compose up -d --wait --wait-timeout 60
       - run: uv run --locked alembic upgrade head
+      - run: uv run --locked alembic check
+      - run: uv run --locked pytest
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://kuznica:kuznica@127.0.0.1:5432/kuznica
       - name: Check live API and dependencies
         run: |
           uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 &
