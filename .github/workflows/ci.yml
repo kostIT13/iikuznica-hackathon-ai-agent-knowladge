@@ -41,3 +41,12 @@ jobs:
           package_json_file: web/package.json
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir web build
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+      - run: docker compose up -d --wait --wait-timeout 60 postgres
+      - run: uv run --locked alembic upgrade head
+      - run: uv run --locked python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml
+      - run: pnpm --dir web exec playwright install --with-deps chromium
+      - run: pnpm --dir web test:e2e
+      - if: always()
+        run: docker compose down
