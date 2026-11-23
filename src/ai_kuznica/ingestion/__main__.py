@@ -1,0 +1,55 @@
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+from sqlalchemy import create_engine
+from sqlalchemy.exc import SQLAlchemyError
+from yaml import YAMLError
+
+from ai_kuznica.config import Settings
+from ai_kuznica.documents.publication import publish_documents
+from ai_kuznica.ingestion.manifest import prepare_manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Publish a Markdown document bundle to PostgreSQL"
+    )
+    parser.add_argument("manifest", type=Path)
+    args = parser.parse_args()
+    settings = Settings.from_env()
+
+    try:
+        prepared = prepare_manifest(args.manifest, settings.document_files_root)
+    except (OSError, ValueError, YAMLError) as error:
+        parser.exit(1, f"Invalid manifest or source: {error}\n")
+
+    engine = create_engine(settings.database_url, connect_args={"connect_timeout": 3})
+    try:
+        citations = publish_documents(engine, prepared)
+    except ValueError as error:
+        parser.exit(1, f"Import rejected: {error}\n")
+    except SQLAlchemyError:
+        parser.exit(
+            1, "PostgreSQL import failed. Check the connection and apply migrations.\n"
+        )
+    finally:
+        engine.dispose()
+
+    print(
+        json.dumps(
+            {
+                "documents": len(prepared),
+                "versions": sum(len(document.versions) for document in prepared),
+                "chunks": len(citations),
+                "citations": [asdict(citation) for citation in citations],
+            },
+            default=str,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
