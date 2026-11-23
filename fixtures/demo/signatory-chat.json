@@ -1,0 +1,365 @@
+{
+  "scenarios": [
+    {
+      "name": "ask_for_amount",
+      "request": {
+        "client_message_id": "00000000-0000-4000-8000-000000000010",
+        "text": "Кто подписывает агентский договор для ООО «Альфа»?",
+        "as_of": "2026-11-15"
+      },
+      "events": [
+        {
+          "type": "run_started",
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 1
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 2,
+          "stage": "routing"
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 3,
+          "stage": "checking_versions"
+        },
+        {
+          "type": "result",
+          "run_id": "00000000-0000-4000-8000-000000000001",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 4,
+          "result": {
+            "run_id": "00000000-0000-4000-8000-000000000001",
+            "conversation_id": "00000000-0000-4000-8000-000000000002",
+            "as_of": "2026-11-15",
+            "status": "needs_clarification",
+            "generation_mode": "none",
+            "applied_conditions": {
+              "contract_type": "agency",
+              "legal_entity": "ООО «Альфа»"
+            },
+            "citations": [],
+            "clarification": {
+              "id": "00000000-0000-4000-8000-000000000030",
+              "field": "amount",
+              "question": "На какую сумму заключается договор в рублях?"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "answer_after_clarification",
+      "request": {
+        "client_message_id": "00000000-0000-4000-8000-000000000011",
+        "conversation_id": "00000000-0000-4000-8000-000000000002",
+        "clarification_id": "00000000-0000-4000-8000-000000000030",
+        "value": "5000000.00"
+      },
+      "events": [
+        {
+          "type": "run_started",
+          "run_id": "00000000-0000-4000-8000-000000000003",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 1
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000003",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 2,
+          "stage": "routing"
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000003",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 3,
+          "stage": "checking_versions"
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000003",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 4,
+          "stage": "generating"
+        },
+        {
+          "type": "result",
+          "run_id": "00000000-0000-4000-8000-000000000003",
+          "conversation_id": "00000000-0000-4000-8000-000000000002",
+          "sequence": 5,
+          "result": {
+            "run_id": "00000000-0000-4000-8000-000000000003",
+            "conversation_id": "00000000-0000-4000-8000-000000000002",
+            "as_of": "2026-11-15",
+            "status": "answered",
+            "generation_mode": "api",
+            "applied_conditions": {
+              "contract_type": "agency",
+              "legal_entity": "ООО «Альфа»",
+              "amount": "5000000.00",
+              "currency": "RUB"
+            },
+            "answer": {
+              "summary": "Агентский договор на 5 000 000 ₽ подписывает финансовый директор. Для этой суммы действует исключение из базового правила.",
+              "role": "финансовый директор"
+            },
+            "citations": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-000000000021",
+                "version_id": "agency-policy-2026-02",
+                "document_title": "Регламент Р-12. Агентские договоры",
+                "document_number": "Р-12",
+                "version_status": "current",
+                "effective_from": "2026-10-01",
+                "effective_to": null,
+                "locator": {
+                  "kind": "section",
+                  "section": "4.2"
+                },
+                "excerpt": "Агентский договор от имени ООО «Альфа» подписывает директор подразделения, если для такой сделки не установлено отдельное полномочие.",
+                "source_url": "/api/v1/documents/agency-policy/versions/agency-policy-2026-02/file"
+              },
+              {
+                "chunk_id": "00000000-0000-4000-8000-000000000022",
+                "version_id": "agency-exception-2026-07",
+                "document_title": "Приказ П-07. Полномочия по агентским договорам",
+                "document_number": "П-07",
+                "version_status": "current",
+                "effective_from": "2026-11-01",
+                "effective_to": null,
+                "locator": {
+                  "kind": "section",
+                  "section": "2.1"
+                },
+                "excerpt": "Агентский договор от имени ООО «Альфа» на сумму 5 000 000 рублей и более подписывает финансовый директор. Это правило применяется вместо базового правила пункта 4.2 регламента Р-12.",
+                "source_url": "/api/v1/documents/agency-exception/versions/agency-exception-2026-07/file"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "insufficient_authorized_evidence",
+      "request": {
+        "client_message_id": "00000000-0000-4000-8000-000000000012",
+        "text": "Кто подписывает агентский договор для ООО «Альфа» на 5 000 000 ₽?",
+        "as_of": "2026-11-15"
+      },
+      "events": [
+        {
+          "type": "run_started",
+          "run_id": "00000000-0000-4000-8000-000000000004",
+          "conversation_id": "00000000-0000-4000-8000-000000000005",
+          "sequence": 1
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000004",
+          "conversation_id": "00000000-0000-4000-8000-000000000005",
+          "sequence": 2,
+          "stage": "routing"
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000004",
+          "conversation_id": "00000000-0000-4000-8000-000000000005",
+          "sequence": 3,
+          "stage": "checking_versions"
+        },
+        {
+          "type": "result",
+          "run_id": "00000000-0000-4000-8000-000000000004",
+          "conversation_id": "00000000-0000-4000-8000-000000000005",
+          "sequence": 4,
+          "result": {
+            "run_id": "00000000-0000-4000-8000-000000000004",
+            "conversation_id": "00000000-0000-4000-8000-000000000005",
+            "as_of": "2026-11-15",
+            "status": "insufficient_evidence",
+            "generation_mode": "none",
+            "applied_conditions": {
+              "contract_type": "agency",
+              "legal_entity": "ООО «Альфа»",
+              "amount": "5000000.00",
+              "currency": "RUB"
+            },
+            "citations": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "search_only",
+      "request": {
+        "client_message_id": "00000000-0000-4000-8000-000000000013",
+        "text": "Что сказано в пункте 4.2 регламента Р-12?",
+        "as_of": "2026-11-15"
+      },
+      "events": [
+        {
+          "type": "run_started",
+          "run_id": "00000000-0000-4000-8000-000000000006",
+          "conversation_id": "00000000-0000-4000-8000-000000000007",
+          "sequence": 1
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000006",
+          "conversation_id": "00000000-0000-4000-8000-000000000007",
+          "sequence": 2,
+          "stage": "routing"
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000006",
+          "conversation_id": "00000000-0000-4000-8000-000000000007",
+          "sequence": 3,
+          "stage": "retrieving"
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000006",
+          "conversation_id": "00000000-0000-4000-8000-000000000007",
+          "sequence": 4,
+          "stage": "generating"
+        },
+        {
+          "type": "result",
+          "run_id": "00000000-0000-4000-8000-000000000006",
+          "conversation_id": "00000000-0000-4000-8000-000000000007",
+          "sequence": 5,
+          "result": {
+            "run_id": "00000000-0000-4000-8000-000000000006",
+            "conversation_id": "00000000-0000-4000-8000-000000000007",
+            "as_of": "2026-11-15",
+            "status": "search_only",
+            "generation_mode": "none",
+            "applied_conditions": {},
+            "citations": [
+              {
+                "chunk_id": "00000000-0000-4000-8000-000000000021",
+                "version_id": "agency-policy-2026-02",
+                "document_title": "Регламент Р-12. Агентские договоры",
+                "document_number": "Р-12",
+                "version_status": "current",
+                "effective_from": "2026-10-01",
+                "effective_to": null,
+                "locator": {
+                  "kind": "section",
+                  "section": "4.2"
+                },
+                "excerpt": "Агентский договор от имени ООО «Альфа» подписывает директор подразделения, если для такой сделки не установлено отдельное полномочие.",
+                "source_url": "/api/v1/documents/agency-policy/versions/agency-policy-2026-02/file"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "service_unavailable",
+      "request": {
+        "client_message_id": "00000000-0000-4000-8000-000000000014",
+        "text": "Кто подписывает агентский договор для ООО «Альфа»?",
+        "as_of": "2026-11-15"
+      },
+      "events": [
+        {
+          "type": "run_started",
+          "run_id": "00000000-0000-4000-8000-000000000008",
+          "conversation_id": "00000000-0000-4000-8000-000000000009",
+          "sequence": 1
+        },
+        {
+          "type": "stage_changed",
+          "run_id": "00000000-0000-4000-8000-000000000008",
+          "conversation_id": "00000000-0000-4000-8000-000000000009",
+          "sequence": 2,
+          "stage": "routing"
+        },
+        {
+          "type": "error",
+          "run_id": "00000000-0000-4000-8000-000000000008",
+          "conversation_id": "00000000-0000-4000-8000-000000000009",
+          "sequence": 3,
+          "error": {
+            "code": "SERVICE_UNAVAILABLE",
+            "message": "Сервис временно недоступен. Попробуйте ещё раз."
+          }
+        }
+      ]
+    }
+  ],
+  "run_snapshot": {
+    "run_id": "00000000-0000-4000-8000-000000000003",
+    "conversation_id": "00000000-0000-4000-8000-000000000002",
+    "status": "completed",
+    "result": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "conversation_id": "00000000-0000-4000-8000-000000000002",
+      "as_of": "2026-11-15",
+      "status": "answered",
+      "generation_mode": "api",
+      "applied_conditions": {
+        "contract_type": "agency",
+        "legal_entity": "ООО «Альфа»",
+        "amount": "5000000.00",
+        "currency": "RUB"
+      },
+      "answer": {
+        "summary": "Агентский договор на 5 000 000 ₽ подписывает финансовый директор. Для этой суммы действует исключение из базового правила.",
+        "role": "финансовый директор"
+      },
+      "citations": [
+        {
+          "chunk_id": "00000000-0000-4000-8000-000000000021",
+          "version_id": "agency-policy-2026-02",
+          "document_title": "Регламент Р-12. Агентские договоры",
+          "document_number": "Р-12",
+          "version_status": "current",
+          "effective_from": "2026-10-01",
+          "effective_to": null,
+          "locator": {
+            "kind": "section",
+            "section": "4.2"
+          },
+          "excerpt": "Агентский договор от имени ООО «Альфа» подписывает директор подразделения, если для такой сделки не установлено отдельное полномочие.",
+          "source_url": "/api/v1/documents/agency-policy/versions/agency-policy-2026-02/file"
+        },
+        {
+          "chunk_id": "00000000-0000-4000-8000-000000000022",
+          "version_id": "agency-exception-2026-07",
+          "document_title": "Приказ П-07. Полномочия по агентским договорам",
+          "document_number": "П-07",
+          "version_status": "current",
+          "effective_from": "2026-11-01",
+          "effective_to": null,
+          "locator": {
+            "kind": "section",
+            "section": "2.1"
+          },
+          "excerpt": "Агентский договор от имени ООО «Альфа» на сумму 5 000 000 рублей и более подписывает финансовый директор. Это правило применяется вместо базового правила пункта 4.2 регламента Р-12.",
+          "source_url": "/api/v1/documents/agency-exception/versions/agency-exception-2026-07/file"
+        }
+      ]
+    }
+  },
+  "http_error": {
+    "status": 409,
+    "body": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "error": {
+        "code": "RUN_IN_PROGRESS",
+        "message": "Запрос ещё выполняется."
+      }
+    }
+  }
+}
