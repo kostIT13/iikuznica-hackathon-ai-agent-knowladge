@@ -37,3 +37,13 @@ uv run --locked ruff format --check .
 uv run --locked pytest
 pnpm --dir web build
 ~~~
+
+### Проверка LLM API
+
+Используйте endpoint Chat Completions с поддержкой строгого `json_schema`. В окружении процесса задайте `LLM_BASE_URL` до `/chat/completions` (например, `https://api.openai.com/v1`), `LLM_MODEL` и `LLM_API_KEY`. Ключ передавайте через менеджер секретов или локальную переменную окружения. `LLM_TIMEOUT_SECONDS` по умолчанию равен 8.
+
+~~~sh
+uv run --locked python scripts/check_llm_api.py
+~~~
+
+Команда отправляет запросы по синтетическим документам, подставляя заранее размеченные выдержки. Она проверяет роль и ID цитат, выводит модель, задержку и счётчики токенов при наличии. Код выхода равен `1` при ошибке API или расхождении с эталоном. [Документация по JSON Schema в Chat Completions](https://developers.openai.com/api/docs/guides/structured-outputs)
