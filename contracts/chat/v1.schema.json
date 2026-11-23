@@ -1,0 +1,662 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ИИ Кузница — контракт чата v1",
+  "$defs": {
+    "Uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "Date": {
+      "type": "string",
+      "format": "date"
+    },
+    "DocumentKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "maxLength": 100
+    },
+    "ChatRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "client_message_id",
+            "text"
+          ],
+          "properties": {
+            "client_message_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "conversation_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "pattern": "\\S"
+            },
+            "as_of": {
+              "$ref": "#/$defs/Date"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "client_message_id",
+            "conversation_id",
+            "clarification_id",
+            "value"
+          ],
+          "properties": {
+            "client_message_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "conversation_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "clarification_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S"
+            }
+          }
+        }
+      ]
+    },
+    "Conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "contract_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "legal_entity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "stage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$",
+          "maxLength": 24
+        },
+        "currency": {
+          "const": "RUB"
+        }
+      },
+      "dependentRequired": {
+        "amount": [
+          "currency"
+        ],
+        "currency": [
+          "amount"
+        ]
+      }
+    },
+    "Clarification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "field",
+        "question"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "field": {
+          "enum": [
+            "amount",
+            "contract_type",
+            "legal_entity",
+            "stage"
+          ]
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "suggested_values": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "Citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chunk_id",
+        "version_id",
+        "document_title",
+        "version_status",
+        "effective_from",
+        "effective_to",
+        "locator",
+        "excerpt",
+        "source_url"
+      ],
+      "properties": {
+        "chunk_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "version_id": {
+          "$ref": "#/$defs/DocumentKey"
+        },
+        "document_title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "document_number": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "version_status": {
+          "enum": [
+            "current",
+            "archived",
+            "future"
+          ]
+        },
+        "effective_from": {
+          "$ref": "#/$defs/Date"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locator": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "section"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "section"
+                },
+                "section": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "page"
+              ],
+              "properties": {
+                "kind": {
+                  "const": "page"
+                },
+                "page": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6000
+        },
+        "source_url": {
+          "type": "string",
+          "pattern": "^/api/v1/documents/[A-Za-z0-9_-]+/versions/[A-Za-z0-9_-]+/file$"
+        }
+      }
+    },
+    "Answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        }
+      }
+    },
+    "Result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "conversation_id",
+        "status",
+        "as_of",
+        "generation_mode",
+        "applied_conditions",
+        "citations"
+      ],
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "conversation_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "status": {
+          "enum": [
+            "answered",
+            "needs_clarification",
+            "insufficient_evidence",
+            "conflicting_sources",
+            "search_only"
+          ]
+        },
+        "as_of": {
+          "$ref": "#/$defs/Date"
+        },
+        "generation_mode": {
+          "enum": [
+            "api",
+            "template",
+            "none"
+          ]
+        },
+        "applied_conditions": {
+          "$ref": "#/$defs/Conditions"
+        },
+        "answer": {
+          "$ref": "#/$defs/Answer"
+        },
+        "citations": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/Citation"
+          }
+        },
+        "clarification": {
+          "$ref": "#/$defs/Clarification"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "answered"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "answer"
+            ],
+            "properties": {
+              "generation_mode": {
+                "enum": [
+                  "api",
+                  "template"
+                ]
+              },
+              "citations": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "answer"
+              ]
+            },
+            "properties": {
+              "generation_mode": {
+                "const": "none"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "needs_clarification"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "clarification"
+            ],
+            "properties": {
+              "citations": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "clarification"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "conflicting_sources"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "citations": {
+                "minItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "search_only"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "citations": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_REQUEST",
+            "AUTH_REQUIRED",
+            "NOT_FOUND",
+            "IDEMPOTENCY_CONFLICT",
+            "RUN_IN_PROGRESS",
+            "RUN_CANCELLED",
+            "STALE_CLARIFICATION",
+            "RATE_LIMITED",
+            "SERVICE_UNAVAILABLE",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "HttpError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/Error"
+        },
+        "run_id": {
+          "$ref": "#/$defs/Uuid"
+        }
+      }
+    },
+    "RunSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "conversation_id",
+        "status"
+      ],
+      "properties": {
+        "run_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "conversation_id": {
+          "$ref": "#/$defs/Uuid"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "result": {
+          "$ref": "#/$defs/Result"
+        },
+        "error": {
+          "$ref": "#/$defs/Error"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "result"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "result"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "error"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "error"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "StreamEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "run_id",
+            "conversation_id",
+            "sequence"
+          ],
+          "properties": {
+            "type": {
+              "const": "run_started"
+            },
+            "run_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "conversation_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "run_id",
+            "conversation_id",
+            "sequence",
+            "stage"
+          ],
+          "properties": {
+            "type": {
+              "const": "stage_changed"
+            },
+            "run_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "conversation_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "stage": {
+              "enum": [
+                "routing",
+                "retrieving",
+                "checking_versions",
+                "generating"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "run_id",
+            "conversation_id",
+            "sequence",
+            "result"
+          ],
+          "properties": {
+            "type": {
+              "const": "result"
+            },
+            "run_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "conversation_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "result": {
+              "$ref": "#/$defs/Result"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "run_id",
+            "conversation_id",
+            "sequence",
+            "error"
+          ],
+          "properties": {
+            "type": {
+              "const": "error"
+            },
+            "run_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "conversation_id": {
+              "$ref": "#/$defs/Uuid"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "error": {
+              "$ref": "#/$defs/Error"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
