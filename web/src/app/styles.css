@@ -1,0 +1,97 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #f5ede2;
+  background: #181614;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.dashboard {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 12vh, 8rem) 1.5rem 3rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.75rem, 8vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+.subtitle {
+  margin: 0.8rem 0 2.5rem;
+  color: #d1bdaa;
+}
+
+.services {
+  padding: 1.25rem;
+  background: #231f1c;
+  border: 1px solid #4b3d34;
+  border-top: 3px solid #ce8e68;
+  border-radius: 0.75rem;
+}
+
+.services-header,
+.service-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+button {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #8e674f;
+  border-radius: 0.375rem;
+  color: #f4cfb7;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid #e2a481;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.summary {
+  color: #d1bdaa;
+}
+
+dl {
+  margin: 1rem 0 0;
+}
+
+.service-row {
+  padding: 0.75rem 0;
+  border-top: 1px solid #4b3d34;
+}
+
+dd {
+  margin: 0;
+  color: #f0ab93;
+}
+
+dd[data-status="ok"] {
+  color: #a9d9b7;
+}
