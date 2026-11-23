@@ -4,7 +4,12 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from ai_kuznica.access.sessions import SESSION_LIFETIME, DemoSessions, Profile
+from ai_kuznica.access.sessions import (
+    SESSION_LIFETIME,
+    DemoSessions,
+    Principal,
+    Profile,
+)
 from ai_kuznica.api.errors import ErrorResponse, auth_required
 
 COOKIE_NAME = "kuznica_session"
@@ -47,13 +52,13 @@ def create_demo_router(sessions: DemoSessions) -> APIRouter:
     return router
 
 
-def require_profile(sessions: DemoSessions | None) -> Callable[..., Profile]:
+def require_principal(sessions: DemoSessions | None) -> Callable[..., Principal]:
     def dependency(
         token: Annotated[str | None, Cookie(alias=COOKIE_NAME)] = None,
-    ) -> Profile:
-        profile = sessions.profile_for(token) if sessions else None
-        if profile is None:
+    ) -> Principal:
+        principal = sessions.principal_for(token) if sessions else None
+        if principal is None:
             raise auth_required()
-        return profile
+        return principal
 
     return dependency

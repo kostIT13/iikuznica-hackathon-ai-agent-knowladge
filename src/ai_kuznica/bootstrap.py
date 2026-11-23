@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from sqlalchemy import create_engine
 
 from ai_kuznica.access.sessions import DemoCodes, DemoSessions
+from ai_kuznica.agent.chat import Chat
+from ai_kuznica.api.chat import create_chat_router
 from ai_kuznica.api.demo import create_demo_router
 from ai_kuznica.api.documents import create_documents_router
 from ai_kuznica.api.errors import register_api_errors
@@ -33,14 +35,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         codes = DemoCodes(settings.demo_employee_code, settings.demo_specialist_code)
         sessions = DemoSessions(engine, codes)
         app.include_router(create_demo_router(sessions))
+    registry = DocumentRegistry(engine)
+    timezone = ZoneInfo(settings.organization_timezone)
     app.include_router(
         create_documents_router(
-            DocumentRegistry(engine),
+            registry,
             sessions,
             settings.document_files_root,
-            ZoneInfo(settings.organization_timezone),
+            timezone,
         )
     )
+    app.include_router(create_chat_router(Chat(engine, registry), sessions, timezone))
     return app
 
 

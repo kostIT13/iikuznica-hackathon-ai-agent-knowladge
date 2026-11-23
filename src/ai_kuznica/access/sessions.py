@@ -38,6 +38,12 @@ class Profile(StrEnum):
 
 
 @dataclass(frozen=True)
+class Principal:
+    session_id: str
+    profile: Profile
+
+
+@dataclass(frozen=True)
 class DemoCodes:
     employee: str = field(repr=False)
     specialist: str = field(repr=False)
@@ -87,17 +93,18 @@ class DemoSessions:
             )
         return token, profile
 
-    def profile_for(self, token: str | None) -> Profile | None:
+    def principal_for(self, token: str | None) -> Principal | None:
         if not token or len(token) != 43:
             return None
+        session_id = _digest(token)
         with self._engine.connect() as connection:
             profile = connection.scalar(
                 select(sessions.c.profile).where(
-                    sessions.c.token_hash == _digest(token),
+                    sessions.c.token_hash == session_id,
                     sessions.c.expires_at > func.now(),
                 )
             )
-        return Profile(profile) if profile is not None else None
+        return Principal(session_id, Profile(profile)) if profile is not None else None
 
 
 def _digest(token: str) -> str:

@@ -8,10 +8,10 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ai_kuznica.access.sessions import DemoSessions, Profile
-from ai_kuznica.api.demo import require_profile
+from ai_kuznica.access.sessions import DemoSessions, Principal
+from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.errors import ErrorResponse, not_found
-from ai_kuznica.documents.registry import DocumentRegistry
+from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.documents.sources import markdown_fingerprint, read_markdown
 
 SOURCE_TYPES = {
@@ -45,6 +45,39 @@ class CitationResponse(BaseModel):
     source_url: str
 
 
+def render_citation(citation: Citation, today: date) -> CitationResponse:
+    if today < citation.effective_from:
+        status = "future"
+    elif citation.effective_to is not None and today >= citation.effective_to:
+        status = "archived"
+    else:
+        status = "current"
+    if citation.page is not None:
+        locator: SectionLocator | PageLocator = PageLocator(
+            kind="page", page=citation.page
+        )
+    else:
+        assert citation.section is not None  # Enforced by the registry schema.
+        locator = SectionLocator(kind="section", section=citation.section)
+    number = (
+        {"document_number": citation.document_number}
+        if citation.document_number
+        else {}
+    )
+    return CitationResponse(
+        chunk_id=citation.chunk_id,
+        version_id=citation.version_id,
+        document_title=citation.document_title,
+        version_status=status,
+        effective_from=citation.effective_from,
+        effective_to=citation.effective_to,
+        locator=locator,
+        excerpt=citation.excerpt,
+        source_url=f"/api/v1/documents/{citation.document_id}/versions/{citation.version_id}/file",
+        **number,
+    )
+
+
 def create_documents_router(
     registry: DocumentRegistry,
     sessions: DemoSessions | None,
@@ -52,7 +85,7 @@ def create_documents_router(
     timezone: ZoneInfo,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["documents"])
-    AuthenticatedProfile = Annotated[Profile, Depends(require_profile(sessions))]
+    AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]
     root = source_root.resolve()
 
     @router.get(
@@ -61,46 +94,13 @@ def create_documents_router(
         response_model_exclude_unset=True,
     )
     def get_citation(
-        chunk_id: UUID, profile: AuthenticatedProfile, response: Response
+        chunk_id: UUID, principal: AuthenticatedPrincipal, response: Response
     ) -> CitationResponse:
-        citation = registry.get_citation(chunk_id, profile)
+        citation = registry.get_citation(chunk_id, principal.profile)
         if citation is None:
             raise not_found()
-
-        today = datetime.now(timezone).date()
-        if today < citation.effective_from:
-            status = "future"
-        elif citation.effective_to is not None and today >= citation.effective_to:
-            status = "archived"
-        else:
-            status = "current"
-
-        if citation.page is not None:
-            locator: SectionLocator | PageLocator = PageLocator(
-                kind="page", page=citation.page
-            )
-        else:
-            assert citation.section is not None  # Enforced by the registry schema.
-            locator = SectionLocator(kind="section", section=citation.section)
-
         response.headers["Cache-Control"] = "no-store"
-        number = (
-            {"document_number": citation.document_number}
-            if citation.document_number
-            else {}
-        )
-        return CitationResponse(
-            chunk_id=citation.chunk_id,
-            version_id=citation.version_id,
-            document_title=citation.document_title,
-            version_status=status,
-            effective_from=citation.effective_from,
-            effective_to=citation.effective_to,
-            locator=locator,
-            excerpt=citation.excerpt,
-            source_url=f"/api/v1/documents/{citation.document_id}/versions/{citation.version_id}/file",
-            **number,
-        )
+        return render_citation(citation, datetime.now(timezone).date())
 
     @router.get(
         "/documents/{document_id}/versions/{version_id}/file",
@@ -108,9 +108,9 @@ def create_documents_router(
         responses=ERROR_RESPONSES,
     )
     def get_file(
-        document_id: str, version_id: str, profile: AuthenticatedProfile
+        document_id: str, version_id: str, principal: AuthenticatedPrincipal
     ) -> Response:
-        source = registry.get_source(document_id, version_id, profile)
+        source = registry.get_source(document_id, version_id, principal.profile)
         if source is None or Path(source.path).anchor:
             raise not_found()
         try:

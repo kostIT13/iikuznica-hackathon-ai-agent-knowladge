@@ -4,6 +4,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
+from ai_kuznica.agent.chat import ChatError
+
 
 class ErrorDetails(BaseModel):
     code: str
@@ -51,3 +53,16 @@ def register_api_errors(app: FastAPI) -> None:
         return await handle_error(
             request, ApiError(503, "SERVICE_UNAVAILABLE", "Сервис временно недоступен.")
         )
+
+    @app.exception_handler(ChatError)
+    async def chat_error(request: Request, error: ChatError) -> JSONResponse:
+        status, message = {
+            "NOT_FOUND": (404, "Запрос не найден."),
+            "IDEMPOTENCY_CONFLICT": (
+                409,
+                "Этот идентификатор уже использован для другого запроса.",
+            ),
+            "STALE_CLARIFICATION": (409, "Это уточнение больше не актуально."),
+            "INVALID_REQUEST": (422, "Введите корректную сумму в рублях."),
+        }[error.code]
+        return await handle_error(request, ApiError(status, error.code, message))
