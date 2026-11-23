@@ -1,5 +1,6 @@
 import re
 from datetime import date
+from decimal import Decimal
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from typing import Annotated, Literal
@@ -10,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.documents.publication import PreparedDocument, PreparedVersion, Section
 from ai_kuznica.documents.sources import markdown_fingerprint, read_markdown
+from ai_kuznica.processes.publication import PreparedProcess, PreparedRule
 
 DocumentKey = Annotated[
     str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+$", max_length=100)
@@ -46,15 +48,41 @@ class DocumentSpec(ManifestModel):
     versions: list[VersionSpec] = Field(min_length=1)
 
 
+class EvidenceSpec(ManifestModel):
+    version_id: DocumentKey
+    section: str
+
+
+class RuleSpec(ManifestModel):
+    id: DocumentKey
+    role: str = Field(min_length=1, max_length=250)
+    currency: Literal["RUB"]
+    min_amount_inclusive: Decimal | None = Field(
+        default=None, ge=0, max_digits=24, decimal_places=2
+    )
+    evidence: EvidenceSpec
+    overrides: DocumentKey | None = None
+
+
+class ProcessSpec(ManifestModel):
+    id: DocumentKey
+    contract_type: str = Field(min_length=1, max_length=100)
+    legal_entity: str = Field(min_length=1, max_length=250)
+    complete_signatory_profiles: frozenset[Profile]
+    rules: list[RuleSpec] = Field(min_length=1)
+
+
 class Manifest(ManifestModel):
     format_version: Literal[1]
     default_as_of: date | None = None
     profiles: frozenset[Profile]
     documents: list[DocumentSpec] = Field(min_length=1)
-    processes: list[dict[str, object]] = Field(default_factory=list)
+    processes: list[ProcessSpec] = Field(default_factory=list)
 
 
-def prepare_manifest(manifest_path: Path, source_root: Path) -> list[PreparedDocument]:
+def prepare_manifest(
+    manifest_path: Path, source_root: Path
+) -> tuple[list[PreparedDocument], list[PreparedProcess]]:
     manifest = Manifest.model_validate(
         yaml.load(manifest_path.read_text(encoding="utf-8"), Loader=ManifestLoader)
     )
@@ -105,6 +133,65 @@ def prepare_manifest(manifest_path: Path, source_root: Path) -> list[PreparedDoc
                 number=document.number,
                 profiles=document.allowed_profiles,
                 versions=tuple(versions[key] for key in order),
+            )
+        )
+    return prepared, _prepare_processes(manifest, prepared)
+
+
+def _prepare_processes(
+    manifest: Manifest, documents: list[PreparedDocument]
+) -> list[PreparedProcess]:
+    evidence = {
+        (version.id, section.number)
+        for document in documents
+        for version in document.versions
+        for section in version.sections
+    }
+    process_ids: set[str] = set()
+    rule_ids: set[str] = set()
+    prepared = []
+    for process in manifest.processes:
+        if (
+            process.id in process_ids
+            or not process.complete_signatory_profiles <= manifest.profiles
+        ):
+            raise ValueError(f"Invalid or duplicate process: {process.id}")
+        process_ids.add(process.id)
+        rules = {}
+        dependencies = {}
+        for rule in process.rules:
+            if (
+                rule.id in rule_ids
+                or (rule.evidence.version_id, rule.evidence.section) not in evidence
+            ):
+                raise ValueError(f"Duplicate rule or missing evidence: {rule.id}")
+            rule_ids.add(rule.id)
+            rules[rule.id] = PreparedRule(
+                rule.id,
+                rule.role,
+                rule.min_amount_inclusive,
+                rule.evidence.version_id,
+                rule.evidence.section,
+                rule.overrides,
+            )
+            dependencies[rule.id] = (rule.overrides,) if rule.overrides else ()
+        if any(
+            rule.overrides and rule.overrides not in rules for rule in rules.values()
+        ):
+            raise ValueError(f"Unknown overridden rule in {process.id}")
+        try:
+            order = tuple(TopologicalSorter(dependencies).static_order())
+        except CycleError:
+            raise ValueError(
+                f"Signing rules contain a cycle for {process.id}"
+            ) from None
+        prepared.append(
+            PreparedProcess(
+                process.id,
+                process.contract_type,
+                process.legal_entity,
+                process.complete_signatory_profiles,
+                tuple(rules[key] for key in order),
             )
         )
     return prepared

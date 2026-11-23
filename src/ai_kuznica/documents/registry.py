@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Connection, Engine, select
 
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.documents.schema import (
@@ -38,6 +38,12 @@ class DocumentRegistry:
         self._engine = engine
 
     def get_citation(self, chunk_id: UUID, profile: Profile) -> Citation | None:
+        with self._engine.connect() as connection:
+            return self.get_citations(connection, [chunk_id], profile).get(chunk_id)
+
+    def get_citations(
+        self, connection: Connection, chunk_ids: list[UUID], profile: Profile
+    ) -> dict[UUID, Citation]:
         query = (
             self._authorized_versions(
                 profile,
@@ -53,11 +59,12 @@ class DocumentRegistry:
                 chunks.c.excerpt,
             )
             .join(chunks, chunks.c.version_id == document_versions.c.id)
-            .where(chunks.c.id == chunk_id)
+            .where(chunks.c.id.in_(chunk_ids))
         )
-        with self._engine.connect() as connection:
-            row = connection.execute(query).mappings().one_or_none()
-        return Citation(**row) if row is not None else None
+        return {
+            row["chunk_id"]: Citation(**row)
+            for row in connection.execute(query).mappings()
+        }
 
     def get_source(
         self, document_id: str, version_id: str, profile: Profile

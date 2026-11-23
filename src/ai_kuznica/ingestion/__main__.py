@@ -10,6 +10,7 @@ from yaml import YAMLError
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.publication import publish_documents
 from ai_kuznica.ingestion.manifest import prepare_manifest
+from ai_kuznica.processes.publication import publish_processes
 
 
 def main() -> int:
@@ -21,13 +22,17 @@ def main() -> int:
     settings = Settings.from_env()
 
     try:
-        prepared = prepare_manifest(args.manifest, settings.document_files_root)
+        prepared, processes = prepare_manifest(
+            args.manifest, settings.document_files_root
+        )
     except (OSError, ValueError, YAMLError) as error:
         parser.exit(1, f"Invalid manifest or source: {error}\n")
 
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 3})
     try:
-        citations = publish_documents(engine, prepared)
+        with engine.begin() as connection:
+            citations = publish_documents(connection, prepared)
+            publish_processes(connection, processes, citations)
     except ValueError as error:
         parser.exit(1, f"Import rejected: {error}\n")
     except SQLAlchemyError:

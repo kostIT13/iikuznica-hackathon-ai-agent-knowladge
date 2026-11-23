@@ -18,6 +18,7 @@ from ai_kuznica.documents.schema import (
     documents,
 )
 from ai_kuznica.ingestion.manifest import prepare_manifest
+from ai_kuznica.processes.schema import processes
 
 DEMO = Path(__file__).resolve().parents[1] / "fixtures" / "demo"
 
@@ -50,6 +51,13 @@ def test_cli_keeps_citation_ids_and_rolls_back_a_changed_version(
             version["id"] = prefix + version["id"]
             if "replaces" in version:
                 version["replaces"] = prefix + version["replaces"]
+    for process in manifest["processes"]:
+        process["id"] = prefix + process["id"]
+        for rule in process["rules"]:
+            rule["id"] = prefix + rule["id"]
+            rule["evidence"]["version_id"] = prefix + rule["evidence"]["version_id"]
+            if "overrides" in rule:
+                rule["overrides"] = prefix + rule["overrides"]
     manifest_path.write_text(
         yaml.safe_dump(manifest, allow_unicode=True), encoding="utf-8"
     )
@@ -115,5 +123,12 @@ def test_cli_keeps_citation_ids_and_rolls_back_a_changed_version(
             assert not grants
     finally:
         with engine.begin() as connection:
+            connection.execute(
+                delete(processes).where(
+                    processes.c.id.in_(
+                        [process["id"] for process in manifest["processes"]]
+                    )
+                )
+            )
             connection.execute(delete(documents).where(documents.c.id.in_(ids)))
         engine.dispose()

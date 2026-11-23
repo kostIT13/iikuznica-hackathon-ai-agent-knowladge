@@ -2,11 +2,12 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from ai_kuznica.access.sessions import metadata as access_metadata
+from ai_kuznica.agent.schema import metadata as agent_metadata
 from ai_kuznica.config import Settings
-from ai_kuznica.documents.schema import metadata as documents_metadata
+from ai_kuznica.processes.schema import metadata as domain_metadata
 
 database_url = Settings.from_env().database_url
-target_metadata = [access_metadata, documents_metadata]
+target_metadata = [access_metadata, domain_metadata, agent_metadata]
 
 
 def run_migrations_offline() -> None:

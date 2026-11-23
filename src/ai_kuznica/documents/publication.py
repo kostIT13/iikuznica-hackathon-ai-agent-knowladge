@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from sqlalchemy import Connection, Engine, delete, func, select
+from sqlalchemy import Connection, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.sessions import Profile
@@ -50,40 +50,39 @@ class PublishedCitation:
 
 
 def publish_documents(
-    engine: Engine, prepared: list[PreparedDocument]
+    connection: Connection, prepared: list[PreparedDocument]
 ) -> list[PublishedCitation]:
     citations: list[PublishedCitation] = []
-    with engine.begin() as connection:
-        connection.execute(select(func.pg_advisory_xact_lock(IMPORT_LOCK_ID)))
-        for document in prepared:
-            connection.execute(
-                insert(documents)
-                .values(id=document.id, title=document.title, number=document.number)
-                .on_conflict_do_update(
-                    index_elements=[documents.c.id],
-                    set_={"title": document.title, "number": document.number},
-                )
+    connection.execute(select(func.pg_advisory_xact_lock(IMPORT_LOCK_ID)))
+    for document in prepared:
+        connection.execute(
+            insert(documents)
+            .values(id=document.id, title=document.title, number=document.number)
+            .on_conflict_do_update(
+                index_elements=[documents.c.id],
+                set_={"title": document.title, "number": document.number},
             )
-            profiles = sorted(profile.value for profile in document.profiles)
-            connection.execute(
-                delete(document_acl).where(
-                    document_acl.c.document_id == document.id,
-                    document_acl.c.profile.not_in(profiles),
-                )
+        )
+        profiles = sorted(profile.value for profile in document.profiles)
+        connection.execute(
+            delete(document_acl).where(
+                document_acl.c.document_id == document.id,
+                document_acl.c.profile.not_in(profiles),
             )
-            if profiles:
-                connection.execute(
-                    insert(document_acl)
-                    .values(
-                        [
-                            {"document_id": document.id, "profile": profile}
-                            for profile in profiles
-                        ]
-                    )
-                    .on_conflict_do_nothing()
+        )
+        if profiles:
+            connection.execute(
+                insert(document_acl)
+                .values(
+                    [
+                        {"document_id": document.id, "profile": profile}
+                        for profile in profiles
+                    ]
                 )
-            for version in document.versions:
-                citations.extend(_publish_version(connection, document.id, version))
+                .on_conflict_do_nothing()
+            )
+        for version in document.versions:
+            citations.extend(_publish_version(connection, document.id, version))
     return citations
 
 
