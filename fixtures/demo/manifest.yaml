@@ -1,0 +1,53 @@
+format_version: 1
+default_as_of: "2026-11-15"
+profiles:
+  - employee
+  - specialist
+documents:
+  - id: agency-policy
+    number: Р-12
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-policy-2026-01
+        file: documents/agency-policy-2026-01.md
+        effective_from: "2026-07-01"
+        effective_to: "2026-10-01"
+      - id: agency-policy-2026-02
+        file: documents/agency-policy-2026-02.md
+        effective_from: "2026-10-01"
+        effective_to: null
+        replaces: agency-policy-2026-01
+  - id: agency-exception
+    number: П-07
+    allowed_profiles: [specialist]
+    versions:
+      - id: agency-exception-2026-07
+        file: documents/agency-exception-2026-07.md
+        effective_from: "2026-11-01"
+        effective_to: null
+processes:
+  - id: agency-contract
+    contract_type: agency
+    legal_entity: "ООО «Альфа»"
+    complete_signatory_profiles: [specialist]
+    rules:
+      - id: agency-signatory-archive
+        role: операционный директор
+        currency: RUB
+        evidence:
+          version_id: agency-policy-2026-01
+          section: "3.1"
+      - id: agency-signatory-base
+        role: директор подразделения
+        currency: RUB
+        evidence:
+          version_id: agency-policy-2026-02
+          section: "4.2"
+      - id: agency-signatory-exception
+        role: финансовый директор
+        currency: RUB
+        min_amount_inclusive: "5000000.00"
+        overrides: agency-signatory-base
+        evidence:
+          version_id: agency-exception-2026-07
+          section: "2.1"
