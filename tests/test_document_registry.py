@@ -17,6 +17,7 @@ from ai_kuznica.documents.schema import (
     document_versions,
     documents,
 )
+from ai_kuznica.documents.sources import markdown_fingerprint
 
 
 def test_document_registry_checks_session_publication_and_grants(tmp_path) -> None:
@@ -52,6 +53,7 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
                 effective_from=date(2020, 1, 1),
                 effective_to=date(2020, 2, 1),
                 source_path=source.name,
+                source_sha256=markdown_fingerprint(source.read_bytes()),
                 published=False,
             )
         )
@@ -137,6 +139,9 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
                 original = await specialist.get(source_path)
                 assert original.status_code == 200
                 assert original.text == citation.json()["excerpt"]
+                source.write_text("Другая редакция.", encoding="utf-8")
+                assert (await specialist.get(source_path)).status_code == 404
+                assert (await specialist.get(citation_path)).json() == citation.json()
                 assert (
                     await specialist.get(source_path.replace(document_id, "wrong", 1))
                 ).status_code == 404

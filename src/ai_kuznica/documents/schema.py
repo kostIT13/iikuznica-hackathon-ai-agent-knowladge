@@ -35,6 +35,7 @@ document_versions = Table(
     Column("effective_to", Date),
     Column("replaces_id", ForeignKey("document_versions.id", ondelete="SET NULL")),
     Column("source_path", Text, nullable=False),
+    Column("source_sha256", String(64)),
     Column("published", Boolean, nullable=False, server_default=false()),
     CheckConstraint(
         "effective_to IS NULL OR effective_from < effective_to",

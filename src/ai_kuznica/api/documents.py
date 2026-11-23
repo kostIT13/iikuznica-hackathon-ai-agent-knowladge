@@ -12,6 +12,7 @@ from ai_kuznica.access.sessions import DemoSessions, Profile
 from ai_kuznica.api.demo import require_profile
 from ai_kuznica.api.errors import ErrorResponse, not_found
 from ai_kuznica.documents.registry import DocumentRegistry
+from ai_kuznica.documents.sources import markdown_fingerprint, read_markdown
 
 SOURCE_TYPES = {
     ".md": "text/plain",
@@ -108,17 +109,27 @@ def create_documents_router(
     )
     def get_file(
         document_id: str, version_id: str, profile: AuthenticatedProfile
-    ) -> FileResponse:
-        source_path = registry.get_source_path(document_id, version_id, profile)
-        if source_path is None or Path(source_path).anchor:
+    ) -> Response:
+        source = registry.get_source(document_id, version_id, profile)
+        if source is None or Path(source.path).anchor:
             raise not_found()
         try:
-            path = (root / source_path).resolve()
+            path = (root / source.path).resolve()
         except (OSError, RuntimeError, ValueError):
             raise not_found() from None
         media_type = SOURCE_TYPES.get(path.suffix.lower())
         if not path.is_relative_to(root) or media_type is None or not path.is_file():
             raise not_found()
+
+        headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+        if source.sha256 is not None:
+            try:
+                content = read_markdown(path)
+            except (OSError, ValueError):
+                raise not_found() from None
+            if markdown_fingerprint(content) != source.sha256:
+                raise not_found()
+            return Response(content, media_type=media_type, headers=headers)
 
         return FileResponse(
             path,
@@ -127,7 +138,7 @@ def create_documents_router(
             content_disposition_type="attachment"
             if path.suffix.lower() == ".docx"
             else "inline",
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+            headers=headers,
         )
 
     return router
