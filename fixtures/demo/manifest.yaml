@@ -15,8 +15,13 @@ documents:
       - id: agency-policy-2026-02
         file: documents/agency-policy-2026-02.md
         effective_from: "2026-10-01"
-        effective_to: null
+        effective_to: "2027-01-01"
         replaces: agency-policy-2026-01
+      - id: agency-policy-2027-01
+        file: documents/agency-policy-2027-01.md
+        effective_from: "2027-01-01"
+        effective_to: null
+        replaces: agency-policy-2026-02
   - id: agency-exception
     number: П-07
     allowed_profiles: [specialist]
@@ -24,7 +29,7 @@ documents:
       - id: agency-exception-2026-07
         file: documents/agency-exception-2026-07.md
         effective_from: "2026-11-01"
-        effective_to: null
+        effective_to: "2027-01-01"
   - id: agency-review
     number: Р-18
     allowed_profiles: [employee, specialist]
@@ -32,6 +37,107 @@ documents:
       - id: agency-review-2026-01
         file: documents/agency-review-2026-01.md
         effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-checklist
+    number: Р-21
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-checklist-2026-01
+        file: documents/agency-checklist-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-counterparty
+    number: Р-23
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-counterparty-2026-01
+        file: documents/agency-counterparty-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-fee
+    number: Р-24
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-fee-2026-01
+        file: documents/agency-fee-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-invoice
+    number: Р-25
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-invoice-2026-01
+        file: documents/agency-invoice-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-redlines
+    number: Р-26
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-redlines-2026-01
+        file: documents/agency-redlines-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-risk
+    number: Р-27
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-risk-2026-01
+        file: documents/agency-risk-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-escalation
+    number: Р-28
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-escalation-2026-01
+        file: documents/agency-escalation-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-record
+    number: Р-29
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-record-2026-01
+        file: documents/agency-record-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-retention
+    number: Р-30
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-retention-2026-01
+        file: documents/agency-retention-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-report
+    number: Р-31
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-report-2026-01
+        file: documents/agency-report-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-amendment
+    number: Р-32
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-amendment-2026-01
+        file: documents/agency-amendment-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+  - id: agency-deadline
+    number: Р-33
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-deadline-2026-01
+        file: documents/agency-deadline-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
+      # Intentional overlap to exercise the conflict shown in the demo.
+      - id: agency-deadline-2026-02
+        file: documents/agency-deadline-2026-02.md
+        effective_from: "2026-11-01"
         effective_to: null
 processes:
   - id: agency-contract
@@ -59,3 +165,9 @@ processes:
         evidence:
           version_id: agency-exception-2026-07
           section: "2.1"
+      - id: agency-signatory-2027
+        role: руководитель договорной службы
+        currency: RUB
+        evidence:
+          version_id: agency-policy-2027-01
+          section: "4.2"
