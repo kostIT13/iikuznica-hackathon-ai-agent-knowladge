@@ -5,6 +5,7 @@ from hashlib import sha256
 from typing import Literal
 from uuid import UUID, uuid4
 
+import httpx
 from pydantic import BaseModel
 from sqlalchemy import Connection, Engine, func, select
 
@@ -15,8 +16,9 @@ from ai_kuznica.agent.signatory_input import (
     clarification_amount,
     question_entity,
 )
+from ai_kuznica.agent.workflow import ChatWorkflow, RunStatus, Stage, WorkflowInput
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
-from ai_kuznica.processes.signatory import Decision, DecisionStatus, resolve_signatory
+from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
 
 
 class ChatError(Exception):
@@ -27,6 +29,7 @@ class ChatError(Exception):
             "IDEMPOTENCY_CONFLICT",
             "STALE_CLARIFICATION",
             "INVALID_REQUEST",
+            "SERVICE_UNAVAILABLE",
         ],
     ) -> None:
         self.code = code
@@ -47,7 +50,7 @@ class RunResult(BaseModel):
     run_id: UUID
     conversation_id: UUID
     as_of: date
-    status: DecisionStatus
+    status: RunStatus
     legal_entity: str | None = None
     amount: Decimal | None = None
     role: str | None = None
@@ -59,13 +62,16 @@ class RunResult(BaseModel):
 class CompletedRun:
     result: RunResult
     citations: tuple[Citation, ...]
-    replayed: bool = False
+    stages: tuple[Stage, ...] = ()
 
 
 class Chat:
-    def __init__(self, engine: Engine, registry: DocumentRegistry) -> None:
+    def __init__(
+        self, engine: Engine, registry: DocumentRegistry, workflow: ChatWorkflow
+    ) -> None:
         self._engine = engine
         self._registry = registry
+        self._workflow = workflow
 
     def submit(
         self,
@@ -127,17 +133,15 @@ class Chat:
                 if amount is None:
                     raise ChatError("INVALID_REQUEST")
 
-            decision = Decision("insufficient_evidence")
-            if entity is not None:
-                decision = resolve_signatory(
+            text = message.text if isinstance(message, Question) else ""
+            try:
+                decision, stages = self._workflow.run(
+                    WorkflowInput(text, on_date, entity, amount),
                     connection,
-                    self._registry,
                     owner.profile,
-                    "agency",
-                    entity,
-                    on_date,
-                    amount,
                 )
+            except (EmbeddingUnavailable, httpx.HTTPError):
+                raise ChatError("SERVICE_UNAVAILABLE") from None
             result = RunResult(
                 run_id=uuid4(),
                 conversation_id=conversation_id or uuid4(),
@@ -161,7 +165,7 @@ class Chat:
                     result=result.model_dump(mode="json"),
                 )
             )
-            return CompletedRun(result, decision.citations)
+            return CompletedRun(result, decision.citations, stages=stages)
 
     def get(self, owner: Principal, run_id: UUID) -> CompletedRun:
         with self._engine.connect() as connection:
@@ -182,8 +186,15 @@ class Chat:
         citations = self._registry.get_citations(
             connection, result.citation_ids, owner.profile
         )
-        if len(citations) != len(result.citation_ids):
+        if len(citations) != len(result.citation_ids) or any(
+            citation.effective_from > result.as_of
+            or (
+                citation.effective_to is not None
+                and result.as_of >= citation.effective_to
+            )
+            for citation in citations.values()
+        ):
             raise ChatError("NOT_FOUND")
         return CompletedRun(
-            result, tuple(citations[key] for key in result.citation_ids), replayed=True
+            result, tuple(citations[key] for key in result.citation_ids)
         )

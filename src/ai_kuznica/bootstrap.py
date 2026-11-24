@@ -7,6 +7,7 @@ from sqlalchemy import create_engine
 
 from ai_kuznica.access.sessions import DemoCodes, DemoSessions
 from ai_kuznica.agent.chat import Chat
+from ai_kuznica.agent.workflow import ChatWorkflow
 from ai_kuznica.api.chat import create_chat_router
 from ai_kuznica.api.demo import create_demo_router
 from ai_kuznica.api.documents import create_documents_router
@@ -49,18 +50,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             timezone,
         )
     )
-    app.include_router(create_chat_router(Chat(engine, registry), sessions, timezone))
     hybrid = None
     if settings.embedding_model:
         hybrid = (
             BgeM3Encoder(settings.embedding_model),
             QdrantIndex(settings.qdrant_url, settings.embedding_model),
         )
-    app.include_router(
-        create_search_router(
-            DocumentSearch(engine, registry, hybrid), sessions, timezone
-        )
-    )
+    search = DocumentSearch(engine, registry, hybrid)
+    chat = Chat(engine, registry, ChatWorkflow(registry, search))
+    app.include_router(create_chat_router(chat, sessions, timezone))
+    app.include_router(create_search_router(search, sessions, timezone))
     return app
 
 

@@ -64,5 +64,6 @@ def register_api_errors(app: FastAPI) -> None:
             ),
             "STALE_CLARIFICATION": (409, "Это уточнение больше не актуально."),
             "INVALID_REQUEST": (422, "Введите корректную сумму в рублях."),
+            "SERVICE_UNAVAILABLE": (503, "Поиск временно недоступен."),
         }[error.code]
         return await handle_error(request, ApiError(status, error.code, message))

@@ -141,8 +141,7 @@ def _frames(run: CompletedRun, today: date) -> Iterator[str]:
         "conversation_id": str(run.result.conversation_id),
     }
     events = [{"type": "run_started"}]
-    if not run.replayed and run.result.legal_entity is not None:
-        events.append({"type": "stage_changed", "stage": "checking_versions"})
+    events.extend({"type": "stage_changed", "stage": stage} for stage in run.stages)
     events.append({"type": "result", "result": _render(run, today)})
     for sequence, event in enumerate(events, 1):
         payload = json.dumps({**event, **ids, "sequence": sequence}, ensure_ascii=False)
