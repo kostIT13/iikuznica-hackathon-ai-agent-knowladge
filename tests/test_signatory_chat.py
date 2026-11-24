@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import create_engine, delete
 
 from ai_kuznica.access.sessions import sessions
+from ai_kuznica.agent.generation import AnswerGenerator
 from ai_kuznica.agent.schema import runs
 from ai_kuznica.agent.signatory_input import amount_from_question, question_entity
 from ai_kuznica.bootstrap import create_app
@@ -21,6 +22,7 @@ from ai_kuznica.documents.schema import document_acl, document_versions, documen
 from ai_kuznica.ingestion.manifest import prepare_manifest
 from ai_kuznica.processes.publication import publish_processes
 from ai_kuznica.processes.schema import processes, signatory_rules
+from ai_kuznica.providers.llm import LlmSettings
 
 DEMO = Path("fixtures/demo")
 
@@ -119,7 +121,46 @@ def test_signing_rules_in_chat() -> None:
         return result
 
     async def verify() -> None:
-        app = create_app(settings)
+        provider_calls = []
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            payload = json.loads(request.content)
+            context = json.loads(payload["messages"][1]["content"])
+            provider_calls.append(context["question"])
+            assert all("П-07" not in item["title"] for item in context["evidence"])
+            if "Р-18" not in context["question"]:
+                return httpx.Response(429)
+            assert [item["id"] for item in context["evidence"]] == ["S1"]
+            assert "юрист договорного отдела" in context["evidence"][0]["text"]
+            return httpx.Response(
+                200,
+                json={
+                    "model": "test-model",
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {
+                                "content": json.dumps(
+                                    {
+                                        "claims": [
+                                            {
+                                                "text": "За проверку отвечает юрист договорного отдела.",
+                                                "source_ids": ["S1"],
+                                            }
+                                        ]
+                                    }
+                                )
+                            },
+                        }
+                    ],
+                },
+            )
+
+        generator = AnswerGenerator(
+            LlmSettings(httpx.URL("https://example.test/v1"), "test-model", "test-key"),
+            transport=httpx.MockTransport(respond),
+        )
+        app = create_app(settings, answer_generator=generator)
         async with app.router.lifespan_context(app):
             transport = httpx.ASGITransport(app=app)
             async with (
@@ -165,8 +206,34 @@ def test_signing_rules_in_chat() -> None:
                 stage = await submit(
                     employee, body("Кто ответственный за этап проверки по Р-18?")
                 )
-                assert stage["status"] == "search_only"
+                assert (
+                    stage["status"] == "answered" and stage["generation_mode"] == "api"
+                )
+                assert stage["answer"] == {
+                    "summary": "За проверку отвечает юрист договорного отдела."
+                }
                 assert "юрист договорного отдела" in stage["citations"][0]["excerpt"]
+                saved_stage = await employee.get("/api/v1/runs/" + stage["run_id"])
+                assert saved_stage.json()["result"] == stage
+                with engine.begin() as connection:
+                    connection.execute(
+                        delete(document_acl).where(
+                            document_acl.c.document_id == prefix + "agency-review",
+                            document_acl.c.profile == "employee",
+                        )
+                    )
+                assert (
+                    await employee.get("/api/v1/runs/" + stage["run_id"])
+                ).status_code == 404
+
+                fallback = await submit(
+                    employee, body("Что написано в пункте 4.2 Р-12?")
+                )
+                assert (
+                    fallback["status"] == "search_only"
+                    and fallback["generation_mode"] == "none"
+                )
+                assert fallback["citations"][0]["locator"]["section"] == "4.2"
 
                 missing = await submit(employee, body("Что сказано в П-07?"))
                 assert (
@@ -246,6 +313,7 @@ def test_signing_rules_in_chat() -> None:
                 )
                 assert overlap["status"] == "conflicting_sources"
                 assert len({item["version_id"] for item in overlap["citations"]}) == 2
+                assert len(provider_calls) == 2
 
     try:
         asyncio.run(verify())
