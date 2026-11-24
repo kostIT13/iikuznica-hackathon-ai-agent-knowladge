@@ -25,4 +25,42 @@ test("clarifies the amount and opens the exact source", async ({ page }) => {
   await originalLink.click();
   const original = await popupEvent;
   await expect(original.locator("body")).toContainText("Это правило применяется вместо базового правила пункта 4.2");
+  await original.close();
+
+  await page.getByRole("button", { name: "Р-12 Пункт 4.2" }).click();
+  await source.getByText("История редакций", { exact: true }).click();
+  await expect(source.getByText("Архивная", { exact: true })).toBeVisible();
+  await source.getByRole("button", { name: "Посмотреть редакцию agency-policy-2026-01" }).click();
+  const archive = source.getByRole("region", { name: "Выбранная редакция" });
+  await expect(archive.getByText("Пункт 3.1", { exact: true })).toBeVisible();
+  await expect(archive.locator("blockquote")).toContainText("подписывает операционный директор");
+  await expect(source.locator("article > blockquote")).toContainText("подписывает директор подразделения");
+  await expect(archive.getByRole("link", { name: "Открыть оригинал редакции" })).toHaveAttribute(
+    "href", "/api/v1/documents/agency-policy/versions/agency-policy-2026-01/file",
+  );
+});
+
+test("restores a saved result after the SSE stream closes early", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Код доступа").fill("e2e-specialist");
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await page.getByLabel("Вопрос", { exact: true }).fill("Кто подписывает агентский договор для ООО «Альфа» на 5 млн ₽?");
+  await page.getByLabel("Дата проверки").fill("2026-11-15");
+
+  await page.route("**/api/v1/chat/stream", async (route) => {
+    const upstream = await route.fetch();
+    expect(upstream.ok()).toBeTruthy();
+    const firstEvent = (await upstream.text()).split("\n\n")[0];
+    await route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: firstEvent + "\n\n",
+    });
+  }, { times: 1 });
+  const restored = page.waitForResponse((response) =>
+    response.url().includes("/api/v1/runs/") && response.status() === 200
+  );
+  await page.getByRole("button", { name: "Отправить", exact: true }).click();
+  await restored;
+  await expect(page.getByText("Договор подписывает финансовый директор.")).toHaveCount(1);
 });

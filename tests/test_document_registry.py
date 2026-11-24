@@ -32,6 +32,7 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
     version_id = f"{document_id}-01"
     citation_path = f"/api/v1/citations/{chunk_id}"
     source_path = f"/api/v1/documents/{document_id}/versions/{version_id}/file"
+    history_path = f"/api/v1/documents/{document_id}/versions"
     engine = create_engine(database_url)
     settings = Settings(
         database_url=database_url,
@@ -108,6 +109,7 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
 
                 pending = await specialist.get(citation_path)
                 assert pending.status_code == 404
+                assert (await specialist.get(history_path)).status_code == 404
                 with engine.begin() as connection:
                     connection.execute(
                         update(document_versions)
@@ -120,6 +122,26 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
                 assert restricted.status_code == missing.status_code == 404
                 assert restricted.json() == missing.json() == pending.json()
                 assert (await employee.get(source_path)).status_code == 404
+                denied_history = await employee.get(history_path)
+                missing_history = await employee.get(
+                    "/api/v1/documents/missing/versions"
+                )
+                assert denied_history.status_code == missing_history.status_code == 404
+                assert denied_history.json() == missing_history.json()
+
+                history = await specialist.get(history_path, params={"section": "3.1"})
+                assert history.headers["cache-control"] == "no-store"
+                assert history.json() == [
+                    {
+                        "version_id": version_id,
+                        "version_status": "archived",
+                        "effective_from": "2020-01-01",
+                        "effective_to": "2020-02-01",
+                        "preview_chunk_id": str(chunk_id),
+                        "source_url": source_path,
+                        "media_type": "text/plain",
+                    }
+                ]
 
                 citation = await specialist.get(citation_path)
                 assert citation.status_code == 200
@@ -154,6 +176,7 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
                     )
                 assert (await specialist.get(citation_path)).status_code == 404
                 assert (await specialist.get(source_path)).status_code == 404
+                assert (await specialist.get(history_path)).status_code == 404
 
                 with engine.begin() as connection:
                     token = sha256(session_tokens[-1].encode()).hexdigest()
