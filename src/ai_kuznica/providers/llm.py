@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 ErrorKind = Literal[
     "timeout", "unavailable", "http_error", "refusal", "invalid_response"
 ]
+REQUIRED_SETTINGS = ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY")
 
 
 class LlmError(RuntimeError):
@@ -28,8 +29,14 @@ class LlmSettings:
     timeout_seconds: float = 8.0
 
     @classmethod
+    def optional_from_env(cls) -> "LlmSettings | None":
+        if all(os.getenv(name, "").strip() for name in REQUIRED_SETTINGS):
+            return cls.from_env()
+        return None
+
+    @classmethod
     def from_env(cls) -> "LlmSettings":
-        names = ("LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY")
+        names = REQUIRED_SETTINGS
         values = {name: os.getenv(name, "").strip() for name in names}
         missing = [name for name in names if not values[name]]
         if missing:
