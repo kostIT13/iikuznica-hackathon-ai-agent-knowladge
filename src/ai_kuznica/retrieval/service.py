@@ -1,10 +1,11 @@
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
 import httpx
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.documents.publication import PreparedDocument, PublishedCitation
@@ -36,7 +37,14 @@ class DocumentSearch:
         self._hybrid = hybrid
 
     def search(
-        self, text: str, profile: Profile, as_of: date, limit: int
+        self,
+        text: str,
+        profile: Profile,
+        as_of: date,
+        limit: int,
+        *,
+        exact_only: bool = False,
+        connection: Connection | None = None,
     ) -> SearchResult:
         numbers = list(
             dict.fromkeys(
@@ -44,23 +52,28 @@ class DocumentSearch:
             )
         )
         section = SECTION.search(text)
-        with self._engine.connect() as connection:
-            versions = self._registry.search_scope(connection, profile, as_of)
+        with (
+            nullcontext(connection)
+            if connection is not None
+            else self._engine.connect()
+        ) as db:
+            versions = self._registry.search_scope(db, profile, as_of)
             exact = (
                 self._registry.find_exact(
-                    connection,
+                    db,
                     profile,
                     versions,
                     numbers,
                     section[1] if section else None,
                     limit,
+                    one_per_version=exact_only,
                 )
                 if numbers and versions
                 else []
             )
         mode: Literal["exact", "hybrid"] = "exact"
         ranked = []
-        if self._hybrid and versions:
+        if self._hybrid and versions and not exact_only:
             encoder, index = self._hybrid
             try:
                 ranked = index.query(encoder.encode([text])[0], versions, 20)
@@ -72,8 +85,12 @@ class DocumentSearch:
         ids = list(dict.fromkeys([*exact, *ranked]))
         if not ids:
             return SearchResult(mode, [])
-        with self._engine.connect() as connection:
-            authorized = self._registry.get_citations(connection, ids, profile)
+        with (
+            nullcontext(connection)
+            if connection is not None
+            else self._engine.connect()
+        ) as db:
+            authorized = self._registry.get_citations(db, ids, profile)
         evidence = [
             authorized[chunk_id]
             for chunk_id in ids

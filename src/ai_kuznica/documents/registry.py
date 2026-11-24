@@ -89,6 +89,8 @@ class DocumentRegistry:
         numbers: list[str],
         section: str | None,
         limit: int,
+        *,
+        one_per_version: bool = False,
     ) -> list[UUID]:
         query = (
             self._authorized_versions(profile, chunks.c.id)
@@ -99,15 +101,30 @@ class DocumentRegistry:
                     func.lower(documents.c.number), "[^[:alnum:]]", "", "g"
                 ).in_(numbers),
             )
-            .order_by(
-                document_versions.c.effective_from.desc(),
-                chunks.c.position,
-                chunks.c.id,
-            )
-            .limit(limit)
         )
         if section is not None:
             query = query.where(chunks.c.section == section)
+        if one_per_version:
+            ranked = query.add_columns(
+                document_versions.c.effective_from,
+                func.row_number()
+                .over(
+                    partition_by=document_versions.c.id,
+                    order_by=(chunks.c.position, chunks.c.id),
+                )
+                .label("position_in_version"),
+            ).subquery()
+            return list(
+                connection.scalars(
+                    select(ranked.c.id)
+                    .where(ranked.c.position_in_version == 1)
+                    .order_by(ranked.c.effective_from.desc(), ranked.c.id)
+                    .limit(limit)
+                )
+            )
+        query = query.order_by(
+            document_versions.c.effective_from.desc(), chunks.c.position, chunks.c.id
+        ).limit(limit)
         return list(connection.scalars(query))
 
     def get_source(
