@@ -2,11 +2,13 @@ import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
 const repository = fileURLToPath(new URL("../", import.meta.url));
+const webPort = process.env.PLAYWRIGHT_WEB_PORT || "5173";
+const webURL = `http://127.0.0.1:${webPort}`;
 
 export default defineConfig({
   testDir: "./tests",
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: webURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
   },
   projects: [
@@ -25,8 +27,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: "pnpm dev --host 127.0.0.1 --port 5173 --strictPort",
-      url: "http://127.0.0.1:5173",
+      command: `pnpm dev --host 127.0.0.1 --port ${Number(webPort)} --strictPort`,
+      url: webURL,
       reuseExistingServer: !process.env.CI,
     },
   ],

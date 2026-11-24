@@ -1,0 +1,272 @@
+{
+  "chat": [
+    {
+      "id": "current-edition",
+      "profile": "employee",
+      "question": "Какая редакция Р-12 действует?",
+      "as_of": "2026-11-15",
+      "expected_status": "search_only",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2026-02",
+          "section": "4.2"
+        }
+      ]
+    },
+    {
+      "id": "archived-edition",
+      "profile": "employee",
+      "question": "Какая редакция Р-12 действовала?",
+      "as_of": "2026-09-30",
+      "expected_status": "search_only",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2026-01",
+          "section": "3.1"
+        }
+      ]
+    },
+    {
+      "id": "future-edition",
+      "profile": "employee",
+      "question": "Какая редакция Р-12 будет действовать?",
+      "as_of": "2027-01-01",
+      "expected_status": "search_only",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2027-01",
+          "section": "4.2"
+        }
+      ]
+    },
+    {
+      "id": "review-owner",
+      "profile": "employee",
+      "question": "Кто ответственный за этап проверки по Р-18?",
+      "as_of": "2026-11-15",
+      "expected_status": "search_only",
+      "required_evidence": [
+        {
+          "version_id": "agency-review-2026-01",
+          "section": "2.3"
+        }
+      ],
+      "check_generation": true,
+      "required_excerpt": "юрист договорного отдела"
+    },
+    {
+      "id": "edition-conflict",
+      "profile": "employee",
+      "question": "Какая редакция Р-33 действует?",
+      "as_of": "2026-11-15",
+      "expected_status": "conflicting_sources",
+      "required_evidence": [
+        {
+          "version_id": "agency-deadline-2026-01",
+          "section": "2.2"
+        },
+        {
+          "version_id": "agency-deadline-2026-02",
+          "section": "2.2"
+        }
+      ]
+    },
+    {
+      "id": "restricted-edition",
+      "profile": "employee",
+      "question": "Какая редакция П-07 действует?",
+      "as_of": "2026-11-15",
+      "expected_status": "insufficient_evidence",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "agency-exception-2026-07"
+      ],
+      "forbidden_text": [
+        "П-07",
+        "Полномочия по агентским договорам",
+        "финансовый директор"
+      ]
+    },
+    {
+      "id": "future-signatory",
+      "profile": "specialist",
+      "question": "Кто подписывает агентский договор для ООО «Альфа» на 5 000 000 ₽?",
+      "as_of": "2027-01-01",
+      "expected_status": "answered",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2027-01",
+          "section": "4.2"
+        }
+      ],
+      "expected_role": "руководитель договорной службы",
+      "amount": "5000000.00"
+    }
+  ],
+  "search": [
+    {
+      "id": "policy-active",
+      "group": "numbered",
+      "profile": "employee",
+      "query": "Р-12 пункт 4.2",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2026-02",
+          "section": "4.2"
+        }
+      ]
+    },
+    {
+      "id": "policy-archive",
+      "group": "numbered",
+      "profile": "employee",
+      "query": "Р-12 пункт 3.1",
+      "as_of": "2026-09-30",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2026-01",
+          "section": "3.1"
+        }
+      ]
+    },
+    {
+      "id": "exception",
+      "group": "numbered",
+      "profile": "specialist",
+      "query": "П-07 пункт 2.1",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-exception-2026-07",
+          "section": "2.1"
+        }
+      ]
+    },
+    {
+      "id": "combined-signatory",
+      "group": "numbered",
+      "profile": "specialist",
+      "query": "Р-12 и П-07",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-policy-2026-02",
+          "section": "4.2"
+        },
+        {
+          "version_id": "agency-exception-2026-07",
+          "section": "2.1"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "group": "numbered",
+      "profile": "employee",
+      "query": "Р-18 пункт 2.3",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-review-2026-01",
+          "section": "2.3"
+        }
+      ]
+    },
+    {
+      "id": "contractor",
+      "group": "numbered",
+      "profile": "employee",
+      "query": "Р-23 пункт 3.2",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-counterparty-2026-01",
+          "section": "3.2"
+        }
+      ]
+    },
+    {
+      "id": "deadline",
+      "group": "numbered",
+      "profile": "employee",
+      "query": "Р-33 пункт 2.2",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-deadline-2026-01",
+          "section": "2.2"
+        },
+        {
+          "version_id": "agency-deadline-2026-02",
+          "section": "2.2"
+        }
+      ]
+    },
+    {
+      "id": "monthly-report",
+      "group": "numbered",
+      "profile": "employee",
+      "query": "Р-31 пункт 3.3",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-report-2026-01",
+          "section": "3.3"
+        }
+      ]
+    },
+    {
+      "id": "review-paraphrase",
+      "group": "paraphrased",
+      "profile": "employee",
+      "query": "Кому поручено изучить и согласовать проект агентского договора перед подписью?",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-review-2026-01",
+          "section": "2.3"
+        }
+      ]
+    },
+    {
+      "id": "report-paraphrase",
+      "group": "paraphrased",
+      "profile": "employee",
+      "query": "До какого числа следующего месяца посредник предоставляет подтверждение выполненных операций?",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-report-2026-01",
+          "section": "3.3"
+        }
+      ]
+    },
+    {
+      "id": "escalation-paraphrase",
+      "group": "paraphrased",
+      "profile": "employee",
+      "query": "Кого известить, если согласующие задержали решение на пару рабочих дней?",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-escalation-2026-01",
+          "section": "2.3"
+        }
+      ]
+    },
+    {
+      "id": "registration-paraphrase",
+      "group": "paraphrased",
+      "profile": "employee",
+      "query": "Кто присваивает регистрационный номер договору после сбора всех подписей?",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "agency-record-2026-01",
+          "section": "2.1"
+        }
+      ]
+    }
+  ]
+}
