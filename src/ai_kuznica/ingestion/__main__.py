@@ -14,7 +14,7 @@ from ai_kuznica.ingestion.manifest import prepare_manifest
 from ai_kuznica.processes.publication import publish_processes
 from ai_kuznica.retrieval.embeddings import BgeM3Encoder, EmbeddingUnavailable
 from ai_kuznica.retrieval.qdrant import QdrantIndex
-from ai_kuznica.retrieval.service import index_publication
+from ai_kuznica.retrieval.service import embed_publication, index_publication
 
 
 def main() -> int:
@@ -40,14 +40,18 @@ def main() -> int:
 
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 3})
     try:
+        vectors = (
+            embed_publication(prepared, BgeM3Encoder(model))
+            if args.index and model
+            else None
+        )
         with engine.begin() as connection:
             citations = publish_documents(connection, prepared)
             publish_processes(connection, processes, citations)
-            if args.index and model:
+            if vectors is not None and model:
                 index_publication(
-                    connection,
                     citations,
-                    BgeM3Encoder(model),
+                    vectors,
                     QdrantIndex(settings.qdrant_url, model),
                 )
     except (EmbeddingUnavailable, httpx.HTTPError):

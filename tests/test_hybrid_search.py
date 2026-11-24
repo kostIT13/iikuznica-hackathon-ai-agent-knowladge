@@ -18,7 +18,11 @@ from ai_kuznica.documents.registry import DocumentRegistry
 from ai_kuznica.documents.schema import document_acl, documents
 from ai_kuznica.retrieval.embeddings import Embedding
 from ai_kuznica.retrieval.qdrant import QdrantIndex
-from ai_kuznica.retrieval.service import DocumentSearch, index_publication
+from ai_kuznica.retrieval.service import (
+    DocumentSearch,
+    embed_publication,
+    index_publication,
+)
 
 
 class TestEncoder:
@@ -84,7 +88,9 @@ def test_search_filters_both_branches_and_rechecks_current_grants(
     try:
         with engine.begin() as connection:
             indexed = publish_documents(connection, prepared)
-            index_publication(connection, indexed, TestEncoder(), index)
+            index_publication(
+                indexed, embed_publication(prepared, TestEncoder()), index
+            )
 
         interrupted = bundle(
             "pending", "Р-66449", "Договор подписывает новый директор.", scope
@@ -94,7 +100,9 @@ def test_search_filters_both_branches_and_rechecks_current_grants(
             engine.begin() as connection,
         ):
             indexed = publish_documents(connection, [interrupted])
-            index_publication(connection, indexed, TestEncoder(), index)
+            index_publication(
+                indexed, embed_publication([interrupted], TestEncoder()), index
+            )
             raise ValueError("publication interrupted")
 
         exact = exact_search.search(

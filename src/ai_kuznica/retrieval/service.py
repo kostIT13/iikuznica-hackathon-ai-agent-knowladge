@@ -4,12 +4,12 @@ from datetime import date
 from typing import Literal
 
 import httpx
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Engine
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import PublishedCitation, read_index_excerpts
+from ai_kuznica.documents.publication import PreparedDocument, PublishedCitation
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
-from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable, Encoder
+from ai_kuznica.retrieval.embeddings import Embedding, EmbeddingUnavailable, Encoder
 from ai_kuznica.retrieval.qdrant import QdrantIndex
 
 NUMBER = re.compile(r"\b([а-яёa-z]{1,5})\s*[-–‑]\s*([0-9]+)\b", re.IGNORECASE)
@@ -87,19 +87,35 @@ class DocumentSearch:
         return SearchResult(mode, evidence[:limit])
 
 
+def embed_publication(
+    documents: list[PreparedDocument], encoder: Encoder
+) -> dict[tuple[str, str], Embedding]:
+    sections = [
+        ((version.id, section.number), section.excerpt)
+        for document in documents
+        for version in document.versions
+        for section in version.sections
+    ]
+    vectors = {}
+    for start in range(0, len(sections), 32):
+        batch = sections[start : start + 32]
+        encoded = encoder.encode([text for _, text in batch])
+        vectors.update(
+            (key, embedding) for (key, _), embedding in zip(batch, encoded, strict=True)
+        )
+    return vectors
+
+
 def index_publication(
-    connection: Connection,
     citations: list[PublishedCitation],
-    encoder: Encoder,
+    vectors: dict[tuple[str, str], Embedding],
     index: QdrantIndex,
 ) -> None:
     for start in range(0, len(citations), 32):
         batch = citations[start : start + 32]
-        excerpts = read_index_excerpts(connection, [item.chunk_id for item in batch])
-        embeddings = encoder.encode([excerpts[item.chunk_id] for item in batch])
         index.upsert(
             [
-                (item.chunk_id, item.version_id, embedding)
-                for item, embedding in zip(batch, embeddings, strict=True)
+                (item.chunk_id, item.version_id, vectors[item.version_id, item.section])
+                for item in batch
             ]
         )
