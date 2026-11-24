@@ -90,7 +90,10 @@ def evaluate_chat(client, case, llm):
 
     if case.get("check_generation"):
         require(("generating" in stages) == (llm != "off"), "generation stage")
-        require(generation == ("api" if llm == "api" else "none"), "generation mode")
+        require(
+            generation == ("api" if llm == "api" else "none"),
+            f"generation mode {generation}, chat status {result['status']}",
+        )
         if llm == "api":
             expected_status = "answered"
         require(required <= actual, "missing stage citation")
@@ -244,7 +247,7 @@ def search_metrics(rows):
     }
 
 
-def run(base_url, mode, llm):
+def run(base_url, mode, llm, generation_runs=1):
     cases = read_cases("acceptance.json")
     with ExitStack() as stack:
         clients = {}
@@ -265,6 +268,19 @@ def run(base_url, mode, llm):
             case["id"]: record(evaluate_chat, clients[case["profile"]], case, llm)
             for case in read_cases("signatory.json") + cases["chat"]
         }
+        generation = {}
+        if llm == "api":
+            generation = {
+                case["id"]: [
+                    chat[case["id"]],
+                    *[
+                        record(evaluate_chat, clients[case["profile"]], case, llm)
+                        for _ in range(generation_runs - 1)
+                    ],
+                ]
+                for case in cases["chat"]
+                if case.get("check_generation")
+            }
         search = {
             case["id"]: {
                 "group": case["group"],
@@ -285,12 +301,26 @@ def run(base_url, mode, llm):
         ),
     }
     acceptance = ranking["acceptance"]
+    generation_results = [row for rows in generation.values() for row in rows]
     passed = (
-        all("error" not in row for row in [isolation, *chat.values(), *search.values()])
+        all(
+            "error" not in row
+            for row in [
+                isolation,
+                *chat.values(),
+                *search.values(),
+                *generation_results,
+            ]
+        )
         and acceptance is not None
         and acceptance["recall_at_10"] >= 0.85
         and timings["chat"]["p95_ms"] <= 8000
     )
+    if llm == "api":
+        timings["generation_cases"] = latency(
+            [row["elapsed_ms"] for row in generation_results if "elapsed_ms" in row]
+        )
+        passed = passed and timings["generation_cases"].get("p95_ms", math.inf) <= 8000
     return {
         "passed": passed,
         "search_mode": mode,
@@ -300,6 +330,7 @@ def run(base_url, mode, llm):
         "latency": timings,
         "chat": chat,
         "search": search,
+        "generation_cases": generation,
     }
 
 
@@ -308,9 +339,19 @@ def main():
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--search-mode", choices=("exact", "hybrid"), default="exact")
     parser.add_argument("--llm", choices=("off", "fallback", "api"), default="off")
+    parser.add_argument(
+        "--generation-runs",
+        type=int,
+        default=1,
+        help="number of independent runs per live generation case (default: 1)",
+    )
     args = parser.parse_args()
+    if args.generation_runs < 1 or (args.generation_runs != 1 and args.llm != "api"):
+        parser.error(
+            "--generation-runs must be positive and requires --llm api to repeat"
+        )
     try:
-        report = run(args.base_url, args.search_mode, args.llm)
+        report = run(args.base_url, args.search_mode, args.llm, args.generation_runs)
     except (ValueError, KeyError, httpx.HTTPError) as exc:
         message = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
         print(f"Evaluation setup failed: {message}", file=sys.stderr)
