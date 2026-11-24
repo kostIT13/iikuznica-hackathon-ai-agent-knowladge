@@ -1,18 +1,8 @@
 import { useEffect, useState } from "react";
 import { getCitation, type Citation } from "../../shared/api/chat";
 import { ApiError, errorText } from "../../shared/api/http";
-
-const VERSION_LABEL = { current: "Действует", archived: "Архивная", future: "Будущая" };
-const FILE_PATH = /^\/api\/v1\/documents\/[A-Za-z0-9_-]+\/versions\/[A-Za-z0-9_-]+\/file$/;
-const dateFormat = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "UTC" });
-
-export function formatDate(date: string): string {
-  return dateFormat.format(new Date(date + "T00:00:00Z"));
-}
-
-export function locatorLabel(locator: Citation["locator"]): string {
-  return locator.kind === "section" ? "Пункт " + locator.section : "Страница " + locator.page;
-}
+import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "./format";
+import { VersionHistory } from "./VersionHistory";
 
 type SourceState =
   | { selection: { id: string }; data: Citation }
@@ -53,13 +43,19 @@ export function SourcePanel({
       {!selection && <p className="muted">Откройте цитату в ответе, чтобы увидеть пункт и редакцию документа.</p>}
       {selection && !active && <p className="muted" role="status">Загружаем цитату…</p>}
       {active && "error" in active && <p className="problem" role="alert">{active.error}</p>}
-      {active && "data" in active && <SourceDetails citation={active.data} />}
+      {active && "data" in active && (
+        <SourceDetails citation={active.data} onSessionExpired={onSessionExpired} />
+      )}
     </aside>
   );
 }
 
-function SourceDetails({ citation }: { citation: Citation }) {
-  const { effective_from: from, effective_to: to } = citation;
+function SourceDetails({ citation, onSessionExpired }: {
+  citation: Citation;
+  onSessionExpired: () => void;
+}) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const file = FILE_PATH.exec(citation.source_url);
   return (
     <article className="source-detail">
       <div className="source-location">
@@ -71,14 +67,24 @@ function SourceDetails({ citation }: { citation: Citation }) {
         <div><dt>Редакция</dt><dd>{citation.version_id}</dd></div>
         <div>
           <dt>Период действия</dt>
-          <dd>С {formatDate(from)}{to ? " по " + formatDate(to) + " (не включительно)" : ""}</dd>
+          <dd>{formatPeriod(citation.effective_from, citation.effective_to)}</dd>
         </div>
       </dl>
       <blockquote>{citation.excerpt}</blockquote>
-      {FILE_PATH.test(citation.source_url) && (
-        <a className="button secondary" href={citation.source_url} target="_blank" rel="noopener">
-          Открыть оригинал
-        </a>
+      {file && (
+        <>
+          <a className="button secondary" href={citation.source_url} target="_blank" rel="noopener">
+            Открыть оригинал
+          </a>
+          <details className="version-history" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
+            <summary>История редакций</summary>
+            {historyOpen && (
+              <VersionHistory
+                documentId={file[1]} citation={citation} onSessionExpired={onSessionExpired}
+              />
+            )}
+          </details>
+        </>
       )}
     </article>
   );

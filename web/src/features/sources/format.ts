@@ -1,0 +1,17 @@
+import type { Citation } from "../../shared/api/chat";
+
+export const VERSION_LABEL = { current: "Действует", archived: "Архивная", future: "Будущая" };
+export const FILE_PATH = /^\/api\/v1\/documents\/([A-Za-z0-9_-]+)\/versions\/([A-Za-z0-9_-]+)\/file$/;
+const dateFormat = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "UTC" });
+
+export function formatDate(date: string): string {
+  return dateFormat.format(new Date(date + "T00:00:00Z"));
+}
+
+export function locatorLabel(locator: Citation["locator"]): string {
+  return locator.kind === "section" ? "Пункт " + locator.section : "Страница " + locator.page;
+}
+
+export function formatPeriod(from: string, to: string | null): string {
+  return "С " + formatDate(from) + (to ? " по " + formatDate(to) + " (не включительно)" : "");
+}

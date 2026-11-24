@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { formatDate, locatorLabel, SourcePanel } from "../sources/SourcePanel";
+import { formatDate, locatorLabel } from "../sources/format";
+import { SourcePanel } from "../sources/SourcePanel";
 import { sendChat, type ChatRequest, type Citation, type Result, type Stage } from "../../shared/api/chat";
 import { ApiError, errorText } from "../../shared/api/http";
 
@@ -195,7 +196,7 @@ function Answer({ result, selectedId, showSource }: {
   const conditions = result.applied_conditions;
   const answer = {
     insufficient_evidence: "Недостаточно доступных оснований для ответа.",
-    conflicting_sources: "В действующих источниках указаны разные правила.",
+    conflicting_sources: "Есть конфликт источников. Сравните приведённые пункты и даты редакций.",
     search_only: "Найдены выдержки из документов.",
   };
   let text: string;
