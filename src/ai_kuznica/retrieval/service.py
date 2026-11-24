@@ -44,6 +44,7 @@ class DocumentSearch:
         limit: int,
         *,
         exact_only: bool = False,
+        prefer_exact: bool = False,
         connection: Connection | None = None,
     ) -> SearchResult:
         numbers = list(
@@ -73,7 +74,12 @@ class DocumentSearch:
             )
         mode: Literal["exact", "hybrid"] = "exact"
         ranked = []
-        if self._hybrid and versions and not exact_only:
+        if (
+            self._hybrid
+            and versions
+            and not exact_only
+            and not (prefer_exact and exact)
+        ):
             encoder, index = self._hybrid
             try:
                 ranked = index.query(encoder.encode([text])[0], versions, 20)

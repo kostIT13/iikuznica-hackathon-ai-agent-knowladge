@@ -189,6 +189,7 @@ class ChatWorkflow:
             runtime.context.profile,
             state["question"].as_of,
             8,
+            prefer_exact=state["intent"] == "stage",
             connection=runtime.context.connection,
         )
         return {

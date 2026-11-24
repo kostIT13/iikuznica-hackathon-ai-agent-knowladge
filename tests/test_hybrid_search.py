@@ -111,7 +111,17 @@ def test_search_filters_both_branches_and_rechecks_current_grants(
         assert exact.mode == "exact" and [
             item.document_id for item in exact.citations
         ] == [visible.id]
-        matches = search.search("Кто визирует договор?", Profile.EMPLOYEE, on_date, 10)
+        preferred = search.search(
+            "Кто подписывает по Р-92354?",
+            Profile.EMPLOYEE,
+            on_date,
+            10,
+            prefer_exact=True,
+        )
+        assert preferred.mode == "exact" and preferred.citations == exact.citations
+        matches = search.search(
+            "Кто визирует договор?", Profile.EMPLOYEE, on_date, 10, prefer_exact=True
+        )
         assert matches.mode == "hybrid"
         assert matches.citations[0].document_id == visible.id
         assert {item.document_id for item in matches.citations}.isdisjoint(
