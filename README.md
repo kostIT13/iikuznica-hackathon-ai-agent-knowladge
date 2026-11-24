@@ -63,7 +63,9 @@ uv run --locked --extra retrieval python -m ai_kuznica.ingestion fixtures/demo/m
 uv run --locked --extra retrieval uvicorn ai_kuznica.bootstrap:app
 ~~~
 
-Индекс использует UUID фрагмента и ID редакции. Текст цитат и права остаются в PostgreSQL. Смена значения `BGE_M3_MODEL` требует индексации тем же значением. Если Qdrant недоступен, поиск выдаёт доступные точные совпадения при их наличии. Подключение поиска к ответам чата выполняется отдельно. [Гибридные запросы Qdrant](https://qdrant.tech/documentation/search/hybrid-queries/), [BGE-M3](https://huggingface.co/BAAI/bge-m3)
+Индекс использует UUID фрагмента и ID редакции. Текст цитат и права остаются в PostgreSQL. Смена значения `BGE_M3_MODEL` требует индексации тем же значением. Если Qdrant недоступен, поиск выдаёт доступные точные совпадения при их наличии. [Гибридные запросы Qdrant](https://qdrant.tech/documentation/search/hybrid-queries/), [BGE-M3](https://huggingface.co/BAAI/bge-m3)
+
+Чат использует LangGraph для маршрутизации. Вопрос «Какая редакция Р-12 действует?» показывает разрешённую редакцию на `as_of`. Вопрос «Кто ответственный за этап проверки по Р-18?» возвращает выдержку с обязанностями юриста. На запрос без совпадений граф может один раз повторить поиск после удаления вводной фразы, сохраняя дату и профиль. После обновления репозитория повторите импорт, чтобы добавить Р-18 в реестр и, при наличии модели, в индекс. [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
 
 ## Проверки
 

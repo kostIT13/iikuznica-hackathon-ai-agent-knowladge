@@ -25,6 +25,14 @@ documents:
         file: documents/agency-exception-2026-07.md
         effective_from: "2026-11-01"
         effective_to: null
+  - id: agency-review
+    number: Р-18
+    allowed_profiles: [employee, specialist]
+    versions:
+      - id: agency-review-2026-01
+        file: documents/agency-review-2026-01.md
+        effective_from: "2026-10-01"
+        effective_to: null
 processes:
   - id: agency-contract
     contract_type: agency

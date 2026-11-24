@@ -17,7 +17,7 @@ from ai_kuznica.agent.signatory_input import amount_from_question, question_enti
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.publication import publish_documents
-from ai_kuznica.documents.schema import document_acl, documents
+from ai_kuznica.documents.schema import document_acl, document_versions, documents
 from ai_kuznica.ingestion.manifest import prepare_manifest
 from ai_kuznica.processes.publication import publish_processes
 from ai_kuznica.processes.schema import processes, signatory_rules
@@ -154,6 +154,26 @@ def test_signing_rules_in_chat() -> None:
                 assert archive["answer"]["role"] == "операционный директор"
                 assert archive["citations"][0]["version_status"] == "archived"
 
+                edition = await submit(
+                    specialist, body("Какая редакция Р-12 действует?", "2026-09-30")
+                )
+                assert edition["status"] == "search_only"
+                assert [item["version_id"] for item in edition["citations"]] == [
+                    prefix + "agency-policy-2026-01"
+                ]
+
+                stage = await submit(
+                    employee, body("Кто ответственный за этап проверки по Р-18?")
+                )
+                assert stage["status"] == "search_only"
+                assert "юрист договорного отдела" in stage["citations"][0]["excerpt"]
+
+                missing = await submit(employee, body("Что сказано в П-07?"))
+                assert (
+                    missing["status"] == "insufficient_evidence"
+                    and not missing["citations"]
+                )
+
                 clarify = await submit(specialist, body(question))
                 assert clarify["status"] == "needs_clarification"
                 followup = {
@@ -212,6 +232,20 @@ def test_signing_rules_in_chat() -> None:
                     revoked["status"] == "insufficient_evidence"
                     and not revoked["citations"]
                 )
+
+                with engine.begin() as connection:
+                    connection.execute(
+                        document_versions.update()
+                        .where(
+                            document_versions.c.id == prefix + "agency-policy-2026-01"
+                        )
+                        .values(effective_to=None)
+                    )
+                overlap = await submit(
+                    specialist, body("Какая редакция Р-12 действует?")
+                )
+                assert overlap["status"] == "conflicting_sources"
+                assert len({item["version_id"] for item in overlap["citations"]}) == 2
 
     try:
         asyncio.run(verify())

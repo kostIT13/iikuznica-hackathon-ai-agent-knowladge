@@ -81,7 +81,7 @@ def test_cli_keeps_citation_ids_and_rolls_back_a_changed_version(
             assert result.returncode == 0, result.stderr
         first, second = (json.loads(result.stdout) for result in results)
         assert first == second
-        assert (first["documents"], first["versions"], first["chunks"]) == (2, 3, 3)
+        assert (first["documents"], first["versions"], first["chunks"]) == (3, 4, 4)
         with engine.connect() as connection:
             stored = connection.execute(
                 select(chunks.c.id, chunks.c.version_id, chunks.c.section)
