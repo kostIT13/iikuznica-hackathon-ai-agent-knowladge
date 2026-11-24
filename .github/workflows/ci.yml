@@ -20,6 +20,7 @@ jobs:
       - run: uv run --locked pytest
         env:
           TEST_DATABASE_URL: postgresql+psycopg://kuznica:kuznica@127.0.0.1:5432/kuznica
+          TEST_QDRANT_URL: http://127.0.0.1:6333
       - name: Check live API and dependencies
         run: |
           uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 &

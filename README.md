@@ -51,6 +51,20 @@ uv run --locked python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml
 
 Маршрут формирует ответ из PostgreSQL и отдаёт его в формате SSE. Описание формата и восстановления результата есть в [контракте чата](docs/api/chat-v1.md).
 
+### Поиск по документам
+
+`GET /api/v1/search` работает с демо-сессией. Передайте `q`, при необходимости `as_of` и `limit` от 1 до 20. По умолчанию работает точный поиск по реквизитам вроде `Р-12`, с необязательным номером пункта. `as_of` фильтрует редакции по дате действия.
+
+Для гибридного режима установите дополнительную группу зависимостей. Задайте `BGE_M3_MODEL` (например, `BAAI/bge-m3` или путь к фиксированной локальной копии модели) для импорта и FastAPI. Первый вызов может загрузить веса модели.
+
+~~~sh
+uv sync --locked --extra retrieval
+uv run --locked --extra retrieval python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml --index
+uv run --locked --extra retrieval uvicorn ai_kuznica.bootstrap:app
+~~~
+
+Индекс использует UUID фрагмента и ID редакции. Текст цитат и права остаются в PostgreSQL. Смена значения `BGE_M3_MODEL` требует индексации тем же значением. Если Qdrant недоступен, поиск выдаёт доступные точные совпадения при их наличии. Подключение поиска к ответам чата выполняется отдельно. [Гибридные запросы Qdrant](https://qdrant.tech/documentation/search/hybrid-queries/), [BGE-M3](https://huggingface.co/BAAI/bge-m3)
+
 ## Проверки
 
 ~~~sh
