@@ -2,6 +2,7 @@ export type Readiness = {
   status: "ready" | "unavailable";
   postgres: "ok" | "unavailable";
   qdrant: "ok" | "unavailable";
+  embeddings: "disabled" | "warming_up" | "ready" | "unavailable";
 };
 
 export async function checkReadiness(signal: AbortSignal): Promise<Readiness> {
@@ -14,7 +15,8 @@ export async function checkReadiness(signal: AbortSignal): Promise<Readiness> {
   if (
     !["ready", "unavailable"].includes(payload?.status) ||
     !["ok", "unavailable"].includes(payload?.postgres) ||
-    !["ok", "unavailable"].includes(payload?.qdrant)
+    !["ok", "unavailable"].includes(payload?.qdrant) ||
+    !["disabled", "warming_up", "ready", "unavailable"].includes(payload?.embeddings)
   ) {
     throw new Error("Invalid readiness response");
   }

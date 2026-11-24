@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { checkReadiness, type Readiness } from "../shared/api/health";
 
+const embeddingStatus: Record<Readiness["embeddings"], string> = {
+  disabled: "Точный поиск",
+  warming_up: "Прогревается",
+  ready: "Готова",
+  unavailable: "Недоступна",
+};
+
 export function ServiceHealth() {
   const [open, setOpen] = useState(false);
   return (
@@ -16,20 +23,33 @@ function HealthStatus() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
+    let refresh: ReturnType<typeof setTimeout> | undefined;
     checkReadiness(request.signal).then(
-      (result) => { if (!request.signal.aborted) setHealth(result); },
+      (result) => {
+        if (request.signal.aborted) return;
+        setHealth(result);
+        if (result.embeddings === "warming_up") {
+          refresh = setTimeout(() => setAttempt((previous) => previous + 1), 2000);
+        }
+      },
       () => { if (!request.signal.aborted) setHealth("error"); },
     );
-    return () => request.abort();
+    return () => {
+      request.abort();
+      clearTimeout(refresh);
+    };
   }, [attempt]);
   const summary = !health ? "Проверяем подключение…" : health === "error"
-    ? "API недоступен" : health.status === "ready" ? "Сервисы готовы" : "Часть сервисов недоступна";
+    ? "API недоступен" : health.status === "ready" ? "Сервисы готовы"
+      : health.embeddings === "warming_up" ? "Гибридный поиск прогревается"
+        : "Часть сервисов недоступна";
   return (
     <div className="health-body">
       <p role="status">{summary}</p>
       {health && health !== "error" && <dl>
         <div><dt>PostgreSQL</dt><dd>{health.postgres === "ok" ? "Доступен" : "Недоступен"}</dd></div>
         <div><dt>Qdrant</dt><dd>{health.qdrant === "ok" ? "Доступен" : "Недоступен"}</dd></div>
+        <div><dt>BGE‑M3</dt><dd>{embeddingStatus[health.embeddings]}</dd></div>
       </dl>}
       <button type="button" className="secondary" disabled={!health} onClick={() => {
         setHealth(null);
