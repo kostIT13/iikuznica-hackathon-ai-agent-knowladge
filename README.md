@@ -87,6 +87,8 @@ pnpm --dir web exec playwright install chromium
 pnpm --dir web test:e2e
 ~~~
 
+Воспроизводимый прогон живого API и стенда, сценарий отказа провайдера и результаты замеров описаны в [инструкции по приёмке демо](docs/demo-acceptance.md).
+
 ### Проверка LLM API
 
 Используйте endpoint Chat Completions с поддержкой строгого `json_schema`. В окружении процесса задайте `LLM_BASE_URL` до `/chat/completions` (например, `https://api.openai.com/v1`), `LLM_MODEL` и `LLM_API_KEY`. Ключ передавайте через менеджер секретов или локальную переменную окружения. `LLM_TIMEOUT_SECONDS` по умолчанию равен 8.
