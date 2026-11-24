@@ -49,6 +49,17 @@ class PublishedCitation:
     chunk_id: UUID
 
 
+def read_index_excerpts(
+    connection: Connection, chunk_ids: list[UUID]
+) -> dict[UUID, str]:
+    return {
+        chunk_id: excerpt
+        for chunk_id, excerpt in connection.execute(
+            select(chunks.c.id, chunks.c.excerpt).where(chunks.c.id.in_(chunk_ids))
+        )
+    }
+
+
 def publish_documents(
     connection: Connection, prepared: list[PreparedDocument]
 ) -> list[PublishedCitation]:

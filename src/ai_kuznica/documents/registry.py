@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import Connection, Engine, select
+from sqlalchemy import Connection, Engine, func, or_, select
 
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.documents.schema import (
@@ -65,6 +65,50 @@ class DocumentRegistry:
             row["chunk_id"]: Citation(**row)
             for row in connection.execute(query).mappings()
         }
+
+    def search_scope(
+        self, connection: Connection, profile: Profile, as_of: date
+    ) -> list[str]:
+        return list(
+            connection.scalars(
+                self._authorized_versions(profile, document_versions.c.id).where(
+                    document_versions.c.effective_from <= as_of,
+                    or_(
+                        document_versions.c.effective_to.is_(None),
+                        as_of < document_versions.c.effective_to,
+                    ),
+                )
+            )
+        )
+
+    def find_exact(
+        self,
+        connection: Connection,
+        profile: Profile,
+        versions: list[str],
+        numbers: list[str],
+        section: str | None,
+        limit: int,
+    ) -> list[UUID]:
+        query = (
+            self._authorized_versions(profile, chunks.c.id)
+            .join(chunks, chunks.c.version_id == document_versions.c.id)
+            .where(
+                document_versions.c.id.in_(versions),
+                func.regexp_replace(
+                    func.lower(documents.c.number), "[^[:alnum:]]", "", "g"
+                ).in_(numbers),
+            )
+            .order_by(
+                document_versions.c.effective_from.desc(),
+                chunks.c.position,
+                chunks.c.id,
+            )
+            .limit(limit)
+        )
+        if section is not None:
+            query = query.where(chunks.c.section == section)
+        return list(connection.scalars(query))
 
     def get_source(
         self, document_id: str, version_id: str, profile: Profile
