@@ -48,6 +48,7 @@ def test_generator_validates_citations_and_falls_back(
 
     def respond(request: httpx.Request) -> httpx.Response:
         payload = json.loads(request.content)
+        assert payload["max_completion_tokens"] == 900
         context = json.loads(payload["messages"][1]["content"])
         assert context["evidence"] == [
             {"id": "S1", "title": source.document_title, "text": source.excerpt}

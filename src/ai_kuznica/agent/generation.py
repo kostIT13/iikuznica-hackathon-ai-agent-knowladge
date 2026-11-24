@@ -101,5 +101,6 @@ class AnswerGenerator:
                 instructions=INSTRUCTIONS,
                 user_input=request,
                 output_type=AnswerDraft,
+                max_completion_tokens=900,
             )
         return result.output
