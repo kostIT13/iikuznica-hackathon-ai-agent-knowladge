@@ -114,14 +114,20 @@ def _render(run: CompletedRun, today: date) -> dict:
         "conversation_id": str(result.conversation_id),
         "status": result.status,
         "as_of": result.as_of.isoformat(),
-        "generation_mode": "template" if result.role else "none",
+        "generation_mode": "api"
+        if result.summary
+        else "template"
+        if result.role
+        else "none",
         "applied_conditions": conditions,
         "citations": [
             render_citation(citation, today).model_dump(mode="json", exclude_unset=True)
             for citation in run.citations
         ],
     }
-    if result.role:
+    if result.summary:
+        rendered["answer"] = {"summary": result.summary}
+    elif result.role:
         rendered["answer"] = {
             "summary": f"Договор подписывает {result.role}.",
             "role": result.role,

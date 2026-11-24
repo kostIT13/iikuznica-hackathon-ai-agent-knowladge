@@ -6,7 +6,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import Connection, Engine, func, select
 
 from ai_kuznica.access.sessions import Principal
@@ -54,6 +54,8 @@ class RunResult(BaseModel):
     legal_entity: str | None = None
     amount: Decimal | None = None
     role: str | None = None
+    summary: str | None = None
+    generation_source_ids: list[UUID] = Field(default_factory=list)
     citation_ids: list[UUID]
     clarification_id: UUID | None = None
 
@@ -150,6 +152,8 @@ class Chat:
                 legal_entity=entity,
                 amount=amount,
                 role=decision.role,
+                summary=decision.summary,
+                generation_source_ids=list(decision.generation_source_ids),
                 citation_ids=[item.chunk_id for item in decision.citations],
                 clarification_id=uuid4()
                 if decision.status == "needs_clarification"
@@ -183,10 +187,11 @@ class Chat:
         self, connection: Connection, owner: Principal, data: dict
     ) -> CompletedRun:
         result = RunResult.model_validate(data)
-        citations = self._registry.get_citations(
-            connection, result.citation_ids, owner.profile
+        required = list(
+            dict.fromkeys([*result.citation_ids, *result.generation_source_ids])
         )
-        if len(citations) != len(result.citation_ids) or any(
+        citations = self._registry.get_citations(connection, required, owner.profile)
+        if len(citations) != len(required) or any(
             citation.effective_from > result.as_of
             or (
                 citation.effective_to is not None

@@ -7,6 +7,7 @@ from sqlalchemy import create_engine
 
 from ai_kuznica.access.sessions import DemoCodes, DemoSessions
 from ai_kuznica.agent.chat import Chat
+from ai_kuznica.agent.generation import AnswerGenerator
 from ai_kuznica.agent.workflow import ChatWorkflow
 from ai_kuznica.api.chat import create_chat_router
 from ai_kuznica.api.demo import create_demo_router
@@ -16,12 +17,17 @@ from ai_kuznica.api.health import create_health_router
 from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.registry import DocumentRegistry
+from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.embeddings import BgeM3Encoder
 from ai_kuznica.retrieval.qdrant import QdrantIndex
 from ai_kuznica.retrieval.service import DocumentSearch
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    answer_generator: AnswerGenerator | None = None,
+) -> FastAPI:
     settings = settings or Settings.from_env()
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 2})
 
@@ -57,7 +63,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             QdrantIndex(settings.qdrant_url, settings.embedding_model),
         )
     search = DocumentSearch(engine, registry, hybrid)
-    chat = Chat(engine, registry, ChatWorkflow(registry, search))
+    if answer_generator is None and (llm_settings := LlmSettings.optional_from_env()):
+        answer_generator = AnswerGenerator(llm_settings)
+    chat = Chat(engine, registry, ChatWorkflow(registry, search, answer_generator))
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_search_router(search, sessions, timezone))
     return app

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Literal, TypedDict
+from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
@@ -10,12 +11,13 @@ from langsmith import tracing_context
 from sqlalchemy import Connection
 
 from ai_kuznica.access.sessions import Profile
+from ai_kuznica.agent.generation import AnswerGenerator
 from ai_kuznica.agent.signatory_input import INTENT
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.processes.signatory import DecisionStatus, resolve_signatory
 from ai_kuznica.retrieval.service import DocumentSearch
 
-Stage = Literal["routing", "retrieving", "checking_versions"]
+Stage = Literal["routing", "retrieving", "checking_versions", "generating"]
 RunStatus = DecisionStatus | Literal["search_only"]
 Intent = Literal["signatory", "edition", "stage", "passages"]
 EDITION = re.compile(
@@ -53,6 +55,8 @@ class WorkflowResult:
     status: RunStatus
     citations: tuple[Citation, ...] = ()
     role: str | None = None
+    summary: str | None = None
+    generation_source_ids: tuple[UUID, ...] = ()
 
 
 class State(TypedDict, total=False):
@@ -87,9 +91,15 @@ def _after_lookup(state: State) -> Literal["retry", "finish"]:
 
 
 class ChatWorkflow:
-    def __init__(self, registry: DocumentRegistry, search: DocumentSearch) -> None:
+    def __init__(
+        self,
+        registry: DocumentRegistry,
+        search: DocumentSearch,
+        generator: AnswerGenerator | None = None,
+    ) -> None:
         self._registry = registry
         self._search = search
+        self._generator = generator
         graph = StateGraph(State, context_schema=WorkflowContext)
         graph.add_node("route", _route)
         graph.add_node("signatory", self._signatory)
@@ -97,6 +107,7 @@ class ChatWorkflow:
         graph.add_node("stage", self._lookup)
         graph.add_node("passages", self._lookup)
         graph.add_node("retry", self._retry)
+        graph.add_node("generate", self._generate)
         graph.add_edge(START, "route")
         graph.add_conditional_edges(
             "route",
@@ -105,9 +116,10 @@ class ChatWorkflow:
         )
         for name in ("stage", "passages"):
             graph.add_conditional_edges(
-                name, _after_lookup, {"retry": "retry", "finish": END}
+                name, _after_lookup, {"retry": "retry", "finish": "generate"}
             )
-        for name in ("signatory", "edition", "retry"):
+        graph.add_edge("retry", "generate")
+        for name in ("signatory", "edition", "generate"):
             graph.add_edge(name, END)
         self._graph = graph.compile()
 
@@ -186,6 +198,54 @@ class ChatWorkflow:
 
     def _retry(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
         return self._lookup({**state, "query": _retry_query(state["query"])}, runtime)
+
+    def _generate(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
+        result = state["result"]
+        if self._generator is None or result.status != "search_only":
+            return {}
+
+        question = state["question"]
+        ids = [citation.chunk_id for citation in result.citations]
+
+        def visible() -> dict[UUID, Citation]:
+            citations = self._registry.get_citations(
+                runtime.context.connection, ids, runtime.context.profile
+            )
+            return {
+                key: citation
+                for key, citation in citations.items()
+                if citation.effective_from <= question.as_of
+                and (
+                    citation.effective_to is None
+                    or question.as_of < citation.effective_to
+                )
+            }
+
+        before = visible()
+        # Limit the context sent to the provider while keeping complete excerpts.
+        context = tuple(
+            before[key]
+            for key in ids
+            if key in before and len(before[key].excerpt) <= 2000
+        )[:4]
+        if not context:
+            return {
+                "result": self._matches([before[key] for key in ids if key in before])
+            }
+        draft = self._generator.generate(question.text, question.as_of, context)
+        after = visible()
+        if draft is None or any(
+            after.get(citation.chunk_id) != citation for citation in context
+        ):
+            grounded = self._matches([after[key] for key in ids if key in after])
+        else:
+            grounded = WorkflowResult(
+                "answered",
+                citations=tuple(after[key] for key in draft.citation_ids),
+                summary=draft.summary,
+                generation_source_ids=tuple(citation.chunk_id for citation in context),
+            )
+        return {"result": grounded, "stages": (*state["stages"], "generating")}
 
     @staticmethod
     def _matches(citations: list[Citation]) -> WorkflowResult:
