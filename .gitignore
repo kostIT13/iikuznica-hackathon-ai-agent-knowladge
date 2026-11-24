@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+.pytest_cache/
+.ruff_cache/
+.env
+node_modules/
+*.tsbuildinfo
+playwright-report/
+test-results/

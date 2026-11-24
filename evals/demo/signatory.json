@@ -1,0 +1,63 @@
+[
+  {
+    "id": "below-exception-threshold",
+    "profile": "specialist",
+    "question": "Кто подписывает агентский договор для ООО «Альфа» на 4 999 999,99 ₽?",
+    "as_of": "2026-11-15",
+    "amount": "4999999.99",
+    "expected_status": "answered",
+    "expected_role": "директор подразделения",
+    "required_evidence": [
+      { "version_id": "agency-policy-2026-02", "section": "4.2" }
+    ]
+  },
+  {
+    "id": "at-inclusive-exception-threshold",
+    "profile": "specialist",
+    "question": "Кто подписывает агентский договор для ООО «Альфа» на 5 000 000 ₽?",
+    "as_of": "2026-11-15",
+    "amount": "5000000.00",
+    "expected_status": "answered",
+    "expected_role": "финансовый директор",
+    "required_evidence": [
+      { "version_id": "agency-policy-2026-02", "section": "4.2" },
+      { "version_id": "agency-exception-2026-07", "section": "2.1" }
+    ]
+  },
+  {
+    "id": "archive-last-day",
+    "profile": "specialist",
+    "question": "Кто подписывал агентский договор для ООО «Альфа» на 5 000 000 ₽ по состоянию на 30 сентября 2026 года?",
+    "as_of": "2026-09-30",
+    "amount": "5000000.00",
+    "expected_status": "answered",
+    "expected_role": "операционный директор",
+    "required_evidence": [
+      { "version_id": "agency-policy-2026-01", "section": "3.1" }
+    ]
+  },
+  {
+    "id": "day-before-exception",
+    "profile": "specialist",
+    "question": "Кто подписывал агентский договор для ООО «Альфа» на 5 000 000 ₽ по состоянию на 31 октября 2026 года?",
+    "as_of": "2026-10-31",
+    "amount": "5000000.00",
+    "expected_status": "answered",
+    "expected_role": "директор подразделения",
+    "required_evidence": [
+      { "version_id": "agency-policy-2026-02", "section": "4.2" }
+    ]
+  },
+  {
+    "id": "incomplete-authorized-evidence",
+    "profile": "employee",
+    "question": "Кто подписывает агентский договор для ООО «Альфа» на 5 000 000 ₽?",
+    "as_of": "2026-11-15",
+    "amount": "5000000.00",
+    "expected_status": "insufficient_evidence",
+    "expected_role": null,
+    "required_evidence": [],
+    "forbidden_version_ids": ["agency-exception-2026-07"],
+    "forbidden_text": ["П-07", "Полномочия по агентским договорам", "финансовый директор"]
+  }
+]
