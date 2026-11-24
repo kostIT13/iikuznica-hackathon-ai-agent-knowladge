@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from ai_kuznica.retrieval.warmup import StartupEncoder, WarmupStatus
+
 DependencyStatus = Literal["ok", "unavailable"]
 
 
@@ -13,9 +15,12 @@ class Readiness(BaseModel):
     status: Literal["ready", "unavailable"]
     postgres: DependencyStatus
     qdrant: DependencyStatus
+    embeddings: WarmupStatus | Literal["disabled"]
 
 
-def create_health_router(engine: Engine, qdrant_url: str) -> APIRouter:
+def create_health_router(
+    engine: Engine, qdrant_url: str, encoder: StartupEncoder | None = None
+) -> APIRouter:
     router = APIRouter(prefix="/health", tags=["health"])
 
     @router.get("/live")
@@ -37,10 +42,16 @@ def create_health_router(engine: Engine, qdrant_url: str) -> APIRouter:
         except httpx.HTTPError:
             qdrant = "unavailable"
 
-        if postgres == qdrant == "ok":
-            return Readiness(status="ready", postgres=postgres, qdrant=qdrant)
-
-        response.status_code = 503
-        return Readiness(status="unavailable", postgres=postgres, qdrant=qdrant)
+        embeddings = encoder.status if encoder is not None else "disabled"
+        available = postgres == qdrant == "ok" and embeddings in {"ready", "disabled"}
+        if not available:
+            response.status_code = 503
+        response.headers["Cache-Control"] = "no-store"
+        return Readiness(
+            status="ready" if available else "unavailable",
+            postgres=postgres,
+            qdrant=qdrant,
+            embeddings=embeddings,
+        )
 
     return router

@@ -21,6 +21,7 @@ from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.embeddings import BgeM3Encoder
 from ai_kuznica.retrieval.qdrant import QdrantIndex
 from ai_kuznica.retrieval.service import DocumentSearch
+from ai_kuznica.retrieval.warmup import StartupEncoder
 
 
 def create_app(
@@ -30,17 +31,24 @@ def create_app(
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 2})
+    encoder = (
+        StartupEncoder(BgeM3Encoder(settings.embedding_model))
+        if settings.embedding_model
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         try:
+            if encoder is not None:
+                encoder.start()
             yield
         finally:
             engine.dispose()
 
     app = FastAPI(title="ИИ Кузница", lifespan=lifespan)
     register_api_errors(app)
-    app.include_router(create_health_router(engine, settings.qdrant_url))
+    app.include_router(create_health_router(engine, settings.qdrant_url, encoder))
     sessions = None
     if settings.demo_employee_code or settings.demo_specialist_code:
         codes = DemoCodes(settings.demo_employee_code, settings.demo_specialist_code)
@@ -57,9 +65,9 @@ def create_app(
         )
     )
     hybrid = None
-    if settings.embedding_model:
+    if encoder is not None and settings.embedding_model:
         hybrid = (
-            BgeM3Encoder(settings.embedding_model),
+            encoder,
             QdrantIndex(settings.qdrant_url, settings.embedding_model),
         )
     search = DocumentSearch(engine, registry, hybrid)

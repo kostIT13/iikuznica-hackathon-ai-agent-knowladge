@@ -1,6 +1,8 @@
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from hashlib import sha256
+from unittest.mock import Mock
 from uuid import uuid4
 
 import httpx
@@ -16,13 +18,14 @@ from ai_kuznica.documents.publication import (
 )
 from ai_kuznica.documents.registry import DocumentRegistry
 from ai_kuznica.documents.schema import document_acl, documents
-from ai_kuznica.retrieval.embeddings import Embedding
+from ai_kuznica.retrieval.embeddings import Embedding, EmbeddingUnavailable
 from ai_kuznica.retrieval.qdrant import QdrantIndex
 from ai_kuznica.retrieval.service import (
     DocumentSearch,
     embed_publication,
     index_publication,
 )
+from ai_kuznica.retrieval.warmup import StartupEncoder
 
 
 class TestEncoder:
@@ -119,6 +122,19 @@ def test_search_filters_both_branches_and_rechecks_current_grants(
             prefer_exact=True,
         )
         assert preferred.mode == "exact" and preferred.citations == exact.citations
+        pending_encoder = Mock(spec=TestEncoder)
+        warming = DocumentSearch(
+            engine, registry, (StartupEncoder(pending_encoder), index)
+        )
+        with ThreadPoolExecutor(max_workers=3) as workers:
+            calls = [
+                workers.submit(warming.search, "Р-92354", Profile.EMPLOYEE, on_date, 10)
+                for _ in range(3)
+            ]
+            assert all(call.result() == exact for call in calls)
+        with pytest.raises(EmbeddingUnavailable):
+            warming.search("Кто визирует договор?", Profile.EMPLOYEE, on_date, 10)
+        pending_encoder.encode.assert_not_called()
         matches = search.search(
             "Кто визирует договор?", Profile.EMPLOYEE, on_date, 10, prefer_exact=True
         )
