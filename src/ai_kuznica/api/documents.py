@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -20,6 +20,7 @@ SOURCE_TYPES = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
 ERROR_RESPONSES = {status: {"model": ErrorResponse} for status in (401, 404, 422, 503)}
+VersionStatus = Literal["current", "archived", "future"]
 
 
 class SectionLocator(BaseModel):
@@ -37,7 +38,7 @@ class CitationResponse(BaseModel):
     version_id: str
     document_title: str
     document_number: str | None = None
-    version_status: Literal["current", "archived", "future"]
+    version_status: VersionStatus
     effective_from: date
     effective_to: date | None
     locator: SectionLocator | PageLocator
@@ -45,13 +46,29 @@ class CitationResponse(BaseModel):
     source_url: str
 
 
+class VersionResponse(BaseModel):
+    version_id: str
+    version_status: VersionStatus
+    effective_from: date
+    effective_to: date | None
+    preview_chunk_id: UUID | None
+    source_url: str
+    media_type: str | None
+
+
+def _version_status(start: date, end: date | None, today: date) -> VersionStatus:
+    if today < start:
+        return "future"
+    if end is not None and today >= end:
+        return "archived"
+    return "current"
+
+
+def _source_url(document_id: str, version_id: str) -> str:
+    return f"/api/v1/documents/{document_id}/versions/{version_id}/file"
+
+
 def render_citation(citation: Citation, today: date) -> CitationResponse:
-    if today < citation.effective_from:
-        status = "future"
-    elif citation.effective_to is not None and today >= citation.effective_to:
-        status = "archived"
-    else:
-        status = "current"
     if citation.page is not None:
         locator: SectionLocator | PageLocator = PageLocator(
             kind="page", page=citation.page
@@ -68,12 +85,14 @@ def render_citation(citation: Citation, today: date) -> CitationResponse:
         chunk_id=citation.chunk_id,
         version_id=citation.version_id,
         document_title=citation.document_title,
-        version_status=status,
+        version_status=_version_status(
+            citation.effective_from, citation.effective_to, today
+        ),
         effective_from=citation.effective_from,
         effective_to=citation.effective_to,
         locator=locator,
         excerpt=citation.excerpt,
-        source_url=f"/api/v1/documents/{citation.document_id}/versions/{citation.version_id}/file",
+        source_url=_source_url(citation.document_id, citation.version_id),
         **number,
     )
 
@@ -101,6 +120,33 @@ def create_documents_router(
             raise not_found()
         response.headers["Cache-Control"] = "no-store"
         return render_citation(citation, datetime.now(timezone).date())
+
+    @router.get("/documents/{document_id}/versions", responses=ERROR_RESPONSES)
+    def version_history(
+        document_id: str,
+        principal: AuthenticatedPrincipal,
+        response: Response,
+        section: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
+    ) -> list[VersionResponse]:
+        versions = registry.list_versions(document_id, principal.profile, section)
+        if not versions:
+            raise not_found()
+        today = datetime.now(timezone).date()
+        response.headers["Cache-Control"] = "no-store"
+        return [
+            VersionResponse(
+                version_id=item.version_id,
+                version_status=_version_status(
+                    item.effective_from, item.effective_to, today
+                ),
+                effective_from=item.effective_from,
+                effective_to=item.effective_to,
+                preview_chunk_id=item.preview_chunk_id,
+                source_url=_source_url(document_id, item.version_id),
+                media_type=SOURCE_TYPES.get(Path(item.source_path).suffix.lower()),
+            )
+            for item in versions
+        ]
 
     @router.get(
         "/documents/{document_id}/versions/{version_id}/file",

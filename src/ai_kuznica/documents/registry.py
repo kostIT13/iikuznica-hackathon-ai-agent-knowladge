@@ -33,6 +33,15 @@ class DocumentSource:
     sha256: str | None
 
 
+@dataclass(frozen=True)
+class DocumentVersion:
+    version_id: str
+    effective_from: date
+    effective_to: date | None
+    source_path: str
+    preview_chunk_id: UUID | None
+
+
 class DocumentRegistry:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -65,6 +74,34 @@ class DocumentRegistry:
             row["chunk_id"]: Citation(**row)
             for row in connection.execute(query).mappings()
         }
+
+    def list_versions(
+        self, document_id: str, profile: Profile, section: str | None = None
+    ) -> list[DocumentVersion]:
+        preview = select(chunks.c.id).where(
+            chunks.c.version_id == document_versions.c.id
+        )
+        if section is not None:
+            preview = preview.order_by(
+                (chunks.c.section == section).desc().nulls_last()
+            )
+        preview = preview.order_by(chunks.c.position, chunks.c.id).limit(1)
+        query = (
+            self._authorized_versions(
+                profile,
+                document_versions.c.id.label("version_id"),
+                document_versions.c.effective_from,
+                document_versions.c.effective_to,
+                document_versions.c.source_path,
+                preview.scalar_subquery().label("preview_chunk_id"),
+            )
+            .where(document_versions.c.document_id == document_id)
+            .order_by(document_versions.c.effective_from.desc(), document_versions.c.id)
+        )
+        with self._engine.connect() as connection:
+            return [
+                DocumentVersion(**row) for row in connection.execute(query).mappings()
+            ]
 
     def search_scope(
         self, connection: Connection, profile: Profile, as_of: date
