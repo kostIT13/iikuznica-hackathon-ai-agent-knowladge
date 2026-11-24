@@ -12,8 +12,12 @@ from ai_kuznica.api.demo import create_demo_router
 from ai_kuznica.api.documents import create_documents_router
 from ai_kuznica.api.errors import register_api_errors
 from ai_kuznica.api.health import create_health_router
+from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.registry import DocumentRegistry
+from ai_kuznica.retrieval.embeddings import BgeM3Encoder
+from ai_kuznica.retrieval.qdrant import QdrantIndex
+from ai_kuznica.retrieval.service import DocumentSearch
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -46,6 +50,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
     )
     app.include_router(create_chat_router(Chat(engine, registry), sessions, timezone))
+    hybrid = None
+    if settings.embedding_model:
+        hybrid = (
+            BgeM3Encoder(settings.embedding_model),
+            QdrantIndex(settings.qdrant_url, settings.embedding_model),
+        )
+    app.include_router(
+        create_search_router(
+            DocumentSearch(engine, registry, hybrid), sessions, timezone
+        )
+    )
     return app
 
 
