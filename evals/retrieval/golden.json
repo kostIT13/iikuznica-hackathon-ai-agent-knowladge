@@ -1,0 +1,2966 @@
+{
+  "schema_version": 1,
+  "source_manifest_sha256": "a8621c0c749af7605a2de33f1e91168f88fced5dad98e91ca5187c7f2f367dcc",
+  "split_policy": {
+    "tune": "topic groups 1–5 (document ID modulo 10: 1–5)",
+    "heldout": "topic groups 6–10; conflicting-source cases held out"
+  },
+  "counts": {
+    "total": 180,
+    "tune": 80,
+    "heldout": 100
+  },
+  "cases": [
+    {
+      "id": "tune-exact_number-001",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0101, пункт 1.1: Проверка контрагента — регламент 001",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-002",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0103, пункт 2.1: Срок передачи документов — регламент 003",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-003-v2",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-003",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0104, пункт 3.1: Хранение оригиналов — регламент 004",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-004-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-004",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0112, пункт 4.1: Согласование договора — регламент 012",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-012-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-005",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0113, пункт 5.1: Срок передачи документов — регламент 013",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-013-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-006",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0115, пункт 1.1: Порядок регистрации заявки — регламент 015",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-015-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-007",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0121, пункт 2.1: Проверка контрагента — регламент 021",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-021-v2",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-008",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0122, пункт 3.1: Согласование договора — регламент 022",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-022-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-009",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0124, пункт 4.1: Хранение оригиналов — регламент 024",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-024-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-010",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0125, пункт 5.1: Порядок регистрации заявки — регламент 025",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-025-v1",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-011",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0131, пункт 1.1: Проверка контрагента — регламент 031",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-031-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-012",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0133, пункт 2.1: Срок передачи документов — регламент 033",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-033-v1",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-013",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0134, пункт 3.1: Хранение оригиналов — регламент 034",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-034-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-014",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0142, пункт 4.1: Согласование договора — регламент 042",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-042-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-015",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0143, пункт 5.1: Срок передачи документов — регламент 043",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-043-v1",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-016",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0145, пункт 1.1: Порядок регистрации заявки — регламент 045",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-045-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-017",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0151, пункт 2.1: Проверка контрагента — регламент 051",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-051-v1",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-018",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0152, пункт 3.1: Согласование договора — регламент 052",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-052-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-019",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0154, пункт 4.1: Хранение оригиналов — регламент 054",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-054-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-exact_number-020",
+      "split": "tune",
+      "category": "exact_number",
+      "query": "КЗ-0155, пункт 5.1: Порядок регистрации заявки — регламент 055",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-055-v1",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-001",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Какие документы нужно приложить к заявке?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-002",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Что должно входить в комплект для рассмотрения? По теме «срок передачи документов».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-003-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-003",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Без каких материалов согласование не начнут?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-004-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-004",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Какой пакет требуется передать ответственному? По теме «согласование договора».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-012-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-005",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Что проверить перед отправкой проекта?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-013-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-006",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Какие основания нужны, чтобы принять заявку в работу? По теме «порядок регистрации заявки».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-015-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-007",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Что приложить к проекту, чтобы его согласовали?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-021-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-008",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Как подготовить полный комплект материалов? По теме «согласование договора».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-022-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-009",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Что запросит договорная служба для проверки?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-024-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-paraphrase-010",
+      "split": "tune",
+      "category": "paraphrase",
+      "query": "Какие документы нужны для регистрации обращения? По теме «порядок регистрации заявки».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-025-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-signatory-001",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Кто подписывает договор услуг ООО «Кузница-031»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-031-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-031»"
+    },
+    {
+      "id": "tune-signatory-002",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Какая должность указана для подписанта ООО «Кузница-033»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-033-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-033»"
+    },
+    {
+      "id": "tune-signatory-003",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Кто уполномочен подписать договор услуг ООО «Кузница-034»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-034-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-034»"
+    },
+    {
+      "id": "tune-signatory-004",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Укажите роль подписанта по договору с ООО «Кузница-042».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-042-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-042»"
+    },
+    {
+      "id": "tune-signatory-005",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Какой руководитель подписывает договор услуг ООО «Кузница-043»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-043-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-043»"
+    },
+    {
+      "id": "tune-signatory-006",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Кем подписывается договор для ООО «Кузница-045»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-045-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-045»"
+    },
+    {
+      "id": "tune-signatory-007",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Кто ставит подпись за организацию ООО «Кузница-051»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-051-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-051»"
+    },
+    {
+      "id": "tune-signatory-008",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Назовите должность лица, подписывающего договор ООО «Кузница-052».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-052-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-052»"
+    },
+    {
+      "id": "tune-signatory-009",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Какова роль подписанта договора услуг ООО «Кузница-054»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-054-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-054»"
+    },
+    {
+      "id": "tune-signatory-010",
+      "split": "tune",
+      "category": "signatory",
+      "query": "Кто должен подписать сервисный договор ООО «Кузница-055»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-055-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-055»"
+    },
+    {
+      "id": "tune-date_edition-001",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0101 действовала 01.06.2025?",
+      "profile": "employee",
+      "as_of": "2025-06-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-002",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0101 действует 15.11.2026?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-003",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0101 будет действовать 01.03.2027?",
+      "profile": "employee",
+      "as_of": "2027-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v3",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-004",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0101 была в силе 01.03.2025?",
+      "profile": "employee",
+      "as_of": "2025-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-005",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0101 применялась 01.03.2026?",
+      "profile": "employee",
+      "as_of": "2026-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-006",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0102 действовала 01.06.2025?",
+      "profile": "specialist",
+      "as_of": "2025-06-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-002-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-007",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0102 действует 15.11.2026?",
+      "profile": "specialist",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-002-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-008",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0102 будет действовать 01.03.2027?",
+      "profile": "specialist",
+      "as_of": "2027-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-002-v3",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-009",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0102 была в силе 01.03.2025?",
+      "profile": "specialist",
+      "as_of": "2025-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-002-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-date_edition-010",
+      "split": "tune",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0102 применялась 01.03.2026?",
+      "profile": "specialist",
+      "as_of": "2026-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-002-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-001",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Что приложить к заявке и какие этапы пройти?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-001-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-001-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-002",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Какой комплект нужен и кто будет его проверять?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-003-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-003-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-003",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Что требуется для рассмотрения и согласования?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-004-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-004-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-004",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Какие материалы передать и сколько займёт маршрут?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-012-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-012-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-005",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Что должно быть в заявке и кто регистрирует результат?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-013-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-013-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-006",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Какие основания приложить и кому направить документы?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-015-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-015-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-007",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Какой комплект подготовить перед проверкой и регистрацией?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-021-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-021-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-008",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Что требуется от инициатора и кто согласует пакет?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-022-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-022-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-009",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Какие документы нужны, кто проверяет и регистрирует?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-024-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-024-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-multi_evidence-010",
+      "split": "tune",
+      "category": "multi_evidence",
+      "query": "Что собрать для согласования и какой порядок обработки?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-025-v1",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-025-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "tune-no_answer-001",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Как оформить экспорт промышленного оборудования в Антарктиду?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-002",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Где получить разрешение на запуск орбитального лифта?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-003",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Сколько стоит лицензия на межпланетную перевозку?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-004",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Кто согласует строительство подводного аэропорта?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-005",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Какой регламент определяет запуск спутника компании?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-006",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Как утвердить договор на добычу полезных ископаемых на Луне?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-007",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Кому передать заявку на обслуживание телепорта?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-008",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Какой срок у процесса покупки атомного ледокола?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-009",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Какие документы нужны для найма космического экипажа?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-no_answer-010",
+      "split": "tune",
+      "category": "no_answer",
+      "query": "Кто отвечает за сертификацию машины времени?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-001",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0102 пункт 2.1. Согласование договора — регламент 002",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-002-v1",
+        "eval-policy-002-v2",
+        "eval-policy-002-v3"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-002",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0105 пункт 3.1. Порядок регистрации заявки — регламент 005",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-005-v1",
+        "eval-policy-005-v2",
+        "eval-policy-005-v3"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-003",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0111 пункт 2.1. Проверка контрагента — регламент 011",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-011-v1",
+        "eval-policy-011-v2",
+        "eval-policy-011-v3"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-004",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0114 пункт 3.1. Хранение оригиналов — регламент 014",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-014-v1",
+        "eval-policy-014-v2"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-005",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0123 пункт 2.1. Срок передачи документов — регламент 023",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-023-v1",
+        "eval-policy-023-v2"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-006",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0132 пункт 3.1. Согласование договора — регламент 032",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-032-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-007",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0135 пункт 2.1. Порядок регистрации заявки — регламент 035",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-035-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-008",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0141 пункт 3.1. Проверка контрагента — регламент 041",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-041-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-009",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0144 пункт 2.1. Хранение оригиналов — регламент 044",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-044-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "tune-restricted_access-010",
+      "split": "tune",
+      "category": "restricted_access",
+      "query": "КЗ-0153 пункт 3.1. Срок передачи документов — регламент 053",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-053-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-exact_number-001",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0106, пункт 1.1: Проверка банковских реквизитов — регламент 006",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-002",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0107, пункт 2.1: Маршрут согласования оплаты — регламент 007",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-003",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0108, пункт 3.1: Работа с дополнительным соглашением — регламент 008",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-004",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0109, пункт 4.1: Контроль исполнения обязательств — регламент 009",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-005",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0110, пункт 5.1: Передача проекта в архив — регламент 010",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-010-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-006",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0116, пункт 1.1: Проверка банковских реквизитов — регламент 016",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-016-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-007",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0118, пункт 2.1: Работа с дополнительным соглашением — регламент 018",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-018-v2",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-008",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0119, пункт 3.1: Контроль исполнения обязательств — регламент 019",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-019-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-009",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0127, пункт 4.1: Маршрут согласования оплаты — регламент 027",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-027-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-010",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0128, пункт 5.1: Работа с дополнительным соглашением — регламент 028",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-028-v1",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-011",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0130, пункт 1.1: Передача проекта в архив — регламент 030",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-030-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-012",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0136, пункт 2.1: Проверка банковских реквизитов — регламент 036",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-036-v1",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-013",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0137, пункт 3.1: Маршрут согласования оплаты — регламент 037",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-037-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-014",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0139, пункт 4.1: Контроль исполнения обязательств — регламент 039",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-039-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-015",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0140, пункт 5.1: Передача проекта в архив — регламент 040",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-040-v1",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-016",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0146, пункт 1.1: Проверка банковских реквизитов — регламент 046",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-046-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-017",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0148, пункт 2.1: Работа с дополнительным соглашением — регламент 048",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-048-v1",
+          "section": "2.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-018",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0149, пункт 3.1: Контроль исполнения обязательств — регламент 049",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-049-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-019",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0157, пункт 4.1: Маршрут согласования оплаты — регламент 057",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-057-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-exact_number-020",
+      "split": "heldout",
+      "category": "exact_number",
+      "query": "КЗ-0158, пункт 5.1: Работа с дополнительным соглашением — регламент 058",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-058-v1",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-001",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Что требуется приложить, чтобы заявление попало в работу?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-002",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Какой набор бумаг передать для проверки контрагента? По теме «маршрут согласования оплаты».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-003",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Какие документы приложить к регистрационной карточке?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-004",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Что подтверждает готовность проекта к согласованию? По теме «контроль исполнения обязательств».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-005",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Какие исходные материалы нужны договорной службе?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-010-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-006",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "С чем инициатор подаёт проект на рассмотрение? По теме «проверка банковских реквизитов».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-016-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-007",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Как подтвердить, что обращение заполнено полностью?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-018-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-008",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Какие вложения нужны для начала процедуры? По теме «контроль исполнения обязательств».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-019-v2",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-009",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "На основании чего ответственный принимает комплект?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-027-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-paraphrase-010",
+      "split": "heldout",
+      "category": "paraphrase",
+      "query": "Что приложить, чтобы зарегистрировать проект договора? По теме «работа с дополнительным соглашением».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-028-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-signatory-001",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Кто вправе подписать договор оказания услуг с ООО «Кузница-030»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-030-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-030»"
+    },
+    {
+      "id": "heldout-signatory-002",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Какой руководитель указан как подписант для компании ООО «Кузница-036»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-036-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-036»"
+    },
+    {
+      "id": "heldout-signatory-003",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Назовите должность уполномоченного представителя ООО «Кузница-037».",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-037-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-037»"
+    },
+    {
+      "id": "heldout-signatory-004",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Кто ставит подпись на сервисном контракте от ООО «Кузница-039»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-039-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-039»"
+    },
+    {
+      "id": "heldout-signatory-005",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Какой руководитель выступает подписантом для ООО «Кузница-040»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-040-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-040»"
+    },
+    {
+      "id": "heldout-signatory-006",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Чья подпись требуется по договору с организацией ООО «Кузница-046»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-046-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-046»"
+    },
+    {
+      "id": "heldout-signatory-007",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "У кого полномочия подписывать договор услуг ООО «Кузница-048»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-048-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-048»"
+    },
+    {
+      "id": "heldout-signatory-008",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Кто подписывает проект договора со стороны ООО «Кузница-049»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-049-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-049»"
+    },
+    {
+      "id": "heldout-signatory-009",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Как называется роль лица, подписывающего договор ООО «Кузница-057»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-057-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "руководитель подразделения",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-057»"
+    },
+    {
+      "id": "heldout-signatory-010",
+      "split": "heldout",
+      "category": "signatory",
+      "query": "Какой сотрудник подписывает контракт услуг для ООО «Кузница-058»?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-058-v1",
+          "section": "3.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false,
+      "expected_role": "директор договорной службы",
+      "contract_type": "service",
+      "legal_entity": "ООО «Кузница-058»"
+    },
+    {
+      "id": "heldout-date_edition-001",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0106 действовала 01.06.2025?",
+      "profile": "employee",
+      "as_of": "2025-06-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-002",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0106 действует 15.11.2026?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-003",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0106 будет действовать 01.03.2027?",
+      "profile": "employee",
+      "as_of": "2027-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v3",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-004",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0106 была в силе 01.03.2025?",
+      "profile": "employee",
+      "as_of": "2025-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-005",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0106 применялась 01.03.2026?",
+      "profile": "employee",
+      "as_of": "2026-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-006",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0109 действовала 01.06.2025?",
+      "profile": "employee",
+      "as_of": "2025-06-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-007",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0109 действует 15.11.2026?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-008",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0109 будет действовать 01.03.2027?",
+      "profile": "employee",
+      "as_of": "2027-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v3",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-009",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0109 была в силе 01.03.2025?",
+      "profile": "employee",
+      "as_of": "2025-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v1",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-date_edition-010",
+      "split": "heldout",
+      "category": "date_edition",
+      "query": "Какая редакция КЗ-0109 применялась 01.03.2026?",
+      "profile": "employee",
+      "as_of": "2026-03-01",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v2",
+          "section": "1.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-001",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Какие документы подать и через какие стадии проходит заявка?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-006-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-006-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-002",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Что передать вместе с обращением и как его будут обрабатывать?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-003",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Что нужно приложить и кто поставит отметку о регистрации?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-004",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Какой пакет подготовить и кто участвует в его согласовании?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-009-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-009-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-005",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Что подтвердить документами и каков последующий маршрут?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-010-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-010-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-006",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Какие вложения нужны, кто проверит их и кто зарегистрирует?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-016-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-016-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-007",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "С чего начать подготовку комплекта и куда его направят дальше?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-018-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-018-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-008",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Какие основания собрать и какой этап завершает процедуру?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-019-v2",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-019-v2",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-009",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Что требуется от заявителя и как проходит проверка?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-027-v1",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-027-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-multi_evidence-010",
+      "split": "heldout",
+      "category": "multi_evidence",
+      "query": "Какие документы приложить и кто отвечает за финальную регистрацию?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-028-v1",
+          "section": "3.1"
+        },
+        {
+          "version_id": "eval-policy-028-v1",
+          "section": "4.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-no_answer-001",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Как оформить страхование марсианской исследовательской базы?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-002",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Где найти правила перевозки антарктических пингвинов?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-003",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Какая форма нужна для регистрации частного космодрома?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-004",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Кто утверждает тариф на телепортацию грузов?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-005",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Какие документы запросить для ремонта подводной железной дороги?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-006",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Как согласовать контракт на управление погодой?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-007",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Сколько дней занимает сертификация вечного двигателя?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-008",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Кто принимает заявки на аренду лунного кратера?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-009",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Какой порядок у закупки устройства для путешествий во времени?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-no_answer-010",
+      "split": "heldout",
+      "category": "no_answer",
+      "query": "Куда направить проект договора на поставку единорога?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-001",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0117 пункт 2.1. Маршрут согласования оплаты — регламент 017",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-017-v1",
+        "eval-policy-017-v2"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-002",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0120 пункт 3.1. Передача проекта в архив — регламент 020",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-020-v1",
+        "eval-policy-020-v2"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-003",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0126 пункт 2.1. Проверка банковских реквизитов — регламент 026",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-026-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-004",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0129 пункт 3.1. Контроль исполнения обязательств — регламент 029",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-029-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-005",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0138 пункт 2.1. Работа с дополнительным соглашением — регламент 038",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-038-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-006",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0147 пункт 3.1. Маршрут согласования оплаты — регламент 047",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-047-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-007",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0150 пункт 2.1. Передача проекта в архив — регламент 050",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-050-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-008",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0156 пункт 3.1. Проверка банковских реквизитов — регламент 056",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-056-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-009",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0159 пункт 2.1. Контроль исполнения обязательств — регламент 059",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-059-v1"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-restricted_access-010",
+      "split": "heldout",
+      "category": "restricted_access",
+      "query": "КЗ-0117 пункт 3.1. Маршрут согласования оплаты — регламент 017",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [],
+      "forbidden_version_ids": [
+        "eval-policy-017-v1",
+        "eval-policy-017-v2"
+      ],
+      "should_abstain": true
+    },
+    {
+      "id": "heldout-conflicting_sources-001",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "За сколько рабочих дней после подписания проект передают в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-002",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Какой срок архивации подписанного проекта договора?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-003",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Когда нужно передать проект договора в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-004",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Сколько дней дают на передачу проекта после подписания?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-005",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Какой дедлайн установлен для передачи договора на хранение?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-006",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "В какой срок архив должен получить проект договора?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-007",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Когда ответственный обязан сдать проект в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-008",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Сколько рабочих дней отводится на архивирование договора?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-009",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Какой срок передачи подписанного проекта указан в правилах?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-010",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Что регламент говорит о сроке сдачи договора в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-011",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: За сколько рабочих дней после подписания проект передают в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-012",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Какой срок архивации подписанного проекта договора?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-013",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Когда нужно передать проект договора в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-014",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Сколько дней дают на передачу проекта после подписания?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-015",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Какой дедлайн установлен для передачи договора на хранение?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-016",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: В какой срок архив должен получить проект договора?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-017",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Когда ответственный обязан сдать проект в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-018",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Сколько рабочих дней отводится на архивирование договора?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-019",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Какой срок передачи подписанного проекта указан в правилах?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    },
+    {
+      "id": "heldout-conflicting_sources-020",
+      "split": "heldout",
+      "category": "conflicting_sources",
+      "query": "Для подписанного проекта договора: Что регламент говорит о сроке сдачи договора в архив?",
+      "profile": "employee",
+      "as_of": "2026-11-15",
+      "required_evidence": [
+        {
+          "version_id": "eval-policy-007-v2",
+          "section": "5.1"
+        },
+        {
+          "version_id": "eval-policy-008-v2",
+          "section": "5.1"
+        }
+      ],
+      "forbidden_version_ids": [],
+      "should_abstain": false
+    }
+  ]
+}
