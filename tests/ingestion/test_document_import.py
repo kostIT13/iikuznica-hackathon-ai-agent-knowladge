@@ -31,7 +31,7 @@ from ai_kuznica.ingestion.chunking.markdown import chunk_section
 from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
 from ai_kuznica.processes.adapters.postgres.schema import processes
 
-DEMO = Path(__file__).resolve().parents[1] / "fixtures" / "demo"
+DEMO = Path(__file__).resolve().parents[2] / "fixtures" / "demo"
 
 
 def test_existing_version_upgrades_to_child_chunks_without_changing_parent_id() -> None:

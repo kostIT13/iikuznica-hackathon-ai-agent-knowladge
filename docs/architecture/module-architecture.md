@@ -121,6 +121,7 @@ src/ai_kuznica/
 ```text
 web/src/
   app/                         # bootstrap UI, router, providers, global styles
+    api/                       # readiness endpoint client owned by app shell
   pages/                       # композиция экранов по маршрутам
   features/
     chat/
@@ -135,7 +136,9 @@ web/src/
       api/
       model/
       ui/
-    feedback/                  # выделять отдельно, если обратная связь вырастет
+    feedback/
+      api/
+      ui/
   entities/                    # общие модели Document, Edition, Citation, Run
   shared/
     api/                        # HTTP/SSE transport and base error handling
@@ -158,8 +161,7 @@ web/src/
 
 ## Тестирование и критерии завершения подмодуля
 
-- `tests/<domain>/unit/` — чистые правила и преобразования без БД/сети.
-- `tests/<domain>/integration/` — PostgreSQL/Qdrant и provider adapters с контролируемым окружением.
+- `tests/<domain>/` — backend-проверки сгруппированы по владельцу: `agent`, `api`, `documents`, `ingestion`, `providers`, `retrieval`. Внутри каждой группы unit и integration подкаталоги добавляются, когда объём и lifecycle сценариев оправдывают ещё один уровень.
 - `web/tests/` — browser acceptance по пользовательским сценариям; unit/component тесты размещать рядом с feature при появлении.
 - Импорт новых внутренних модулей должен идти через явный public contract домена. Не добавлять широкие `__init__.py` re-export chains.
 - Для каждого среза: затронутые тесты, статические проверки, импорт приложения, сценарий отказа, если меняется интеграция. Полный набор запускается на логической вехе, а не для механического переименования каждого файла.
@@ -175,6 +177,8 @@ web/src/
 6. **API — первый структурный срез выполнен.** Роутеры сгруппированы в `api/routers/`; зависимость principal вынесена в `api/dependencies.py`; схема и рендер цитат живут в `api/schemas/citations.py`, чтобы chat/search не импортировали роутер документов. Ошибки HTTP остаются централизованными в `api/errors.py`, маршруты подключаются в composition root.
 7. **Providers — первый структурный срез выполнен.** Настройки, ошибки/результаты и Chat Completions adapter разделены на `providers/llm/settings.py`, `contracts.py`, `client.py`. Генерация и intent routing используют общий `open_llm_client` для lifecycle HTTP connection pool; schema validation, payload, timeout и fallback остаются прежними. SDK и provider-specific ветвления не добавлялись.
 8. **Web features — первый структурный срез выполнен.** Endpoint-клиенты перенесены к своим feature owners, shared API оставлен transport-only; общие типы вынесены в `entities/`; chat/sources/session UI и model code разделены по подпакетам; feedback выделен из chat. Проверка TypeScript проходит, URL и поведение запросов сохранены.
-9. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.
+9. **Тестовые границы и документация — первый структурный срез выполнен.** Backend tests сгруппированы по доменам и техническим владельцам; скриптовые пути, вычисляемые относительно `__file__`, обновлены; browser acceptance остаётся в `web/tests/`. Актуальная структура, ограничения и критерии следующих проверок отражены в этом документе.
+
+Структурный переход завершён в пределах существующих модулей. Следующие подпакеты и переносы создаются вместе с новыми use cases или отдельными ответственностями, а не заранее ради пустого целевого дерева.
 
 Каждый этап выполняется отдельным небольшим изменением в текущей рабочей ветке `develop`, фиксируется отдельным смысловым коммитом и не требует изменения пользовательского API.
