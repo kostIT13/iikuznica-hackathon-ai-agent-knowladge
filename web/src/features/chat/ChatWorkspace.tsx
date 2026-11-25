@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, locatorLabel } from "../sources/format";
 import { SourcePanel } from "../sources/SourcePanel";
-import { sendChat, type ChatRequest, type Citation, type Result, type Stage } from "../../shared/api/chat";
+import { sendChat, type ChatRequest, type Result, type Stage } from "../../shared/api/chat";
 import { ApiError, errorText } from "../../shared/api/http";
+import { formatRubles } from "./format";
+import { SignatoryTrace } from "./SignatoryTrace";
 
 const EXAMPLE = "Кто подписывает агентский договор для ООО «Альфа»?";
 const STAGES: Record<Stage, string> = {
@@ -92,8 +94,8 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     });
   }
 
-  function showSource(citation: Citation) {
-    setSelection({ id: citation.chunk_id });
+  function showSource(chunkId: string) {
+    setSelection({ id: chunkId });
     if (window.matchMedia("(max-width: 850px)").matches) {
       document.getElementById("source-panel")?.scrollIntoView({ block: "start" });
     }
@@ -191,7 +193,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
 function Answer({ result, selectedId, showSource }: {
   result: Result;
   selectedId?: string;
-  showSource: (citation: Citation) => void;
+  showSource: (chunkId: string) => void;
 }) {
   const conditions = result.applied_conditions;
   const answer = {
@@ -220,7 +222,7 @@ function Answer({ result, selectedId, showSource }: {
               className="citation"
               type="button"
               aria-pressed={selectedId === citation.chunk_id}
-              onClick={() => showSource(citation)}
+              onClick={() => showSource(citation.chunk_id)}
             >
               <span>{citation.document_number ?? citation.document_title}</span>
               <span>{locatorLabel(citation.locator)}</span>
@@ -228,12 +230,9 @@ function Answer({ result, selectedId, showSource }: {
           ))}
         </div>
       )}
+      {result.status === "answered" && !!result.answer.decision_trace?.length && (
+        <SignatoryTrace steps={result.answer.decision_trace} selectedId={selectedId} showSource={showSource} />
+      )}
     </div>
   );
-}
-
-function formatRubles(amount: string): string {
-  const [whole, fraction] = amount.split(".");
-  const decimal = fraction && fraction !== "00" ? "," + fraction.padEnd(2, "0") : "";
-  return new Intl.NumberFormat("ru-RU").format(BigInt(whole)) + decimal + " ₽";
 }

@@ -195,6 +195,13 @@ button:disabled { opacity: 0.6; cursor: default; }
 .citation span + span { color: var(--muted); font-size: 0.875rem; }
 .citation[aria-pressed="true"] { border-color: var(--accent); }
 
+.signatory-trace { margin-top: 0.85rem; border-top: 1px solid var(--line); padding-top: 0.8rem; }
+.signatory-trace summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.signatory-trace ol { margin: 0.75rem 0 0; padding-inline-start: 1.4rem; }
+.signatory-trace li + li { margin-top: 0.9rem; }
+.signatory-trace p { margin: 0.3rem 0; color: var(--muted); font-size: 0.9rem; }
+.trace-outcome { display: block; margin: 0.2rem 0; color: var(--accent); font-size: 0.875rem; }
+
 .composer {
   display: grid;
   gap: 0.7rem;
