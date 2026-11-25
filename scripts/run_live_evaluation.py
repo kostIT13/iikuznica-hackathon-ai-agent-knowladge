@@ -52,6 +52,23 @@ def _provider_error(report: dict[str, Any]) -> bool:
     )
 
 
+def _classify_evaluation(report: dict[str, Any]) -> dict[str, Any]:
+    if _provider_error(report):
+        return {
+            "provider_status": "unavailable",
+            "evaluation_status": "provider_unavailable",
+            "quality_regression": None,
+            "quality_passed": None,
+        }
+    quality_passed = report.get("passed") is True
+    return {
+        "provider_status": "available",
+        "evaluation_status": "completed",
+        "quality_regression": not quality_passed,
+        "quality_passed": quality_passed,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
@@ -118,18 +135,14 @@ def main() -> int:
         )
         return 0
 
-    provider_failed = _provider_error(evaluation)
-    quality_passed = evaluation.get("passed") is True
+    classification = _classify_evaluation(evaluation)
+    provider_failed = classification["provider_status"] == "unavailable"
+    quality_passed = classification["quality_passed"] is True
     path = _write_report(
         {
             "schema_version": 1,
             "started_at_utc": datetime.now(UTC).isoformat(),
-            "provider_status": "unavailable" if provider_failed else "available",
-            "evaluation_status": "provider_unavailable"
-            if provider_failed
-            else "completed",
-            "quality_regression": None if provider_failed else not quality_passed,
-            "quality_passed": None if provider_failed else quality_passed,
+            **classification,
             "evaluation": evaluation,
         }
     )

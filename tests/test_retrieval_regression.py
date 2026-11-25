@@ -1,4 +1,11 @@
+import runpy
+from pathlib import Path
+
 from ai_kuznica.retrieval.regression import regression_failures
+
+LIVE_EVAL = runpy.run_path(
+    str(Path(__file__).resolve().parents[1] / "scripts/run_live_evaluation.py")
+)
 
 
 def report(recall: float = 0.8, leakage: float = 0.0) -> dict:
@@ -48,3 +55,33 @@ def test_different_dataset_cannot_be_compared_to_baseline() -> None:
     candidate = report()
     candidate["dataset_cases"]["total"] = 179
     assert any("dataset_cases" in failure for failure in check(candidate))
+
+
+def test_provider_outage_is_not_reported_as_quality_regression() -> None:
+    classify = LIVE_EVAL["_classify_evaluation"]
+    result = classify(
+        {
+            "passed": False,
+            "generation_cases": {"case-1": [{"error": "HTTP 503"}]},
+        }
+    )
+    assert result == {
+        "provider_status": "unavailable",
+        "evaluation_status": "provider_unavailable",
+        "quality_regression": None,
+        "quality_passed": None,
+    }
+
+
+def test_quality_failure_is_recorded_when_provider_was_available() -> None:
+    classify = LIVE_EVAL["_classify_evaluation"]
+    result = classify({"passed": False, "generation_cases": {"case-1": [{}]}})
+    assert result["provider_status"] == "available"
+    assert result["quality_regression"] is True
+
+
+def test_report_redacts_provider_secrets() -> None:
+    redact = LIVE_EVAL["_redact"]
+    assert redact({"answer": "token-value"}, ["token-value"]) == {
+        "answer": "[REDACTED]"
+    }
