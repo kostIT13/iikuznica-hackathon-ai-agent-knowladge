@@ -7,12 +7,14 @@ from sqlalchemy import create_engine
 
 from ai_kuznica.access.sessions import DemoCodes, DemoSessions
 from ai_kuznica.agent.chat import Chat
+from ai_kuznica.agent.feedback import FeedbackJournal
 from ai_kuznica.agent.generation import AnswerGenerator
 from ai_kuznica.agent.workflow import ChatWorkflow
 from ai_kuznica.api.chat import create_chat_router
 from ai_kuznica.api.demo import create_demo_router
 from ai_kuznica.api.documents import create_documents_router
 from ai_kuznica.api.errors import register_api_errors
+from ai_kuznica.api.feedback import create_feedback_router
 from ai_kuznica.api.health import create_health_router
 from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
@@ -75,6 +77,7 @@ def create_app(
         answer_generator = AnswerGenerator(llm_settings)
     chat = Chat(engine, registry, ChatWorkflow(registry, search, answer_generator))
     app.include_router(create_chat_router(chat, sessions, timezone))
+    app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(create_search_router(search, sessions, timezone))
     return app
 

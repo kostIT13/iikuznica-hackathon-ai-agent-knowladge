@@ -13,8 +13,9 @@ from sqlalchemy import create_engine, delete, select
 
 from ai_kuznica.access.sessions import sessions
 from ai_kuznica.agent.generation import AnswerGenerator
-from ai_kuznica.agent.schema import runs
+from ai_kuznica.agent.schema import failures, runs
 from ai_kuznica.agent.signatory_input import amount_from_question, question_entity
+from ai_kuznica.agent.workflow import ChatWorkflow
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.publication import publish_documents
@@ -23,6 +24,7 @@ from ai_kuznica.ingestion.manifest import prepare_manifest
 from ai_kuznica.processes.publication import publish_processes
 from ai_kuznica.processes.schema import processes, signatory_rules
 from ai_kuznica.providers.llm import LlmSettings
+from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
 
 DEMO = Path("fixtures/demo")
 
@@ -49,7 +51,7 @@ def test_normalizes_documented_quote_styles() -> None:
     )
 
 
-def test_signing_rules_in_chat() -> None:
+def test_signing_rules_in_chat(monkeypatch: pytest.MonkeyPatch) -> None:
     database_url = os.environ.get("TEST_DATABASE_URL")
     if not database_url:
         pytest.skip("TEST_DATABASE_URL is needed for the PostgreSQL integration test")
@@ -306,12 +308,66 @@ def test_signing_rules_in_chat() -> None:
                 path = "/api/v1/runs/" + result["run_id"]
                 assert (await specialist.get(path)).json()["result"] == result
                 assert (await employee.get(path)).status_code == 404
+                assert (
+                    await employee.put(path + "/feedback", json={"vote": "up"})
+                ).status_code == 404
+                for vote in ("up", "up", "down"):
+                    rated = await specialist.put(
+                        path + "/feedback", json={"vote": vote}
+                    )
+                    assert rated.status_code == 200 and rated.json() == {"vote": vote}
+                report_path = "/api/v1/feedback/report"
+                assert (await specialist.get(report_path)).json()["votes"] == {
+                    "up": 0,
+                    "down": 1,
+                }
+                assert (await employee.get(report_path)).json()["votes"] == {
+                    "up": 0,
+                    "down": 0,
+                }
 
                 hidden = await submit(
                     employee, body(question + " На сумму 5 000 000 ₽.")
                 )
                 assert hidden["status"] == "insufficient_evidence"
                 assert not hidden["citations"] and "answer" not in hidden
+
+                failed_request = body("Что известно о тестовом пункте Р-999999?")
+                workflow_run = ChatWorkflow.run
+                offline = True
+
+                def sometimes_offline(self, request, connection, profile):
+                    if offline and request.text == failed_request["text"]:
+                        raise EmbeddingUnavailable("Test dependency outage")
+                    return workflow_run(self, request, connection, profile)
+
+                monkeypatch.setattr(ChatWorkflow, "run", sometimes_offline)
+                for _ in range(2):
+                    outage = await employee.post(
+                        "/api/v1/chat/stream", json=failed_request
+                    )
+                    assert outage.status_code == 503
+                employee_report = (
+                    await employee.get(report_path, params={"limit": 1})
+                ).json()
+                assert employee_report["has_more"]
+                assert employee_report["status_counts"]["technical_error"] == 1
+                assert (
+                    employee_report["entries"][0]["question"] == failed_request["text"]
+                )
+                assert employee_report["entries"][0]["status"] == "technical_error"
+                assert (
+                    "technical_error"
+                    not in (await specialist.get(report_path)).json()["status_counts"]
+                )
+                offline = False
+                assert (await submit(employee, failed_request))[
+                    "status"
+                ] == "insufficient_evidence"
+                after_retry = (await employee.get(report_path)).json()
+                assert "technical_error" not in after_retry["status_counts"]
+                assert after_retry["entries"][0]["question"] == failed_request["text"]
+                assert after_retry["entries"][0]["status"] == "insufficient_evidence"
 
                 with engine.begin() as connection:
                     connection.execute(
@@ -327,6 +383,11 @@ def test_signing_rules_in_chat() -> None:
                 )
                 assert conflict["status"] == "conflicting_sources"
                 assert len(conflict["citations"]) == 2 and "answer" not in conflict
+                specialist_report = (await specialist.get(report_path)).json()
+                assert specialist_report["status_counts"]["conflicting_sources"] == 1
+                assert (
+                    specialist_report["entries"][0]["status"] == "conflicting_sources"
+                )
 
                 with engine.begin() as connection:
                     connection.execute(
@@ -335,6 +396,9 @@ def test_signing_rules_in_chat() -> None:
                         )
                     )
                 assert (await specialist.get(path)).status_code == 404
+                assert (
+                    await specialist.put(path + "/feedback", json={"vote": "up"})
+                ).status_code == 404
                 assert (await specialist.get(below_path)).status_code == 404
                 assert (
                     await specialist.post("/api/v1/chat/stream", json=below_request)
@@ -366,6 +430,7 @@ def test_signing_rules_in_chat() -> None:
         owner_ids = [sha256(token.encode()).hexdigest() for token in tokens]
         with engine.begin() as connection:
             connection.execute(delete(runs).where(runs.c.owner.in_(owner_ids)))
+            connection.execute(delete(failures).where(failures.c.owner.in_(owner_ids)))
             connection.execute(
                 delete(sessions).where(sessions.c.token_hash.in_(owner_ids))
             )
