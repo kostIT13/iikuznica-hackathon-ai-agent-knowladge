@@ -4,16 +4,19 @@ import { ApiError, errorText } from "../../shared/api/http";
 import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "./format";
 import { VersionHistory } from "./VersionHistory";
 
+type Selection = { id: string; asOf: string };
 type SourceState =
-  | { selection: { id: string }; data: Citation }
-  | { selection: { id: string }; error: string };
+  | { selection: Selection; data: Citation }
+  | { selection: Selection; error: string };
 
 export function SourcePanel({
   selection,
   onSessionExpired,
+  onRepeat,
 }: {
-  selection: { id: string } | null;
+  selection: Selection | null;
   onSessionExpired: () => void;
+  onRepeat?: (asOf: string) => void;
 }) {
   const [source, setSource] = useState<SourceState | null>(null);
 
@@ -44,15 +47,18 @@ export function SourcePanel({
       {selection && !active && <p className="muted" role="status">Загружаем цитату…</p>}
       {active && "error" in active && <p className="problem" role="alert">{active.error}</p>}
       {active && "data" in active && (
-        <SourceDetails citation={active.data} onSessionExpired={onSessionExpired} />
+        <SourceDetails citation={active.data} asOf={active.selection.asOf}
+          onSessionExpired={onSessionExpired} onRepeat={onRepeat} />
       )}
     </aside>
   );
 }
 
-function SourceDetails({ citation, onSessionExpired }: {
+function SourceDetails({ citation, asOf, onSessionExpired, onRepeat }: {
   citation: Citation;
+  asOf: string;
   onSessionExpired: () => void;
+  onRepeat?: (asOf: string) => void;
 }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const file = FILE_PATH.exec(citation.source_url);
@@ -81,6 +87,7 @@ function SourceDetails({ citation, onSessionExpired }: {
             {historyOpen && (
               <VersionHistory
                 documentId={file[1]} citation={citation} onSessionExpired={onSessionExpired}
+                asOf={asOf} onRepeat={onRepeat}
               />
             )}
           </details>

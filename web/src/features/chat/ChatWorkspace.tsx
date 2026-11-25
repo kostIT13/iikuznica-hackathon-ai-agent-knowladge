@@ -13,22 +13,30 @@ const STAGES: Record<Stage, string> = {
   checking_versions: "Проверяем редакции…",
   generating: "Готовим ответ…",
 };
-type Submission = { message: ChatRequest; text: string };
-type Turn = { text: string; result: Result };
+type ReplayQuestion = { text: string; clarificationValue?: string };
+type Submission = {
+  message: ChatRequest;
+  text: string;
+  question: ReplayQuestion;
+  replayClarificationId?: string;
+};
+type Turn = { text: string; question: ReplayQuestion; result: Result };
+type SourceSelection = { id: string; asOf: string; question: ReplayQuestion };
 
 export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [date, setDate] = useState("");
   const [amount, setAmount] = useState("");
-  const [selection, setSelection] = useState<{ id: string } | null>(null);
+  const [selection, setSelection] = useState<SourceSelection | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<Submission | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState<Submission | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const latest = turns.at(-1)?.result;
+  const latestTurn = turns.at(-1);
+  const latest = latestTurn?.result;
   const clarification = latest?.status === "needs_clarification" && latest.run_id !== dismissed
     ? latest.clarification
     : null;
@@ -45,11 +53,26 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     setProblem("");
     setSelection(null);
     try {
-      const result = await sendChat(submission.message, request.signal, setStage);
+      let result = await sendChat(submission.message, request.signal, setStage);
       if (request.signal.aborted) return;
-      setTurns((previous) => [...previous, { text: submission.text, result }]);
-      setQuestion("");
-      setAmount("");
+      if (
+        submission.replayClarificationId && submission.question.clarificationValue
+        && result.status === "needs_clarification"
+      ) {
+        result = await sendChat({
+          client_message_id: submission.replayClarificationId,
+          conversation_id: result.conversation_id,
+          clarification_id: result.clarification.id,
+          value: submission.question.clarificationValue,
+        }, request.signal, setStage);
+      }
+      if (request.signal.aborted) return;
+      const turn = { text: submission.text, question: submission.question, result };
+      setTurns((previous) => [...previous, turn]);
+      if (!submission.replayClarificationId) {
+        setQuestion("");
+        setAmount("");
+      }
     } catch (error) {
       if (request.signal.aborted) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -69,13 +92,14 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const client_message_id = crypto.randomUUID();
-    if (clarification && latest) {
+    if (clarification && latestTurn) {
       const value = amount.trim();
       if (value) void submit({
         text: value,
+        question: { text: latestTurn.question.text, clarificationValue: value },
         message: {
           client_message_id,
-          conversation_id: latest.conversation_id,
+          conversation_id: latestTurn.result.conversation_id,
           clarification_id: clarification.id,
           value,
         },
@@ -85,6 +109,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     const text = question.trim();
     if (text) void submit({
       text,
+      question: { text },
       message: {
         client_message_id,
         text,
@@ -94,11 +119,20 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     });
   }
 
-  function showSource(chunkId: string) {
-    setSelection({ id: chunkId });
+  function showSource(source: SourceSelection) {
+    setSelection(source);
     if (window.matchMedia("(max-width: 850px)").matches) {
       document.getElementById("source-panel")?.scrollIntoView({ block: "start" });
     }
+  }
+
+  function repeatQuestion(source: ReplayQuestion, asOf: string) {
+    void submit({
+      text: source.text,
+      question: source,
+      message: { client_message_id: crypto.randomUUID(), text: source.text, as_of: asOf },
+      replayClarificationId: crypto.randomUUID(),
+    });
   }
 
   return (
@@ -117,10 +151,11 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
               }}>Заполнить пример</button>
             </div>
           )}
-          {turns.map(({ text, result }) => (
+          {turns.map(({ text, question: origin, result }) => (
             <article className="turn" key={result.run_id}>
               <p className="question-bubble">{text}</p>
-              <Answer result={result} selectedId={selection?.id} showSource={showSource} />
+              <Answer result={result} selectedId={selection?.id}
+                showSource={(id) => showSource({ id, asOf: result.as_of, question: origin })} />
             </article>
           ))}
           {pending && (
@@ -185,6 +220,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
         key={selection?.id ?? "empty"}
         selection={selection}
         onSessionExpired={onSessionExpired}
+        onRepeat={selection && !clarification ? (asOf) => repeatQuestion(selection.question, asOf) : undefined}
       />
     </div>
   );

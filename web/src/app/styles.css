@@ -265,6 +265,15 @@ blockquote {
 .source-detail a { justify-self: start; }
 .version-history { border-top: 1px solid var(--line); padding-top: 0.85rem; }
 .version-history summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.version-timeline { display: grid; gap: 0.65rem; margin: 0.85rem 0 1rem; }
+.version-timeline label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+.version-timeline input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); }
+.timeline-boundaries { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.timeline-boundaries button { padding: 0.45rem 0.55rem; font-size: 0.82rem; }
+.timeline-boundaries button[aria-pressed="true"],
+.version-card[data-in-effect="true"] { border-color: var(--accent); }
+.version-timeline p { margin: 0; overflow-wrap: anywhere; }
+.version-timeline > button { justify-self: start; text-align: start; }
 .version-list { display: grid; gap: 0.55rem; padding: 0; list-style: none; }
 .version-card, .version-preview {
   display: grid;
