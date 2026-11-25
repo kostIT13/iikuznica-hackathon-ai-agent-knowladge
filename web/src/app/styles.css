@@ -265,8 +265,16 @@ blockquote {
 .source-detail a { justify-self: start; }
 .version-history { border-top: 1px solid var(--line); padding-top: 0.85rem; }
 .version-history summary { cursor: pointer; color: var(--accent); font-weight: 600; }
-.edition-conflicts { margin-bottom: 1rem; padding: 0.9rem 1.2rem; }
-.edition-conflicts summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.edition-conflicts, .feedback-journal { margin-bottom: 1rem; padding: 0.9rem 1.2rem; }
+.edition-conflicts summary, .feedback-journal summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.run-rating { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+.run-rating button { padding: 0.35rem 0.6rem; }
+.run-rating button[aria-pressed="true"] { border-color: var(--accent); background: #31261f; }
+.run-rating p, .feedback-journal li p { margin: 0; overflow-wrap: anywhere; }
+.feedback-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.55rem; }
+.feedback-totals div { border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.5rem; }
+.feedback-totals dt { color: var(--muted); font-size: 0.85rem; }
+.feedback-totals dd { margin: 0.2rem 0 0; font-weight: 600; }
 .edition-conflicts :is(h2, h3, p, blockquote) { margin: 0; }
 .edition-conflicts h3 { overflow-wrap: anywhere; font-size: 1rem; }
 .edition-conflicts .version-preview blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }

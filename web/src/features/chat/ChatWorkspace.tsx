@@ -5,6 +5,7 @@ import { sendChat, type ChatRequest, type Result, type Stage } from "../../share
 import { ApiError, errorText } from "../../shared/api/http";
 import { formatRubles } from "./format";
 import { SignatoryTrace } from "./SignatoryTrace";
+import { RunRating } from "./RunRating";
 
 const EXAMPLE = "Кто подписывает агентский договор для ООО «Альфа»?";
 const STAGES: Record<Stage, string> = {
@@ -23,7 +24,10 @@ type Submission = {
 type Turn = { text: string; question: ReplayQuestion; result: Result };
 type SourceSelection = { id: string; asOf: string; question: ReplayQuestion };
 
-export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function ChatWorkspace({ onSessionExpired, onActivity }: {
+  onSessionExpired: () => void;
+  onActivity: () => void;
+}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [date, setDate] = useState("");
@@ -69,6 +73,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
       if (request.signal.aborted) return;
       const turn = { text: submission.text, question: submission.question, result };
       setTurns((previous) => [...previous, turn]);
+      onActivity();
       if (!submission.replayClarificationId) {
         setQuestion("");
         setAmount("");
@@ -80,6 +85,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
         return;
       }
       setProblem(errorText(error));
+      if (error instanceof ApiError && error.status >= 500) onActivity();
       if (!(error instanceof ApiError) || error.status >= 500 || error.code === "RUN_IN_PROGRESS") {
         setRetry(submission);
       }
@@ -156,6 +162,9 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
               <p className="question-bubble">{text}</p>
               <Answer result={result} selectedId={selection?.id}
                 showSource={(id) => showSource({ id, asOf: result.as_of, question: origin })} />
+              {result.status !== "needs_clarification" && (
+                <RunRating runId={result.run_id} onActivity={onActivity} onSessionExpired={onSessionExpired} />
+              )}
             </article>
           ))}
           {pending && (
