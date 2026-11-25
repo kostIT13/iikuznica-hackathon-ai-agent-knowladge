@@ -147,6 +147,7 @@ def test_signing_rules_in_chat(monkeypatch: pytest.MonkeyPatch) -> None:
                                         "claims": [
                                             {
                                                 "text": "За проверку отвечает юрист договорного отдела.",
+                                                "quote": "За проверку отвечает юрист договорного отдела.",
                                                 "source_ids": ["S1"],
                                             }
                                         ]

@@ -66,6 +66,7 @@ def test_generator_validates_citations_and_falls_back(
                                     "claims": [
                                         {
                                             "text": "За этап отвечает юрист.",
+                                            "quote": "За проверку отвечает юрист.",
                                             "source_ids": source_ids,
                                         }
                                     ]
@@ -86,6 +87,45 @@ def test_generator_validates_citations_and_falls_back(
         assert answer == GeneratedAnswer("За этап отвечает юрист.", (source.chunk_id,))
     else:
         assert answer is None
+
+
+@pytest.mark.parametrize(
+    ("claim_text", "quote", "expected"),
+    [
+        ("Срок составляет 10 дней.", "Срок составляет 10 дней.", True),
+        ("Срок составляет 20 дней.", "Срок составляет 10 дней.", False),
+        ("Срок составляет 10 дней.", "Ответственный назначается приказом.", False),
+        ("Ответственный — юрист.", "За проверку отвечает юрист.", True),
+    ],
+)
+def test_generator_requires_grounded_quote_and_numbers(
+    claim_text: str, quote: str, expected: bool
+) -> None:
+    source = Citation(
+        uuid4(), "rule", "Регламент Р-18", "Р-18", "v1", DAY, None,
+        "2.3", None, "Срок составляет 10 дней. За проверку отвечает юрист.",
+    )
+
+    def respond(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "model": "test",
+                "choices": [{
+                    "finish_reason": "stop",
+                    "message": {"content": json.dumps({"claims": [{
+                        "text": claim_text, "quote": quote, "source_ids": ["S1"]
+                    }]})},
+                }],
+            },
+        )
+
+    generator = AnswerGenerator(
+        LlmSettings(httpx.URL("https://example.test/v1"), "test", "test-key"),
+        transport=httpx.MockTransport(respond),
+    )
+    answer = generator.generate("Каков срок?", DAY, (source,))
+    assert (answer is not None) is expected
 
 
 @pytest.mark.parametrize("revoked", [True, False])
