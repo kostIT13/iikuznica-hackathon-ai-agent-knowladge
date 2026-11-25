@@ -1,0 +1,164 @@
+# Целевая модульная архитектура
+
+Документ фиксирует целевую структуру ИИ Кузницы и порядок постепенного перехода к ней. Проект остаётся **модульным монолитом**: один backend deployable, одна транзакционная PostgreSQL, Qdrant как отдельный поисковый индекс, но домены и направления изменений разделены пакетами и внутренними подмодулями.
+
+## Зачем делить модули на подмодули
+
+Каталог верхнего уровня обозначает бизнес-домен или техническую границу. Подмодули внутри него разделяют ответственность: API/контракт, применение сценария, чистые правила предметной области, доступ к данным и внешние интеграции. Это позволяет менять поиск, граф агента, импорт и UI независимо, не превращая каждый домен в набор несвязанных файлов.
+
+Декомпозиция не должна создавать пакет на каждый класс или функцию. Подмодуль вводится, когда у ответственности есть самостоятельный контракт, отдельные причины меняться или собственные тесты. Простые функции остаются рядом с тем сценарием, которому принадлежат.
+
+## Архитектурные правила
+
+1. **Границы — по бизнес-доменам.** Backend-домены: `access`, `documents`, `ingestion`, `retrieval`, `processes`, `agent`, `feedback`. `api` — входной транспорт, `providers` и `infrastructure` — адаптеры внешнего мира.
+2. **Зависимости направлены внутрь.** HTTP-роутер вызывает application/use-case слой. Сценарий использует доменные правила и порты. Адаптеры PostgreSQL, Qdrant и LLM реализуют порты. Домен не импортирует FastAPI, SQLAlchemy, Qdrant или SDK провайдера.
+3. **`bootstrap.py` — composition root.** Здесь создаются настройки, подключения, репозитории, клиенты, граф и приложение; домены не создают глобальные подключения сами.
+4. **LangGraph координирует шаги, но не владеет правилами.** Состояние и узлы графа живут в `agent`; выбор подписанта, применимость редакции, проверка цитаты и политика доступа остаются тестируемыми функциями/сервисами соответствующего домена.
+5. **PostgreSQL — источник истины.** Qdrant — пересоздаваемая проекция для retrieval. Индексация и публикация версий управляются ingestion/documents-сценариями и не позволяют частично опубликованным данным попасть в поиск.
+6. **API-контракты не совпадают с ORM.** Входные и выходные схемы находятся у транспортного/API слоя; сущности домена и таблицы хранения не отдаются напрямую.
+7. **Нет циклических и приватных междоменных импортов.** Другой домен использует публичный application contract, порт или типы общего контракта, но не импортирует `internal`, `repository` или ORM-модели соседа.
+8. **Общие модули остаются небольшими.** `shared`/`common` допускает только действительно общие примитивы (идентификаторы, часы, ошибки, наблюдаемость), а не бизнес-логику «на всякий случай».
+9. **Миграция по одному срезу.** При переносе сначала фиксируем текущий контракт тестом, перемещаем один связный сценарий и импорты атомарно, затем запускаем затронутые и полные проверки. Не переименовываем всю систему за один коммит.
+
+## Backend: целевая структура
+
+```text
+src/ai_kuznica/
+  bootstrap.py                 # composition root: app, зависимости и lifecycle
+  config.py                    # конфигурация процесса
+  api/                         # HTTP/SSE transport; без бизнес-правил
+    routers/                   # chat, search, documents, feedback, health, demo
+    schemas/                   # request/response модели API
+    dependencies.py            # сборка request-scoped зависимостей
+    errors.py                  # отображение прикладных ошибок в HTTP
+  access/
+    domain/                    # identity, role, access decision/policy
+    application/               # login/session и проверка разрешения
+    ports/                     # session/access storage contracts
+    adapters/                  # cookie/session persistence
+  documents/
+    domain/                    # document, edition, chunk, citation, lifecycle
+    application/               # register, publish, resolve edition, read citation
+    ports/                     # registry, source-file и index contracts
+    adapters/postgres/         # SQLAlchemy repository и mapping
+  ingestion/
+    application/               # import package, retry, orchestration
+    manifest/                  # manifest parsing and validation
+    parsers/                   # Markdown, DOCX, PDF; OCR как отдельный adapter
+    normalization/             # структура, таблицы, metadata normalization
+    chunking/                  # section parsing, parent-child chunks
+    indexing/                  # запись embeddings и upsert в retrieval index
+  retrieval/
+    application/               # search use case и policy/filter composition
+    domain/                    # query, candidate, ranking result, search mode
+    ports/                     # dense/sparse encoder, lexical/vector index, reranker
+    fusion/                     # RRF и другие оцениваемые стратегии
+    adapters/qdrant/            # Qdrant client, schema и фильтры индекса
+    adapters/embeddings/        # BGE-M3 adapter и warmup
+    adapters/reranking/         # reranker adapter; подключать после benchmark
+  processes/
+    domain/                    # signatory/ownership rules, validity, conflicts
+    application/               # resolve signatory, edition, process owner
+    ports/                      # rules repository
+    adapters/postgres/         # persistence and query mapping
+  agent/
+    application/               # chat use case и orchestration facade
+    graph/                      # StateGraph, state, nodes, edges
+    routing/                    # deterministic routing и opt-in LLM router
+    prompts/                    # версионируемые инструкции и templates
+    grounding/                  # quote checks, claim review, injection guards
+    contracts/                  # внутренний типизированный результат агента
+  feedback/
+    domain/                    # rating and run feedback
+    application/               # submit rating, list journal
+    ports/                      # feedback persistence contract
+    adapters/postgres/
+  providers/
+    llm/                        # provider-neutral protocol + Chat Completions adapter
+  infrastructure/
+    postgres/                   # engine, session factory, shared transaction support
+    observability/              # logging, metrics, trace correlation
+```
+
+Структура показывает **целевое направление**, а не требование немедленно создать все пустые каталоги. Подпакеты появляются вместе с переносом реальной ответственности. Сейчас `api`, `agent`, `documents`, `ingestion`, `processes` и `retrieval` уже существуют как доменные каталоги, но часть из них пока плоская. `providers/llm.py` и текущая работа с PostgreSQL — существующие реализации; их нельзя механически размножать на слои без необходимости.
+
+### Карта текущих файлов и желаемого назначения
+
+| Текущий код | Целевой подмодуль | Граница ответственности |
+| --- | --- | --- |
+| `api/chat.py`, `search.py`, `documents.py`, `feedback.py`, `health.py`, `demo.py` | `api/routers/` | HTTP/SSE валидация и вызов application contracts |
+| `agent/workflow.py`, `schema.py` | `agent/graph/` | Состояние, узлы, переходы и сборка графа |
+| `agent/routing.py` | `agent/routing/` | Выбор типа задачи и безопасный fallback |
+| `agent/generation.py`, `signatory_input.py` | `agent/application/` или `agent/grounding/` | Use case генерации и подготовка/проверка доказательств; переносить по фактической ответственности |
+| `agent/chat.py` | `agent/application/` | Координация одного chat turn и resume |
+| `agent/feedback.py` | `feedback/application/` | Feedback не является частью оркестрации агента |
+| `retrieval/service.py` | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
+| `retrieval/embeddings.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |
+| `retrieval/qdrant.py` | `retrieval/adapters/qdrant/` | Qdrant-specific schema/query implementation |
+| `retrieval/regression.py` | `retrieval/evaluation/` или `evals/` | Оценка качества не является runtime retrieval dependency |
+| `documents/schema.py`, `registry.py`, `publication.py`, `sources.py` | `documents/domain/`, `application/`, `adapters/` | Разделять модели, сценарии и persistence/source adapters, не только по имени файла |
+| `ingestion/manifest.py`, `chunking.py`, `__main__.py` | `ingestion/manifest/`, `chunking/`, `application/` | CLI только собирает зависимости и запускает import use case |
+| `processes/schema.py`, `signatory.py`, `publication.py` | `processes/domain/`, `application/` | Правила и выбор отделены от API и SQL |
+| `providers/llm.py` | `providers/llm/` | Единый протокол и адаптер API-моделей; локальный инференс не добавлять без потребности |
+
+Файл можно оставить на текущем месте, если переезд создаст только косметический churn. Карта служит целевым назначением для изменений и последующих небольших рефакторингов.
+
+## Frontend: feature-first, но с внутренними слоями
+
+```text
+web/src/
+  app/                         # bootstrap UI, router, providers, global styles
+  pages/                       # композиция экранов по маршрутам
+  features/
+    chat/
+      api/                      # chat/SSE requests owned by feature
+      model/                    # hooks, state, types, formatting/use cases
+      ui/                       # ChatWorkspace, SignatoryTrace, RunRating...
+    sources/
+      api/
+      model/
+      ui/                       # panel, edition history/timeline/conflicts
+    session/
+      api/
+      model/
+      ui/
+    feedback/                  # выделять отдельно, если обратная связь вырастет
+  entities/                    # общие модели Document, Edition, Citation, Run
+  shared/
+    api/                        # HTTP/SSE transport and base error handling
+    ui/                         # повторно используемые primitives
+    lib/                        # date, formatting, runtime helpers
+    config/                     # client configuration
+```
+
+Не переносить компонент ради формальной симметрии. Существующие `features/chat`, `features/sources`, `features/session` уже дают правильную feature-first основу. Первым шагом разделить файлы только при реальном росте: API/модель/представление живут рядом внутри feature; `shared/api` содержит низкоуровневый transport, а функции конкретного endpoint принадлежат feature.
+
+## Интеграции, база и MCP
+
+- SQLAlchemy модели и миграции не импортируются из другого домена как публичный контракт. Application порт скрывает таблицы за репозиторием, когда текущие прямые зависимости затрудняют тестирование или создают связность.
+- Qdrant и embedding модель скрыты за retrieval ports. Доменный `Candidate` содержит стабильный chunk ID и ranking metadata; текст и доступ подтверждаются через canonical store до ответа пользователю.
+- LLM API вызывается через provider adapter. Ключи и URL не попадают в доменные объекты, журналы и trace attributes.
+- MCP добавлять как отдельный transport adapter поверх стабильных application use cases. MCP tool не вызывает graph internals, SQL или Qdrant напрямую; пользовательская identity и ACL применяются теми же сервисами, что и HTTP.
+- LangGraph, FastAPI и MCP остаются заменяемыми адаптерами вокруг прикладных сценариев, а не центром всей бизнес-логики.
+
+## Тестирование и критерии завершения подмодуля
+
+- `tests/<domain>/unit/` — чистые правила и преобразования без БД/сети.
+- `tests/<domain>/integration/` — PostgreSQL/Qdrant и provider adapters с контролируемым окружением.
+- `web/tests/` — browser acceptance по пользовательским сценариям; unit/component тесты размещать рядом с feature при появлении.
+- Импорт новых внутренних модулей должен идти через явный public contract домена. Не добавлять широкие `__init__.py` re-export chains.
+- Для каждого среза: затронутые тесты, статические проверки, импорт приложения, сценарий отказа, если меняется интеграция. Полный набор запускается на логической вехе, а не для механического переименования каждого файла.
+- Рефакторинг не меняет API, SSE события, поведение прав, цитат, fallback и миграций без отдельной продуктовой причины.
+
+## Порядок перехода
+
+1. **Зафиксировать границы и карту файлов** — этот документ; текущие сценарии и публичные контракты остаются неизменными.
+2. **Retrieval** — отдельно определить domain contracts и application search use case; отделить evaluation scripts от runtime; после этого переносить Qdrant/embeddings adapters. Реализацию reranker не включать, пока benchmark из шага 14 плана не сможет подтвердить качество и задержку.
+3. **Agent** — выделить graph state/nodes, routing, generation и grounding; правила процессов остаются вне graph nodes.
+4. **Documents и ingestion** — развести доменные сущности, сценарии публикации, парсинг, нормализацию, chunking и индексирование; сохранить атомарность PG/Qdrant публикации.
+5. **Processes и access** — закрепить application contracts для signatory/edition/access; проверить изоляцию профилей и исторические даты.
+6. **API и providers** — сделать transport и provider adapters тонкими; собрать зависимости только в bootstrap.
+7. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.
+8. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.
+
+Каждый этап выполняется отдельным небольшим изменением в текущей рабочей ветке `develop`, фиксируется отдельным смысловым коммитом и не требует изменения пользовательского API.
