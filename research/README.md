@@ -38,3 +38,9 @@ Live evaluation запускается по расписанию или вруч
 - [Live review post-hardening](agent/runs/claim-review-live-20261125T164742Z.json)
 - [Первый прогон набора финальной проверки](agent/runs/claim-review-live-20261125T164907Z.json)
 - [Повтор после расширения маршрутизации](agent/runs/claim-review-live-20261125T164948Z.json)
+
+## Intent routing
+
+- [Реализация и результаты](agent/intent-routing.md)
+- [Набор парафраз для маршрутизации](agent/intent-routing-set.json)
+- [Первый live-прогон intent routing](agent/runs/intent-routing-20261125T170316Z.json)

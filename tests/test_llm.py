@@ -125,6 +125,16 @@ def test_claim_review_is_disabled_by_default(monkeypatch: pytest.MonkeyPatch) ->
     settings = LlmSettings.from_env()
     assert not settings.claim_review_enabled
     assert settings.claim_review_timeout_seconds == 8.0
+    assert not settings.intent_routing_enabled
+
+
+def test_intent_routing_can_be_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_INTENT_ROUTING_ENABLED", "yes")
+
+    assert LlmSettings.from_env().intent_routing_enabled
 
 
 def test_claim_review_setting_rejects_invalid_boolean(
@@ -136,4 +146,18 @@ def test_claim_review_setting_rejects_invalid_boolean(
     monkeypatch.setenv("LLM_CLAIM_REVIEW_ENABLED", "sometimes")
 
     with pytest.raises(ValueError, match="LLM_CLAIM_REVIEW_ENABLED must be a boolean"):
+        LlmSettings.from_env()
+
+
+def test_intent_routing_setting_rejects_invalid_boolean(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_INTENT_ROUTING_ENABLED", "sometimes")
+
+    with pytest.raises(
+        ValueError, match="LLM_INTENT_ROUTING_ENABLED must be a boolean"
+    ):
         LlmSettings.from_env()

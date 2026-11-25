@@ -1,7 +1,11 @@
 import re
 from decimal import Decimal, localcontext
 
-INTENT = re.compile(r"\b(?:кто\s+подпис\w*|подписант\w*)\b", re.IGNORECASE)
+INTENT = re.compile(
+    r"\b(?:кто\s+(?:подпис\w*|ставит\s+подпис\w*|должен\s+поставить\s+подпис\w*)"
+    r"|подписант\w*|чья\s+подпис\w*|чью\s+подпис\w*|кому\s+нужн\w*\s+подпис\w*)\b",
+    re.IGNORECASE,
+)
 AGENCY = re.compile(r"\bагентск\w*\s+договор\w*\b", re.IGNORECASE)
 ENTITY = re.compile(r'\bООО\s*[«"“„]([^»"“”]+)[»"“”]', re.IGNORECASE)
 NUMBER = r"(?:[0-9]{1,3}(?:[ \u00a0\u202f][0-9]{3})+|[0-9]+)(?:[,.][0-9]{1,2})?"

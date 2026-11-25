@@ -35,6 +35,7 @@ class LlmSettings:
     timeout_seconds: float = 8.0
     claim_review_enabled: bool = False
     claim_review_timeout_seconds: float = 8.0
+    intent_routing_enabled: bool = False
 
     @classmethod
     def optional_from_env(cls) -> "LlmSettings | None":
@@ -77,6 +78,11 @@ class LlmSettings:
             raise ValueError("LLM_CLAIM_REVIEW_ENABLED must be a boolean")
         review_enabled = review_value in {"true", "1", "yes", "on"}
 
+        routing_value = os.getenv("LLM_INTENT_ROUTING_ENABLED", "false").strip().lower()
+        if routing_value not in {"true", "false", "1", "0", "yes", "no", "on", "off"}:
+            raise ValueError("LLM_INTENT_ROUTING_ENABLED must be a boolean")
+        intent_routing_enabled = routing_value in {"true", "1", "yes", "on"}
+
         try:
             review_timeout = float(os.getenv("LLM_CLAIM_REVIEW_TIMEOUT_SECONDS", "8"))
         except ValueError:
@@ -95,6 +101,7 @@ class LlmSettings:
             timeout,
             review_enabled,
             review_timeout,
+            intent_routing_enabled,
         )
 
 

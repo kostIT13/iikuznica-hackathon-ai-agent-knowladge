@@ -12,6 +12,11 @@ from sqlalchemy import Connection
 
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.agent.generation import AnswerGenerator
+from ai_kuznica.agent.routing import (
+    CONFIDENCE_THRESHOLD,
+    IntentRouter,
+    RoutedIntent,
+)
 from ai_kuznica.agent.signatory_input import INTENT
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.processes.signatory import DecisionStatus, RuleStep, resolve_signatory
@@ -19,7 +24,7 @@ from ai_kuznica.retrieval.service import DocumentSearch
 
 Stage = Literal["routing", "retrieving", "checking_versions", "generating"]
 RunStatus = DecisionStatus | Literal["search_only"]
-Intent = Literal["signatory", "edition", "stage", "passages"]
+Intent = RoutedIntent
 EDITION = re.compile(
     r"\b(?:какая|какой|какое|действующ\w*|актуальн\w*)\b.*"
     r"\b(?:редакц\w*|регламент\w*|приказ\w*)\b"
@@ -68,8 +73,7 @@ class State(TypedDict, total=False):
     result: WorkflowResult
 
 
-def _route(state: State) -> State:
-    question = state["question"]
+def _deterministic_intent(question: WorkflowInput) -> Intent:
     intent: Intent = "passages"
     if question.entity is not None or INTENT.search(question.text):
         intent = "signatory"
@@ -77,7 +81,7 @@ def _route(state: State) -> State:
         intent = "edition"
     elif STAGE_QUERY.search(question.text):
         intent = "stage"
-    return {"intent": intent, "query": question.text, "stages": ("routing",)}
+    return intent
 
 
 def _retry_query(query: str) -> str:
@@ -97,12 +101,14 @@ class ChatWorkflow:
         registry: DocumentRegistry,
         search: DocumentSearch,
         generator: AnswerGenerator | None = None,
+        intent_router: IntentRouter | None = None,
     ) -> None:
         self._registry = registry
         self._search = search
         self._generator = generator
+        self._intent_router = intent_router
         graph = StateGraph(State, context_schema=WorkflowContext)
-        graph.add_node("route", _route)
+        graph.add_node("route", self._route)
         graph.add_node("signatory", self._signatory)
         graph.add_node("edition", self._edition)
         graph.add_node("stage", self._lookup)
@@ -123,6 +129,21 @@ class ChatWorkflow:
         for name in ("signatory", "edition", "generate"):
             graph.add_edge(name, END)
         self._graph = graph.compile()
+
+    def _route(self, state: State) -> State:
+        question = state["question"]
+        intent = _deterministic_intent(question)
+        if intent == "passages" and self._intent_router is not None:
+            decision = self._intent_router.route(question.text)
+            if decision is not None and decision.confidence >= CONFIDENCE_THRESHOLD:
+                # The deterministic signatory resolver requires a verified entity.
+                if decision.intent != "signatory" or question.entity is not None:
+                    intent = decision.intent
+        return {
+            "intent": intent,
+            "query": question.text,
+            "stages": ("routing",),
+        }
 
     def run(
         self, question: WorkflowInput, connection: Connection, profile: Profile

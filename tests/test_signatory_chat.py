@@ -49,6 +49,10 @@ def test_normalizes_documented_quote_styles() -> None:
         question_entity("Кто подписывает агентский договор для ООО „Альфа“?")
         == "ООО «Альфа»"
     )
+    assert (
+        question_entity("Чья подпись нужна для агентского договора ООО «Альфа»?")
+        == "ООО «Альфа»"
+    )
 
 
 def test_signing_rules_in_chat(monkeypatch: pytest.MonkeyPatch) -> None:

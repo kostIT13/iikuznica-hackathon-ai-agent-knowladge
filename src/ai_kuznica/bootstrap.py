@@ -9,6 +9,7 @@ from ai_kuznica.access.sessions import DemoCodes, DemoSessions
 from ai_kuznica.agent.chat import Chat
 from ai_kuznica.agent.feedback import FeedbackJournal
 from ai_kuznica.agent.generation import AnswerGenerator
+from ai_kuznica.agent.routing import LlmIntentRouter
 from ai_kuznica.agent.workflow import ChatWorkflow
 from ai_kuznica.api.chat import create_chat_router
 from ai_kuznica.api.demo import create_demo_router
@@ -30,6 +31,7 @@ def create_app(
     settings: Settings | None = None,
     *,
     answer_generator: AnswerGenerator | None = None,
+    intent_router: LlmIntentRouter | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 2})
@@ -73,9 +75,20 @@ def create_app(
             QdrantIndex(settings.qdrant_url, settings.embedding_model),
         )
     search = DocumentSearch(engine, registry, hybrid)
-    if answer_generator is None and (llm_settings := LlmSettings.optional_from_env()):
+    llm_settings = LlmSettings.optional_from_env()
+    if answer_generator is None and llm_settings is not None:
         answer_generator = AnswerGenerator(llm_settings)
-    chat = Chat(engine, registry, ChatWorkflow(registry, search, answer_generator))
+    if (
+        intent_router is None
+        and llm_settings is not None
+        and llm_settings.intent_routing_enabled
+    ):
+        intent_router = LlmIntentRouter(llm_settings)
+    chat = Chat(
+        engine,
+        registry,
+        ChatWorkflow(registry, search, answer_generator, intent_router),
+    )
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(create_search_router(search, sessions, timezone))
