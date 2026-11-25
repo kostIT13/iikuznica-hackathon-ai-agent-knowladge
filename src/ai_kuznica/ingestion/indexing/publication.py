@@ -6,7 +6,9 @@ from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     child_chunk_id,
     chunk_index_text,
+    page_chunk_id,
     section_chunk_id,
+    section_identity,
 )
 from ai_kuznica.retrieval.domain.models import Embedding
 from ai_kuznica.retrieval.ports.encoder import Encoder
@@ -26,7 +28,9 @@ def embed_publication(
                         sections.append(
                             (
                                 child_chunk_id(
-                                    version.id, section.number, child_position
+                                    version.id,
+                                    section_identity(section),
+                                    child_position,
                                 ),
                                 version.id,
                                 chunk_index_text(document, section, child),
@@ -36,7 +40,11 @@ def embed_publication(
                 else:
                     sections.append(
                         (
-                            section_chunk_id(version.id, section.number),
+                            page_chunk_id(version.id, section.page)
+                            if section.page is not None
+                            else section_chunk_id(
+                                version.id, section_identity(section)
+                            ),
                             version.id,
                             chunk_index_text(document, section),
                         )
@@ -65,10 +73,10 @@ def index_publication(
         index.upsert(entries[start : start + 32])
 
     obsolete_parent_ids = [
-        section_chunk_id(version.id, section.number)
+        section_chunk_id(version.id, section_identity(section))
         for document in documents
         for version in document.versions
         for section in version.sections
-        if section.children
+        if section.children and section.page is None
     ]
     index.delete(obsolete_parent_ids)

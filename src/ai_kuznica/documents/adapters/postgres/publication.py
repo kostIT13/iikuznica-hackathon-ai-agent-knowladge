@@ -15,7 +15,9 @@ from ai_kuznica.documents.domain.chunks import (
     PublishedCitation,
     child_chunk_id,
     chunk_index_text,
+    page_chunk_id,
     section_chunk_id,
+    section_identity,
 )
 
 
@@ -77,7 +79,12 @@ def _publish_version(
     )
     citations = [
         PublishedCitation(
-            version.id, section.number, section_chunk_id(version.id, section.number)
+            version.id,
+            section.number,
+            page_chunk_id(version.id, section.page)
+            if section.page is not None
+            else section_chunk_id(version.id, section_identity(section)),
+            section.page,
         )
         for section in version.sections
     ]
@@ -113,10 +120,12 @@ def _publish_version(
     ).all()
     parents = [row for row in saved if row.parent_chunk_id is None]
     expected_parents = [
-        (item.chunk_id, section.number, section.excerpt)
+        (item.chunk_id, section.number, section.page, section.excerpt)
         for item, section in zip(citations, version.sections, strict=True)
     ]
-    if [(row.id, row.section, row.excerpt) for row in parents] != expected_parents:
+    if [
+        (row.id, row.section, row.page, row.excerpt) for row in parents
+    ] != expected_parents:
         raise ValueError(
             f"Stored sections differ for {version.id}; create a new version ID"
         )
@@ -155,6 +164,7 @@ def _publish_version(
         fields = (
             "position",
             "section",
+            "page",
             "excerpt",
             "parent_chunk_id",
             "subsection",
@@ -201,6 +211,7 @@ def _chunk_rows(
                 "version_id": version.id,
                 "position": position,
                 "section": section.number,
+                "page": section.page,
                 "excerpt": section.excerpt,
                 "parent_chunk_id": None,
                 "subsection": None,
@@ -211,10 +222,13 @@ def _chunk_rows(
         for child in section.children:
             rows.append(
                 {
-                    "id": child_chunk_id(version.id, section.number, child_position),
+                    "id": child_chunk_id(
+                        version.id, section_identity(section), child_position
+                    ),
                     "version_id": version.id,
                     "position": len(version.sections) + child_position,
                     "section": section.number,
+                    "page": section.page,
                     "excerpt": child.excerpt,
                     "parent_chunk_id": citation.chunk_id,
                     "subsection": child.subsection,

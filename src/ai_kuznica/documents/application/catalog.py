@@ -4,8 +4,9 @@ from uuid import UUID
 
 from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.documents.adapters.filesystem.sources import (
-    markdown_fingerprint,
-    read_markdown,
+    MAX_SOURCE_BYTES,
+    read_source,
+    source_fingerprint,
 )
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import (
@@ -26,7 +27,7 @@ SOURCE_TYPES = {
 class VerifiedSourceFile:
     path: Path
     media_type: str
-    markdown_content: bytes | None = None
+    inline_content: bytes | None = None
 
 
 class DocumentCatalog:
@@ -66,13 +67,19 @@ class DocumentCatalog:
             or not path.is_file()
         ):
             return None
+        try:
+            if path.stat().st_size > MAX_SOURCE_BYTES:
+                return None
+        except OSError:
+            return None
 
         content = None
         if source.sha256 is not None:
             try:
-                content = read_markdown(path)
+                content = read_source(path)
             except (OSError, ValueError):
                 return None
-            if markdown_fingerprint(content) != source.sha256:
+            if source_fingerprint(content, path) != source.sha256:
                 return None
-        return VerifiedSourceFile(path, media_type, content)
+        inline_content = content if path.suffix.lower() == ".md" else None
+        return VerifiedSourceFile(path, media_type, inline_content)

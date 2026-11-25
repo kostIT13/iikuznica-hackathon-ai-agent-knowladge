@@ -5,8 +5,9 @@ from pathlib import Path
 import yaml
 
 from ai_kuznica.documents.adapters.filesystem.sources import (
-    markdown_fingerprint,
     read_markdown,
+    read_source,
+    source_fingerprint,
 )
 from ai_kuznica.documents.domain.chunks import (
     CHUNKING_VERSION,
@@ -20,6 +21,7 @@ from ai_kuznica.ingestion.manifest.models import (
     ManifestLoader,
     VersionSpec,
 )
+from ai_kuznica.ingestion.parsers.docling import parse_docling
 from ai_kuznica.processes.domain.signatory import PreparedProcess, PreparedRule
 
 TITLE = re.compile(r"^#[ \t]+(.+)$", re.MULTILINE)
@@ -157,29 +159,62 @@ def _prepare_version(
         path = (parent / relative).resolve()
     except RuntimeError:
         raise ValueError(f"Invalid source path for {version.id}") from None
-    if relative.anchor or not path.is_relative_to(root) or path.suffix.lower() != ".md":
+    if (
+        relative.anchor
+        or not path.is_relative_to(root)
+        or path.suffix.lower() not in {".md", ".docx", ".pdf"}
+    ):
         raise ValueError(
-            f"Version {version.id} must refer to a relative Markdown source inside the document root"
+            f"Version {version.id} must refer to a relative Markdown, DOCX, or PDF source inside the document root"
         )
 
-    raw = read_markdown(path)
-    content = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-    title_match = TITLE.search(content)
-    if not title_match or not 1 <= len(title_match[1].strip()) <= 500:
-        raise ValueError(
-            f"Version {version.id} requires a Markdown title of up to 500 characters"
-        )
+    raw = read_markdown(path) if path.suffix.lower() == ".md" else read_source(path)
+    if path.suffix.lower() == ".md":
+        content = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        title_match = TITLE.search(content)
+        if not title_match or not 1 <= len(title_match[1].strip()) <= 500:
+            raise ValueError(
+                f"Version {version.id} requires a Markdown title of up to 500 characters"
+            )
+        title = title_match[1].strip()
+        sections = _parse_sections(content, version.id)
+    else:
+        title = path.stem[:500]
+        sections = _prepare_pages(path, version.id)
 
-    return title_match[1].strip(), PreparedVersion(
+    return title, PreparedVersion(
         id=version.id,
         effective_from=version.effective_from,
         effective_to=version.effective_to,
         replaces=version.replaces,
         source_path=path.relative_to(root).as_posix(),
-        source_sha256=markdown_fingerprint(raw),
-        sections=_parse_sections(content, version.id),
+        source_sha256=source_fingerprint(raw, path),
+        sections=sections,
         chunking_version=CHUNKING_VERSION,
     )
+
+
+def _prepare_pages(path: Path, version_id: str) -> tuple[Section, ...]:
+    sections = []
+    for page in parse_docling(path):
+        if page.number < 1:
+            raise ValueError(f"Invalid page number in {version_id}")
+        if not 1 <= len(page.text) <= 100_000:
+            raise ValueError(
+                f"Page {page.number} in {version_id} has invalid text size"
+            )
+        excerpt = page.text[:6000]
+        sections.append(
+            Section(
+                number=None,
+                page=page.number,
+                excerpt=excerpt,
+                children=chunk_section(page.text),
+            )
+        )
+    if not sections:
+        raise ValueError(f"Version {version_id} contains no readable pages")
+    return tuple(sections)
 
 
 def _parse_sections(content: str, version_id: str) -> tuple[Section, ...]:

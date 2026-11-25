@@ -173,9 +173,9 @@ def create_documents_router(
             raise not_found()
 
         headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
-        if source.markdown_content is not None:
+        if source.inline_content is not None:
             return Response(
-                source.markdown_content, media_type=source.media_type, headers=headers
+                source.inline_content, media_type=source.media_type, headers=headers
             )
 
         return FileResponse(
