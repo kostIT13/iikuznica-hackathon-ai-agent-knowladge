@@ -8,9 +8,9 @@ from pydantic import BaseModel
 
 from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
-from ai_kuznica.api.demo import require_principal
-from ai_kuznica.api.documents import CitationResponse, render_citation
+from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ApiError, ErrorResponse
+from ai_kuznica.api.schemas.citations import CitationResponse, render_citation
 from ai_kuznica.retrieval.application.search import DocumentSearch
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 

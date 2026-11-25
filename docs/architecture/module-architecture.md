@@ -86,7 +86,8 @@ src/ai_kuznica/
 
 | Текущий код | Целевой подмодуль | Граница ответственности |
 | --- | --- | --- |
-| `api/chat.py`, `search.py`, `documents.py`, `feedback.py`, `health.py`, `demo.py` | `api/routers/` | HTTP/SSE валидация и вызов application contracts |
+| `api/routers/chat.py`, `search.py`, `documents.py`, `feedback.py`, `health.py`, `demo.py` | `api/routers/` | HTTP/SSE валидация и вызов application contracts; общий principal dependency находится в `api/dependencies.py` |
+| `api/schemas/citations.py`, `api/errors.py` | `api/schemas/`, `api/` | Схема и рендер цитаты не зависят от роутера документов; общий HTTP error mapping |
 | `agent/graph/workflow.py`, `graph/state.py` (перенесены из `workflow.py`) | `agent/graph/` | Состояние, узлы, переходы и сборка графа |
 | `agent/routing/intent.py`, `deterministic.py`, `signatory_input.py` | `agent/routing/` | LLM/deterministic классификация и извлечение параметров вопроса |
 | `agent/generation/answer.py`, `grounding.py` (перенесены из `generation.py`) | `agent/generation/` | Вызов модели отделён от локальной проверки цитат, чисел и injection-команд |
@@ -169,8 +170,9 @@ web/src/
 3. **Agent — первый структурный срез выполнен.** Разнесены chat application, LangGraph workflow/state, intent и deterministic routing, генерация и grounding, persistence schema; feedback journal выделен в собственный feature. Поведение и transport contracts сохранены. Следующая внутренняя декомпозиция chat persistence/contracts делается только при выделении отдельного use case или адаптера.
 4. **Documents и ingestion — первый структурный срез выполнен.** Отделены domain models от PostgreSQL/filesystem adapters; добавлен `DocumentCatalog` application use case для авторизованных чтений; manifest models отделены от подготовки; chunking, vector indexing и CLI разложены по подмодулям. Сохранены прежний запуск `python -m ai_kuznica.ingestion` и атомарная последовательность PostgreSQL/Qdrant. Следующие изменения не должны вводить cross-domain импорты ORM-моделей; прикладные use cases выделяются по мере появления самостоятельного сценария.
 5. **Processes и access — первый структурный срез выполнен.** Профили и session policy отделены от Postgres store; выбор подписанта вынесен в domain, rule store — в port/adapter, приложение связывает правила с разрешёнными цитатами. API сессий и поведения доступа не менялись.
-6. **API и providers** — сделать transport и provider adapters тонкими; собрать зависимости только в bootstrap.
-7. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.
-8. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.
+6. **API — первый структурный срез выполнен.** Роутеры сгруппированы в `api/routers/`; зависимость principal вынесена в `api/dependencies.py`; схема и рендер цитат живут в `api/schemas/citations.py`, чтобы chat/search не импортировали роутер документов. Ошибки HTTP остаются централизованными в `api/errors.py`, маршруты подключаются в composition root.
+7. **Providers — следующий структурный срез.** Проверить единый OpenAI-compatible adapter и прямые `httpx` вызовы в intent routing/answer generation; если они дублируют транспорт, вынести только общие retry/timeout/error/configuration contracts, оставив разбор специфичных ответов в агенте. Не внедрять дополнительный SDK без измеримой пользы.
+8. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.
+9. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.
 
 Каждый этап выполняется отдельным небольшим изменением в текущей рабочей ветке `develop`, фиксируется отдельным смысловым коммитом и не требует изменения пользовательского API.

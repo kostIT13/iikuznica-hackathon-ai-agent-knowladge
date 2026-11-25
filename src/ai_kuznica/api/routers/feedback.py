@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.agent.application.chat import Chat
-from ai_kuznica.api.demo import require_principal
+from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ErrorResponse
 from ai_kuznica.feedback.application.journal import FeedbackJournal
 from ai_kuznica.feedback.contracts import FeedbackReport, Vote

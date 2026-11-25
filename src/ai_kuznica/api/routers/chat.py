@@ -18,9 +18,9 @@ from ai_kuznica.agent.application.chat import (
     CompletedRun,
     Question,
 )
-from ai_kuznica.api.demo import require_principal
-from ai_kuznica.api.documents import render_citation
+from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ErrorResponse
+from ai_kuznica.api.schemas.citations import render_citation
 
 
 class ChatRequest(BaseModel):

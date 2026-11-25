@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 
-from ai_kuznica.api.health import create_health_router
+from ai_kuznica.api.routers.health import create_health_router
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
