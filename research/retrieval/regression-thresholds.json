@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "baseline": "research/retrieval/runs/baseline.json",
+  "allowed_metric_drop": 0.02,
+  "required_modes": ["exact", "dense", "sparse", "rrf"],
+  "metrics": [
+    "recall_at_10",
+    "mrr_at_10",
+    "required_citation_coverage"
+  ],
+  "restricted_source_leak_rate": 0.0
+}
