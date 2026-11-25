@@ -23,6 +23,15 @@ TOPICS = (
     "Контроль исполнения обязательств",
     "Передача проекта в архив",
 )
+SIGNATORY_ROLES = (
+    "директор договорной службы",
+    "генеральный директор",
+    "руководитель подразделения",
+)
+
+
+def _signatory_role(index: int) -> str:
+    return SIGNATORY_ROLES[(index - 1) % len(SIGNATORY_ROLES)]
 
 
 def _version_count(index: int) -> int:
@@ -34,6 +43,8 @@ def _version_count(index: int) -> int:
 
 
 def _version_dates(index: int, ordinal: int) -> tuple[str, str | None]:
+    if _version_count(index) == 1:
+        return "2026-01-01", None
     starts = ("2025-01-01", "2026-01-01", "2027-01-01")
     ends = ("2026-01-01", "2027-01-01", None)
     # Two overlapping policies intentionally disagree about the archive deadline.
@@ -60,7 +71,9 @@ def _sections(index: int, ordinal: int) -> list[tuple[str, str]]:
         (
             "3.1",
             f"Для {subject} комплект должен содержать заявку, проект документа и подтверждение "
-            "проверки контрагента. Если одного основания нет, согласование приостанавливается.",
+            "проверки контрагента. Если одного основания нет, согласование приостанавливается. "
+            f"В синтетическом примере договор услуг ООО «Кузница-{index:03d}» подписывает "
+            f"{_signatory_role(index)}.",
         ),
         (
             "4.1",
@@ -162,6 +175,9 @@ def generate(root: Path) -> tuple[int, int, int, str]:
                 version["replaces"] = f"{document_id}-v{ordinal}"
             versions.append(version)
         allowed = PROFILE_CYCLE[(index - 1) % len(PROFILE_CYCLE)].split()
+        if index in (7, 8):
+            # Both conflict sources must be visible to at least one shared profile.
+            allowed = profiles.copy()
         documents.append(
             {
                 "id": document_id,
@@ -172,11 +188,41 @@ def generate(root: Path) -> tuple[int, int, int, str]:
             }
         )
 
+    processes = []
+    for document in documents:
+        active = next(
+            version
+            for version in document["versions"]
+            if version["effective_from"] <= "2026-11-15"
+            and (
+                version["effective_to"] is None
+                or "2026-11-15" < version["effective_to"]
+            )
+        )
+        number = int(document["id"].rsplit("-", maxsplit=1)[1])
+        processes.append(
+            {
+                "id": f"eval-process-{number:03d}",
+                "contract_type": "service",
+                "legal_entity": f"ООО «Кузница-{number:03d}»",
+                "complete_signatory_profiles": document["allowed_profiles"],
+                "rules": [
+                    {
+                        "id": f"eval-signatory-{number:03d}",
+                        "role": _signatory_role(number),
+                        "currency": "RUB",
+                        "evidence": {"version_id": active["id"], "section": "3.1"},
+                    }
+                ],
+            }
+        )
+
     manifest = {
         "format_version": 1,
         "default_as_of": "2026-11-15",
         "profiles": profiles,
         "documents": documents,
+        "processes": processes,
     }
     manifest_path.write_text(
         yaml.safe_dump(manifest, allow_unicode=True, sort_keys=False), encoding="utf-8"
