@@ -98,9 +98,14 @@ src/ai_kuznica/
 | `retrieval/adapters/embeddings/bge_m3.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |
 | `retrieval/adapters/qdrant/index.py` (перенесён из `qdrant.py`) | `retrieval/adapters/qdrant/` | Qdrant-specific schema/query implementation |
 | `retrieval/evaluation/regression.py` (перенесён из `regression.py`) | `retrieval/evaluation/` | Оценка качества отделена от runtime retrieval use case |
-| `ingestion/indexing.py` (выделен из `retrieval/service.py`) | `ingestion/indexing.py` | Подготовка embedding и запись векторной проекции публикации |
-| `documents/schema.py`, `registry.py`, `publication.py`, `sources.py` | `documents/domain/`, `application/`, `adapters/` | Разделять модели, сценарии и persistence/source adapters, не только по имени файла |
-| `ingestion/manifest.py`, `chunking.py`, `__main__.py` | `ingestion/manifest/`, `chunking/`, `application/` | CLI только собирает зависимости и запускает import use case |
+| `ingestion/indexing/publication.py` (выделен из `retrieval/service.py`) | `ingestion/indexing/` | Подготовка embedding и запись векторной проекции публикации |
+| `documents/domain/chunks.py`, `domain/models.py` | `documents/domain/` | Чистые типы редакций, фрагментов, цитат и конфликтов |
+| `documents/application/catalog.py` | `documents/application/` | Авторизованные сценарии карточек документов, истории, конфликтов и выдачи файла |
+| `documents/adapters/postgres/schema.py`, `registry.py`, `publication.py` | `documents/adapters/postgres/` | SQLAlchemy таблицы, чтение разрешённых данных и атомарная публикация |
+| `documents/adapters/filesystem/sources.py` | `documents/adapters/filesystem/` | Проверенное чтение локального Markdown и fingerprint источника |
+| `ingestion/manifest/models.py`, `manifest/prepare.py` | `ingestion/manifest/` | Схема/валидация YAML отделена от подготовки пакета документов и правил |
+| `ingestion/chunking/markdown.py`, `indexing/publication.py` | `ingestion/chunking/`, `ingestion/indexing/` | Отдельные стадии разбиения контента и публикации поисковой проекции |
+| `ingestion/cli/main.py`, `ingestion/__main__.py` | `ingestion/cli/` | CLI — composition layer; `python -m ai_kuznica.ingestion` сохранён |
 | `processes/schema.py`, `signatory.py`, `publication.py` | `processes/domain/`, `application/` | Правила и выбор отделены от API и SQL |
 | `providers/llm.py` | `providers/llm/` | Единый протокол и адаптер API-моделей; локальный инференс не добавлять без потребности |
 
@@ -158,7 +163,7 @@ web/src/
 1. **Зафиксировать границы и карту файлов** — этот документ; текущие сценарии и публичные контракты остаются неизменными.
 2. **Retrieval — первый структурный срез выполнен.** Вынесены domain types и ports, search use case, Qdrant/BGE-M3 adapters и regression evaluation; подготовка и запись векторов публикации принадлежат `ingestion`. Следующие изменения retrieval должны сохранять эти границы. Реализацию reranker не включать, пока benchmark из шага 14 плана не сможет подтвердить качество и задержку.
 3. **Agent — первый структурный срез выполнен.** Разнесены chat application, LangGraph workflow/state, intent и deterministic routing, генерация и grounding, persistence schema; feedback journal выделен в собственный feature. Поведение и transport contracts сохранены. Следующая внутренняя декомпозиция chat persistence/contracts делается только при выделении отдельного use case или адаптера.
-4. **Documents и ingestion** — развести доменные сущности, сценарии публикации, парсинг, нормализацию, chunking и индексирование; сохранить атомарность PG/Qdrant публикации.
+4. **Documents и ingestion — первый структурный срез выполнен.** Отделены domain models от PostgreSQL/filesystem adapters; добавлен `DocumentCatalog` application use case для авторизованных чтений; manifest models отделены от подготовки; chunking, vector indexing и CLI разложены по подмодулям. Сохранены прежний запуск `python -m ai_kuznica.ingestion` и атомарная последовательность PostgreSQL/Qdrant. Следующие изменения не должны вводить cross-domain импорты ORM-моделей; прикладные use cases выделяются по мере появления самостоятельного сценария.
 5. **Processes и access** — закрепить application contracts для signatory/edition/access; проверить изоляцию профилей и исторические даты.
 6. **API и providers** — сделать transport и provider adapters тонкими; собрать зависимости только в bootstrap.
 7. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.

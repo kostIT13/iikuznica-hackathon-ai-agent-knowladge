@@ -13,7 +13,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from ai_kuznica.agent.generation.grounding import claim_is_grounded
-from ai_kuznica.documents.registry import Citation
+from ai_kuznica.documents.domain.models import Citation
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DATASET = ROOT / "research/agent/claim-verification-heldout.json"

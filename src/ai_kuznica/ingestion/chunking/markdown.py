@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from ai_kuznica.documents.publication import SectionChunk
+from ai_kuznica.documents.domain.chunks import SectionChunk
 
 MAX_CHUNK_CHARACTERS = 1400
 HEADING = re.compile(r"^#{3,6}[ \t]+(.+?)\s*#*\s*$")

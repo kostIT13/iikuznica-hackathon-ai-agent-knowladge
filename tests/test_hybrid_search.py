@@ -10,15 +10,18 @@ import pytest
 from sqlalchemy import create_engine, delete
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import (
+from ai_kuznica.documents.adapters.postgres.publication import publish_documents
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.schema import document_acl, documents
+from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     PreparedVersion,
     Section,
-    publish_documents,
 )
-from ai_kuznica.documents.registry import DocumentRegistry
-from ai_kuznica.documents.schema import document_acl, documents
-from ai_kuznica.ingestion.indexing import embed_publication, index_publication
+from ai_kuznica.ingestion.indexing.publication import (
+    embed_publication,
+    index_publication,
+)
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
 from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
 from ai_kuznica.retrieval.application.search import DocumentSearch

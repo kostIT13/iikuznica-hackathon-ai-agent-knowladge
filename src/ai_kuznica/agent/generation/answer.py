@@ -12,7 +12,7 @@ from ai_kuznica.agent.generation.grounding import (
     requires_semantic_review,
     reviews_are_accepted,
 )
-from ai_kuznica.documents.registry import Citation
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.providers.llm import LlmClient, LlmError, LlmSettings
 
 INSTRUCTIONS = (

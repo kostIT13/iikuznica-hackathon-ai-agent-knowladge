@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from ai_kuznica.documents.registry import Citation
+from ai_kuznica.documents.domain.models import Citation
 
 
 @dataclass(frozen=True)

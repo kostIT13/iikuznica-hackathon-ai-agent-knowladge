@@ -17,7 +17,7 @@ from ai_kuznica.agent.generation.grounding import (
     claim_is_grounded,
     requires_semantic_review,
 )
-from ai_kuznica.documents.registry import Citation
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.providers.llm import LlmError, LlmSettings
 
 ROOT = Path(__file__).resolve().parents[1]

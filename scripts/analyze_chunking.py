@@ -7,10 +7,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ai_kuznica.documents import publication
-from ai_kuznica.documents.publication import CHUNKING_VERSION
+from ai_kuznica.documents.domain.chunks import CHUNKING_VERSION
 from ai_kuznica.ingestion import chunking
-from ai_kuznica.ingestion.chunking import MAX_CHUNK_CHARACTERS
-from ai_kuznica.ingestion.manifest import prepare_manifest
+from ai_kuznica.ingestion.chunking.markdown import MAX_CHUNK_CHARACTERS
+from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "fixtures/evaluation/manifest.yaml"

@@ -1,7 +1,7 @@
 import re
 import unicodedata
 
-from ai_kuznica.documents.registry import Citation
+from ai_kuznica.documents.domain.models import Citation
 
 
 def normalize_evidence(value: str) -> str:

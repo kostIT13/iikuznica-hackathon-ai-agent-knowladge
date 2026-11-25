@@ -2,7 +2,7 @@
 
 from uuid import UUID
 
-from ai_kuznica.documents.publication import (
+from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     child_chunk_id,
     chunk_index_text,

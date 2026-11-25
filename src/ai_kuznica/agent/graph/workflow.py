@@ -18,7 +18,8 @@ from ai_kuznica.agent.graph.state import (
 )
 from ai_kuznica.agent.routing.deterministic import classify_intent
 from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
-from ai_kuznica.documents.registry import Citation, DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.processes.signatory import resolve_signatory
 from ai_kuznica.retrieval.application.search import DocumentSearch
 

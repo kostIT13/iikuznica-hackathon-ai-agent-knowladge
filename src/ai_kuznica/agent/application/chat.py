@@ -19,7 +19,8 @@ from ai_kuznica.agent.routing.signatory_input import (
     clarification_amount,
     question_entity,
 )
-from ai_kuznica.documents.registry import Citation, DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
 from ai_kuznica.processes.signatory import RuleStep
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable

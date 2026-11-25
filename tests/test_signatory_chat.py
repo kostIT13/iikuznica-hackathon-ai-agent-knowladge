@@ -21,9 +21,13 @@ from ai_kuznica.agent.routing.signatory_input import (
 )
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
-from ai_kuznica.documents.publication import publish_documents
-from ai_kuznica.documents.schema import document_acl, document_versions, documents
-from ai_kuznica.ingestion.manifest import prepare_manifest
+from ai_kuznica.documents.adapters.postgres.publication import publish_documents
+from ai_kuznica.documents.adapters.postgres.schema import (
+    document_acl,
+    document_versions,
+    documents,
+)
+from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
 from ai_kuznica.processes.publication import publish_processes
 from ai_kuznica.processes.schema import processes, signatory_rules
 from ai_kuznica.providers.llm import LlmSettings

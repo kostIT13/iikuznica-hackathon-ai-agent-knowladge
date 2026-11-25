@@ -11,19 +11,14 @@ from pydantic import BaseModel, Field
 from ai_kuznica.access.sessions import DemoSessions, Principal
 from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.errors import ErrorResponse, not_found
-from ai_kuznica.documents.registry import (
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.application.catalog import SOURCE_TYPES, DocumentCatalog
+from ai_kuznica.documents.domain.models import (
     Citation,
     ConflictingEdition,
-    DocumentRegistry,
     EditionConflict,
 )
-from ai_kuznica.documents.sources import markdown_fingerprint, read_markdown
 
-SOURCE_TYPES = {
-    ".md": "text/plain",
-    ".pdf": "application/pdf",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-}
 ERROR_RESPONSES = {status: {"model": ErrorResponse} for status in (401, 404, 422, 503)}
 VersionStatus = Literal["current", "archived", "future"]
 
@@ -188,7 +183,7 @@ def create_documents_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["documents"])
     AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]
-    root = source_root.resolve()
+    catalog = DocumentCatalog(registry, source_root)
 
     @router.get("/documents/edition-conflicts", responses=ERROR_RESPONSES)
     def edition_conflicts(
@@ -197,7 +192,7 @@ def create_documents_router(
         offset: Annotated[int, Query(ge=0)] = 0,
         limit: Annotated[int, Query(ge=1, le=50)] = 20,
     ) -> ConflictReport:
-        matches = registry.list_edition_conflicts(principal.profile, offset, limit + 1)
+        matches = catalog.edition_conflicts(principal.profile, offset, limit + 1)
         response.headers["Cache-Control"] = "no-store"
         return ConflictReport(
             conflicts=[_render_conflict(item) for item in matches[:limit]],
@@ -212,7 +207,7 @@ def create_documents_router(
     def get_citation(
         chunk_id: UUID, principal: AuthenticatedPrincipal, response: Response
     ) -> CitationResponse:
-        citation = registry.get_citation(chunk_id, principal.profile)
+        citation = catalog.citation(chunk_id, principal.profile)
         if citation is None:
             raise not_found()
         response.headers["Cache-Control"] = "no-store"
@@ -225,7 +220,7 @@ def create_documents_router(
         response: Response,
         section: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
     ) -> list[VersionResponse]:
-        versions = registry.list_versions(document_id, principal.profile, section)
+        versions = catalog.versions(document_id, principal.profile, section)
         if not versions:
             raise not_found()
         today = datetime.now(timezone).date()
@@ -253,33 +248,22 @@ def create_documents_router(
     def get_file(
         document_id: str, version_id: str, principal: AuthenticatedPrincipal
     ) -> Response:
-        source = registry.get_source(document_id, version_id, principal.profile)
-        if source is None or Path(source.path).anchor:
-            raise not_found()
-        try:
-            path = (root / source.path).resolve()
-        except (OSError, RuntimeError, ValueError):
-            raise not_found() from None
-        media_type = SOURCE_TYPES.get(path.suffix.lower())
-        if not path.is_relative_to(root) or media_type is None or not path.is_file():
+        source = catalog.source_file(document_id, version_id, principal.profile)
+        if source is None:
             raise not_found()
 
         headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
-        if source.sha256 is not None:
-            try:
-                content = read_markdown(path)
-            except (OSError, ValueError):
-                raise not_found() from None
-            if markdown_fingerprint(content) != source.sha256:
-                raise not_found()
-            return Response(content, media_type=media_type, headers=headers)
+        if source.markdown_content is not None:
+            return Response(
+                source.markdown_content, media_type=source.media_type, headers=headers
+            )
 
         return FileResponse(
-            path,
-            media_type=media_type,
-            filename=path.name,
+            source.path,
+            media_type=source.media_type,
+            filename=source.path.name,
             content_disposition_type="attachment"
-            if path.suffix.lower() == ".docx"
+            if source.path.suffix.lower() == ".docx"
             else "inline",
             headers=headers,
         )

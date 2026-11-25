@@ -8,7 +8,8 @@ import httpx
 from sqlalchemy import Connection, Engine
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.registry import Citation, DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.retrieval.application.results import SearchResult
 from ai_kuznica.retrieval.domain.models import Embedding, EmbeddingUnavailable
 from ai_kuznica.retrieval.ports.encoder import Encoder

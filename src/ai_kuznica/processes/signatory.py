@@ -8,9 +8,10 @@ from uuid import UUID
 from sqlalchemy import Connection, and_, func, or_, select
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import IMPORT_LOCK_ID
-from ai_kuznica.documents.registry import Citation, DocumentRegistry
-from ai_kuznica.documents.schema import chunks, document_versions
+from ai_kuznica.documents.adapters.postgres.constants import IMPORT_LOCK_ID
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.schema import chunks, document_versions
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.processes.schema import process_profiles, processes, signatory_rules
 
 DecisionStatus = Literal[

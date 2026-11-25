@@ -12,13 +12,13 @@ from sqlalchemy import create_engine, delete, update
 from ai_kuznica.access.sessions import sessions
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
-from ai_kuznica.documents.schema import (
+from ai_kuznica.documents.adapters.filesystem.sources import markdown_fingerprint
+from ai_kuznica.documents.adapters.postgres.schema import (
     chunks,
     document_acl,
     document_versions,
     documents,
 )
-from ai_kuznica.documents.sources import markdown_fingerprint
 
 
 def test_document_registry_checks_session_publication_and_grants(tmp_path) -> None:

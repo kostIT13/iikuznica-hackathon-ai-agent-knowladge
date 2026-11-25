@@ -14,21 +14,21 @@ import yaml
 from sqlalchemy import create_engine, delete, select
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import (
-    CHUNKING_VERSION,
-    PreparedDocument,
-    PreparedVersion,
-    Section,
-    publish_documents,
-)
-from ai_kuznica.documents.schema import (
+from ai_kuznica.documents.adapters.postgres.publication import publish_documents
+from ai_kuznica.documents.adapters.postgres.schema import (
     chunks,
     document_acl,
     document_versions,
     documents,
 )
-from ai_kuznica.ingestion.chunking import chunk_section
-from ai_kuznica.ingestion.manifest import prepare_manifest
+from ai_kuznica.documents.domain.chunks import (
+    CHUNKING_VERSION,
+    PreparedDocument,
+    PreparedVersion,
+    Section,
+)
+from ai_kuznica.ingestion.chunking.markdown import chunk_section
+from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
 from ai_kuznica.processes.schema import processes
 
 DEMO = Path(__file__).resolve().parents[1] / "fixtures" / "demo"

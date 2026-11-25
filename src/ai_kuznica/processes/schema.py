@@ -1,6 +1,6 @@
 from sqlalchemy import CheckConstraint, Column, ForeignKey, Numeric, String, Table
 
-from ai_kuznica.documents.schema import metadata
+from ai_kuznica.documents.adapters.postgres.schema import metadata
 
 processes = Table(
     "processes",

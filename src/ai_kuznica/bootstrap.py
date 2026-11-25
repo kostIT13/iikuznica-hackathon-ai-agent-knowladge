@@ -18,7 +18,7 @@ from ai_kuznica.api.feedback import create_feedback_router
 from ai_kuznica.api.health import create_health_router
 from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
-from ai_kuznica.documents.registry import DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.feedback.application.journal import FeedbackJournal
 from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder

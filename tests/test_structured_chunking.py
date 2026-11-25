@@ -3,16 +3,19 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.api.documents import render_citation
-from ai_kuznica.documents.publication import (
+from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     PreparedVersion,
     Section,
     child_chunk_id,
     section_chunk_id,
 )
-from ai_kuznica.documents.registry import Citation
-from ai_kuznica.ingestion.chunking import MAX_CHUNK_CHARACTERS, chunk_section
-from ai_kuznica.ingestion.indexing import embed_publication, index_publication
+from ai_kuznica.documents.domain.models import Citation
+from ai_kuznica.ingestion.chunking.markdown import MAX_CHUNK_CHARACTERS, chunk_section
+from ai_kuznica.ingestion.indexing.publication import (
+    embed_publication,
+    index_publication,
+)
 from ai_kuznica.retrieval.application.search import _ranked_citations
 from ai_kuznica.retrieval.domain.models import Embedding
 

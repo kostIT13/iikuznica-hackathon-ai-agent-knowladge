@@ -5,7 +5,7 @@ from sqlalchemy import Connection, delete
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import PublishedCitation
+from ai_kuznica.documents.domain.chunks import PublishedCitation
 from ai_kuznica.processes.schema import process_profiles, processes, signatory_rules
 
 

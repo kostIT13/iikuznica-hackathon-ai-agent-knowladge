@@ -17,7 +17,8 @@ from sqlalchemy import create_engine
 
 from ai_kuznica.access.sessions import Profile
 from ai_kuznica.config import Settings
-from ai_kuznica.documents.registry import Citation, DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.processes.signatory import resolve_signatory
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BGE_REVISION, BgeM3Encoder
 from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
