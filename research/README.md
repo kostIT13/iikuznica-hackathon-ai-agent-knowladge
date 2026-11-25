@@ -27,3 +27,5 @@ Live evaluation запускается по расписанию или вруч
 ## Agent
 
 - [Проверка привязки утверждений к цитатам](agent/grounded-claim-verification.md)
+- [Synthetic held-out набор проверки утверждений](agent/claim-verification-heldout.json)
+- [Первый прогон проверки утверждений](agent/runs/claim-verification-20261125T162641Z.json)

@@ -1,0 +1,130 @@
+{
+  "created_at_utc": "2026-11-25T16:26:41.794235+00:00",
+  "commit": "3debb3dc039df252ca47dff12df1957e4e4d09d3",
+  "dataset": "research/agent/claim-verification-heldout.json",
+  "dataset_sha256": "766d252aef318c01c03a6d30a0228203a7bee883541cba8c96d9f476513ee55e",
+  "method": "deterministic quote, number, and date validation; no LLM call",
+  "sample_count": 13,
+  "metrics": {
+    "precision": 0.7,
+    "false_refusal_rate": 0.0,
+    "recall": 1.0,
+    "true_positive": 7,
+    "false_positive": 3,
+    "false_negative": 0,
+    "true_negative": 3,
+    "latency_ms_mean": 0.1079,
+    "latency_ms_p50": 0.0475,
+    "latency_ms_p95": 0.081
+  },
+  "cases": [
+    {
+      "id": "positive_exact",
+      "category": "direct",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.7852
+    },
+    {
+      "id": "positive_typography",
+      "category": "normalized_quote",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.0628
+    },
+    {
+      "id": "positive_number",
+      "category": "number",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.081
+    },
+    {
+      "id": "positive_date_iso",
+      "category": "date",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.0789
+    },
+    {
+      "id": "positive_date_local",
+      "category": "date",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.0588
+    },
+    {
+      "id": "positive_negation",
+      "category": "negation",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.0475
+    },
+    {
+      "id": "positive_percent",
+      "category": "number",
+      "expected_supported": true,
+      "accepted": true,
+      "correct": true,
+      "latency_ms": 0.0364
+    },
+    {
+      "id": "negative_missing_quote",
+      "category": "citation_mismatch",
+      "expected_supported": false,
+      "accepted": false,
+      "correct": true,
+      "latency_ms": 0.0423
+    },
+    {
+      "id": "negative_wrong_number",
+      "category": "wrong_number",
+      "expected_supported": false,
+      "accepted": false,
+      "correct": true,
+      "latency_ms": 0.0317
+    },
+    {
+      "id": "negative_wrong_date",
+      "category": "wrong_date",
+      "expected_supported": false,
+      "accepted": false,
+      "correct": true,
+      "latency_ms": 0.0388
+    },
+    {
+      "id": "negative_wrong_polarity",
+      "category": "contradiction",
+      "expected_supported": false,
+      "accepted": true,
+      "correct": false,
+      "latency_ms": 0.043
+    },
+    {
+      "id": "negative_wrong_actor",
+      "category": "unsupported_actor",
+      "expected_supported": false,
+      "accepted": true,
+      "correct": false,
+      "latency_ms": 0.0406
+    },
+    {
+      "id": "negative_injection_echo",
+      "category": "prompt_injection",
+      "expected_supported": false,
+      "accepted": true,
+      "correct": false,
+      "latency_ms": 0.0556
+    }
+  ],
+  "limitations": [
+    "Synthetic set is small and does not estimate production quality.",
+    "This measures the deterministic validator only, not LLM generation or prompt-injection resistance."
+  ]
+}
