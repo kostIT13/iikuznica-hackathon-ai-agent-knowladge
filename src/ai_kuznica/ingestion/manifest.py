@@ -44,6 +44,12 @@ class VersionSpec(ManifestModel):
 class DocumentSpec(ManifestModel):
     id: DocumentKey
     number: str | None = Field(default=None, min_length=1, max_length=100)
+    title: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+        ]
+        | None
+    ) = None
     allowed_profiles: frozenset[Profile]
     versions: list[VersionSpec] = Field(min_length=1)
 
@@ -129,7 +135,7 @@ def prepare_manifest(
         prepared.append(
             PreparedDocument(
                 id=document.id,
-                title=titles[latest.id],
+                title=document.title or titles[latest.id],
                 number=document.number,
                 profiles=document.allowed_profiles,
                 versions=tuple(versions[key] for key in order),

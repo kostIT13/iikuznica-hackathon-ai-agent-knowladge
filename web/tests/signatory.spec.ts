@@ -28,6 +28,7 @@ test("clarifies the amount and opens the exact source", async ({ page }) => {
   await original.close();
 
   await page.getByRole("button", { name: "Р-12 Пункт 4.2" }).click();
+  await expect(source.getByRole("heading", { name: "Регламент Р-12. Агентские договоры", exact: true })).toBeVisible();
   await source.getByText("История редакций", { exact: true }).click();
   await expect(source.getByText("Архивная", { exact: true })).toBeVisible();
   await source.getByRole("button", { name: "Посмотреть редакцию agency-policy-2026-01" }).click();
