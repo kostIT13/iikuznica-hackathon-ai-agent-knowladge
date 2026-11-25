@@ -101,3 +101,39 @@ def test_enforces_total_timeout() -> None:
 
     with pytest.raises(LlmError, match="^timeout$"):
         request_answer(httpx.MockTransport(respond), timeout_seconds=0.01)
+
+
+def test_optional_claim_review_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_CLAIM_REVIEW_ENABLED", "true")
+    monkeypatch.setenv("LLM_CLAIM_REVIEW_TIMEOUT_SECONDS", "1.5")
+
+    settings = LlmSettings.from_env()
+    assert settings.claim_review_enabled
+    assert settings.claim_review_timeout_seconds == 1.5
+
+
+def test_claim_review_is_disabled_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.delenv("LLM_CLAIM_REVIEW_ENABLED", raising=False)
+    monkeypatch.delenv("LLM_CLAIM_REVIEW_TIMEOUT_SECONDS", raising=False)
+
+    settings = LlmSettings.from_env()
+    assert not settings.claim_review_enabled
+    assert settings.claim_review_timeout_seconds == 8.0
+
+
+def test_claim_review_setting_rejects_invalid_boolean(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_CLAIM_REVIEW_ENABLED", "sometimes")
+
+    with pytest.raises(ValueError, match="LLM_CLAIM_REVIEW_ENABLED must be a boolean"):
+        LlmSettings.from_env()

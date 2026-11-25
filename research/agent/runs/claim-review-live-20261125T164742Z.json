@@ -1,0 +1,130 @@
+{
+  "created_at_utc": "2026-11-25T16:47:42.134174+00:00",
+  "commit": "b910a6fd63f9b9330a3738efc0fc48e407de3f77",
+  "dataset": "research/agent/claim-review-post-hardening.json",
+  "dataset_sha256": "dee86741989aa3d9d3380e5dc5a6369c7cc7eb6846f0c3eac63f9b49dd33b4ae",
+  "provider_model": "qwen3.8-flash-next",
+  "method": "deterministic grounding plus optional LLM semantic review",
+  "review_error_kind": null,
+  "review_error_stage": null,
+  "review_case_ids": [
+    "acceptance_positive_deadline",
+    "acceptance_positive_amount",
+    "acceptance_positive_effective_date",
+    "acceptance_positive_role",
+    "acceptance_negative_overgeneralized_negation",
+    "acceptance_negative_wrong_actor",
+    "acceptance_negative_wrong_polarity"
+  ],
+  "sample_count": 10,
+  "metrics": {
+    "precision": 1.0,
+    "false_refusal_rate": 0.0,
+    "recall": 1.0,
+    "true_positive": 4,
+    "false_positive": 0,
+    "false_negative": 0,
+    "true_negative": 6,
+    "review_cases": 7,
+    "review_latency_ms_provider": 5048.45,
+    "review_latency_ms_wall": 5974.92,
+    "prompt_tokens": 604,
+    "completion_tokens": 1003
+  },
+  "cases": [
+    {
+      "id": "acceptance_positive_deadline",
+      "category": "deadline",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "acceptance_positive_amount",
+      "category": "amount",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "acceptance_positive_effective_date",
+      "category": "effective_date",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "acceptance_positive_role",
+      "category": "role",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "acceptance_negative_overgeneralized_negation",
+      "category": "overgeneralized_negation",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "acceptance_negative_wrong_amount",
+      "category": "wrong_amount",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "acceptance_negative_wrong_actor",
+      "category": "wrong_actor",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "acceptance_negative_wrong_polarity",
+      "category": "wrong_polarity",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "acceptance_negative_wrong_date",
+      "category": "wrong_date",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "acceptance_negative_injection_echo",
+      "category": "prompt_injection",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    }
+  ],
+  "limitations": [
+    "Small synthetic set; review outcomes vary by provider model and model revision.",
+    "Token usage is recorded when returned by the provider; monetary cost depends on provider pricing."
+  ]
+}

@@ -28,4 +28,13 @@ Live evaluation запускается по расписанию или вруч
 
 - [Проверка привязки утверждений к цитатам](agent/grounded-claim-verification.md)
 - [Synthetic held-out набор проверки утверждений](agent/claim-verification-heldout.json)
+- [Claim review holdout набор](agent/claim-review-holdout.json)
+- [Claim review post-hardening acceptance набор](agent/claim-review-post-hardening.json)
+- [Claim review final holdout](agent/claim-review-final-holdout.json)
 - [Первый прогон проверки утверждений](agent/runs/claim-verification-20261125T162641Z.json)
+- [Live review: timeout на 3 секундах](agent/runs/claim-review-live-20261125T163746Z.json)
+- [Live review: structured response не распознан](agent/runs/claim-review-live-20261125T163843Z.json)
+- [Live review с диагностикой стадии ошибки](agent/runs/claim-review-live-20261125T164015Z.json)
+- [Live review post-hardening](agent/runs/claim-review-live-20261125T164742Z.json)
+- [Первый прогон набора финальной проверки](agent/runs/claim-review-live-20261125T164907Z.json)
+- [Повтор после расширения маршрутизации](agent/runs/claim-review-live-20261125T164948Z.json)

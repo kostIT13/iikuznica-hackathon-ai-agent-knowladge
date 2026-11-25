@@ -103,7 +103,7 @@ pnpm --dir web test:e2e
 
 ### Проверка LLM API
 
-Используйте endpoint Chat Completions с поддержкой строгого `json_schema`. В окружении процесса задайте `LLM_BASE_URL` до `/chat/completions` (например, `https://api.openai.com/v1`), `LLM_MODEL` и `LLM_API_KEY`. Ключ передавайте через менеджер секретов или локальную переменную окружения. `LLM_TIMEOUT_SECONDS` по умолчанию равен 8.
+Используйте endpoint Chat Completions с поддержкой строгого `json_schema`. В окружении процесса задайте `LLM_BASE_URL` до `/chat/completions` (например, `https://api.openai.com/v1`), `LLM_MODEL` и `LLM_API_KEY`. Ключ передавайте через менеджер секретов или локальную переменную окружения. `LLM_TIMEOUT_SECONDS` по умолчанию равен 8. Необязательная дополнительная проверка высокозначимых утверждений выключена по умолчанию; для неё задайте `LLM_CLAIM_REVIEW_ENABLED=true`. Её отдельный тайм-аут `LLM_CLAIM_REVIEW_TIMEOUT_SECONDS` по умолчанию равен 8 секундам. Если проверка включена, но не проходит или API недоступен, ответ сгенерирован не будет: workflow покажет найденные выдержки.
 
 ~~~sh
 uv run --locked python scripts/check_llm_api.py

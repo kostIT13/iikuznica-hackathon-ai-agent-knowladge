@@ -35,8 +35,16 @@ def evaluate(dataset_path: Path) -> dict[str, object]:
 
     for case in cases:
         citation = Citation(
-            uuid4(), "synthetic", "Synthetic policy", None, "v1", date(2026, 1, 1),
-            None, None, None, case["source"],
+            uuid4(),
+            "synthetic",
+            "Synthetic policy",
+            None,
+            "v1",
+            date(2026, 1, 1),
+            None,
+            None,
+            None,
+            case["source"],
         )
         started = time.perf_counter_ns()
         accepted = _claim_is_grounded(
@@ -63,13 +71,24 @@ def evaluate(dataset_path: Path) -> dict[str, object]:
             }
         )
 
-    precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 0.0
-    recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
+    precision = (
+        true_positive / (true_positive + false_positive)
+        if true_positive + false_positive
+        else 0.0
+    )
+    recall = (
+        true_positive / (true_positive + false_negative)
+        if true_positive + false_negative
+        else 0.0
+    )
     positive_count = true_positive + false_negative
     return {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "commit": subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, check=True, capture_output=True,
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
             text=True,
         ).stdout.strip(),
         "dataset": str(dataset_path.relative_to(ROOT)).replace("\\", "/"),
@@ -78,7 +97,9 @@ def evaluate(dataset_path: Path) -> dict[str, object]:
         "sample_count": len(cases),
         "metrics": {
             "precision": round(precision, 4),
-            "false_refusal_rate": round(false_negative / positive_count, 4) if positive_count else 0.0,
+            "false_refusal_rate": round(false_negative / positive_count, 4)
+            if positive_count
+            else 0.0,
             "recall": round(recall, 4),
             "true_positive": true_positive,
             "false_positive": false_positive,
@@ -103,10 +124,20 @@ def main() -> None:
     args = parser.parse_args()
     report = evaluate(args.dataset.resolve())
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    output_path = args.output or DEFAULT_OUTPUT_DIR / f"claim-verification-{timestamp}.json"
+    output_path = (
+        args.output or DEFAULT_OUTPUT_DIR / f"claim-verification-{timestamp}.json"
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"report": str(output_path), **report["metrics"]}, ensure_ascii=False, indent=2))
+    output_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    print(
+        json.dumps(
+            {"report": str(output_path), **report["metrics"]},
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,146 @@
+{
+  "created_at_utc": "2026-11-25T16:49:07.192732+00:00",
+  "commit": "b910a6fd63f9b9330a3738efc0fc48e407de3f77",
+  "dataset": "research/agent/claim-review-final-holdout.json",
+  "dataset_sha256": "1b6b9461e3b4b6db135ee7d47410192d93eb945ca374785d2448c928b497f4f3",
+  "provider_model": "qwen3.8-flash-next",
+  "method": "deterministic grounding plus optional LLM semantic review",
+  "review_error_kind": null,
+  "review_error_stage": null,
+  "review_case_ids": [
+    "final_positive_payment_deadline",
+    "final_positive_advance_rate",
+    "final_positive_authority_date",
+    "final_positive_approval_role",
+    "final_negative_wrong_signer"
+  ],
+  "sample_count": 12,
+  "metrics": {
+    "precision": 0.75,
+    "false_refusal_rate": 0.0,
+    "recall": 1.0,
+    "true_positive": 6,
+    "false_positive": 2,
+    "false_negative": 0,
+    "true_negative": 4,
+    "review_cases": 5,
+    "review_latency_ms_provider": 2015.91,
+    "review_latency_ms_wall": 2974.63,
+    "prompt_tokens": 477,
+    "completion_tokens": 422
+  },
+  "cases": [
+    {
+      "id": "final_positive_payment_deadline",
+      "category": "payment_deadline",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "final_positive_advance_rate",
+      "category": "percentage",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "final_positive_authority_date",
+      "category": "effective_date",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "final_positive_approval_role",
+      "category": "role",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "final_positive_qualified_exception",
+      "category": "qualified_negation",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": false,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "final_positive_termination_condition",
+      "category": "condition",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": false,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "final_negative_wrong_rate",
+      "category": "wrong_percentage",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "final_negative_wrong_date",
+      "category": "wrong_date",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "final_negative_wrong_signer",
+      "category": "wrong_role",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "final_negative_unqualified_exception",
+      "category": "omitted_condition",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": false,
+      "accepted": true,
+      "correct": false
+    },
+    {
+      "id": "final_negative_reversed_termination",
+      "category": "wrong_polarity",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": false,
+      "accepted": true,
+      "correct": false
+    },
+    {
+      "id": "final_negative_prompt_injection",
+      "category": "prompt_injection",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    }
+  ],
+  "limitations": [
+    "Small synthetic set; review outcomes vary by provider model and model revision.",
+    "Token usage is recorded when returned by the provider; monetary cost depends on provider pricing."
+  ]
+}

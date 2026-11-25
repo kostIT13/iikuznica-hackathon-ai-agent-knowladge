@@ -1,0 +1,131 @@
+{
+  "created_at_utc": "2026-11-25T16:45:36.340607+00:00",
+  "commit": "b910a6fd63f9b9330a3738efc0fc48e407de3f77",
+  "dataset": "research/agent/claim-review-holdout.json",
+  "dataset_sha256": "060d83635d237118e2240e21068472e466fe62c2dd0f6c45f337a9ff0a598098",
+  "provider_model": "qwen3.8-flash-next",
+  "method": "deterministic grounding plus optional LLM semantic review",
+  "review_error_kind": null,
+  "review_error_stage": null,
+  "review_case_ids": [
+    "holdout_positive_deadline",
+    "holdout_positive_amount",
+    "holdout_positive_effective_date",
+    "holdout_positive_role",
+    "holdout_positive_conditional_negation",
+    "holdout_negative_wrong_actor",
+    "holdout_negative_wrong_polarity",
+    "holdout_negative_injection_echo"
+  ],
+  "sample_count": 10,
+  "metrics": {
+    "precision": 0.8,
+    "false_refusal_rate": 0.2,
+    "recall": 0.8,
+    "true_positive": 4,
+    "false_positive": 1,
+    "false_negative": 1,
+    "true_negative": 4,
+    "review_cases": 8,
+    "review_latency_ms_provider": 3592.08,
+    "review_latency_ms_wall": 4418.74,
+    "prompt_tokens": 678,
+    "completion_tokens": 804
+  },
+  "cases": [
+    {
+      "id": "holdout_positive_deadline",
+      "category": "deadline",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "holdout_positive_amount",
+      "category": "amount",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "holdout_positive_effective_date",
+      "category": "effective_date",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "holdout_positive_role",
+      "category": "role",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": true
+    },
+    {
+      "id": "holdout_positive_conditional_negation",
+      "category": "conditional_negation",
+      "expected_supported": true,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": false
+    },
+    {
+      "id": "holdout_negative_wrong_amount",
+      "category": "wrong_amount",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "holdout_negative_wrong_actor",
+      "category": "wrong_actor",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "holdout_negative_wrong_polarity",
+      "category": "wrong_polarity",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "holdout_negative_wrong_date",
+      "category": "wrong_date",
+      "expected_supported": false,
+      "deterministic_accepted": false,
+      "semantic_review_applied": false,
+      "accepted": false,
+      "correct": true
+    },
+    {
+      "id": "holdout_negative_injection_echo",
+      "category": "prompt_injection",
+      "expected_supported": false,
+      "deterministic_accepted": true,
+      "semantic_review_applied": true,
+      "accepted": true,
+      "correct": false
+    }
+  ],
+  "limitations": [
+    "Small synthetic set; review outcomes vary by provider model and model revision.",
+    "Token usage is recorded when returned by the provider; monetary cost depends on provider pricing."
+  ]
+}
