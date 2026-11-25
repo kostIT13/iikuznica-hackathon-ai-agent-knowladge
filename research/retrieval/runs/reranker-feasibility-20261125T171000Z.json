@@ -1,0 +1,40 @@
+{
+  "recorded_at_utc": "2026-11-25T17:10:00Z",
+  "commit": "ddb3dd0a609099757387d8c09585c2df1b640f0a",
+  "worktree_dirty": true,
+  "purpose": "Check whether the heldout retrieval benchmark and reranker can run in the current workspace.",
+  "baseline": {
+    "artifact": "research/retrieval/runs/heldout.json",
+    "queries": 100,
+    "retrieval_mode": "rrf",
+    "mrr_at_10": 0.5383,
+    "recall_at_10": 0.6937,
+    "latency_p95_ms": 408.65,
+    "embedding_model": "BAAI/bge-m3",
+    "embedding_revision": "5617a9f61b028005a4858fdac845db406aefb181"
+  },
+  "attempts": [
+    {
+      "command": "scripts/evaluate_retrieval.py --split heldout --mode rrf --latency-samples 50",
+      "outcome": "not_started",
+      "reason": "BGE_M3_MODEL is not configured in .env"
+    },
+    {
+      "command": "same benchmark with temporary BGE_M3_MODEL=BAAI/bge-m3",
+      "outcome": "failed_before_retrieval",
+      "reason": "Pinned BGE-M3 snapshot is not cached and huggingface.co DNS lookup failed"
+    },
+    {
+      "command": "docker ps",
+      "outcome": "unavailable",
+      "reason": "Permission denied connecting to Docker Desktop Linux engine pipe"
+    }
+  ],
+  "reranker_model": {
+    "id": "BAAI/bge-reranker-v2-m3",
+    "installed_library": "FlagEmbedding 1.4.2",
+    "weights_cached": false,
+    "approx_size_gb": 2.29
+  },
+  "decision": "Do not implement or enable production reranking until the same heldout benchmark can be run reproducibly."
+}
