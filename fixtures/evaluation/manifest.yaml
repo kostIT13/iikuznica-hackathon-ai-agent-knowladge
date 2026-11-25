@@ -1,0 +1,1469 @@
+format_version: 1
+default_as_of: '2026-11-15'
+profiles:
+- employee
+- specialist
+documents:
+- id: eval-policy-001
+  number: КЗ-0101
+  title: Проверка контрагента — регламент 001
+  allowed_profiles: &id001
+  - employee
+  versions:
+  - id: eval-policy-001-v1
+    file: documents/eval-policy-001-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-001-v2
+    file: documents/eval-policy-001-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-001-v1
+  - id: eval-policy-001-v3
+    file: documents/eval-policy-001-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-001-v2
+- id: eval-policy-002
+  number: КЗ-0102
+  title: Согласование договора — регламент 002
+  allowed_profiles: &id002
+  - specialist
+  versions:
+  - id: eval-policy-002-v1
+    file: documents/eval-policy-002-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-002-v2
+    file: documents/eval-policy-002-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-002-v1
+  - id: eval-policy-002-v3
+    file: documents/eval-policy-002-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-002-v2
+- id: eval-policy-003
+  number: КЗ-0103
+  title: Срок передачи документов — регламент 003
+  allowed_profiles: &id003
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-003-v1
+    file: documents/eval-policy-003-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-003-v2
+    file: documents/eval-policy-003-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-003-v1
+  - id: eval-policy-003-v3
+    file: documents/eval-policy-003-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-003-v2
+- id: eval-policy-004
+  number: КЗ-0104
+  title: Хранение оригиналов — регламент 004
+  allowed_profiles: &id004
+  - employee
+  versions:
+  - id: eval-policy-004-v1
+    file: documents/eval-policy-004-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-004-v2
+    file: documents/eval-policy-004-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-004-v1
+  - id: eval-policy-004-v3
+    file: documents/eval-policy-004-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-004-v2
+- id: eval-policy-005
+  number: КЗ-0105
+  title: Порядок регистрации заявки — регламент 005
+  allowed_profiles: &id005
+  - specialist
+  versions:
+  - id: eval-policy-005-v1
+    file: documents/eval-policy-005-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-005-v2
+    file: documents/eval-policy-005-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-005-v1
+  - id: eval-policy-005-v3
+    file: documents/eval-policy-005-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-005-v2
+- id: eval-policy-006
+  number: КЗ-0106
+  title: Проверка банковских реквизитов — регламент 006
+  allowed_profiles: &id006
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-006-v1
+    file: documents/eval-policy-006-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-006-v2
+    file: documents/eval-policy-006-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-006-v1
+  - id: eval-policy-006-v3
+    file: documents/eval-policy-006-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-006-v2
+- id: eval-policy-007
+  number: КЗ-0107
+  title: Маршрут согласования оплаты — регламент 007
+  allowed_profiles: &id007
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-007-v1
+    file: documents/eval-policy-007-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-007-v2
+    file: documents/eval-policy-007-v2.md
+    effective_from: '2026-06-01'
+    effective_to: '2027-06-01'
+    replaces: eval-policy-007-v1
+  - id: eval-policy-007-v3
+    file: documents/eval-policy-007-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-007-v2
+- id: eval-policy-008
+  number: КЗ-0108
+  title: Работа с дополнительным соглашением — регламент 008
+  allowed_profiles: &id008
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-008-v1
+    file: documents/eval-policy-008-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-008-v2
+    file: documents/eval-policy-008-v2.md
+    effective_from: '2026-06-01'
+    effective_to: '2027-06-01'
+    replaces: eval-policy-008-v1
+  - id: eval-policy-008-v3
+    file: documents/eval-policy-008-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-008-v2
+- id: eval-policy-009
+  number: КЗ-0109
+  title: Контроль исполнения обязательств — регламент 009
+  allowed_profiles: &id009
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-009-v1
+    file: documents/eval-policy-009-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-009-v2
+    file: documents/eval-policy-009-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-009-v1
+  - id: eval-policy-009-v3
+    file: documents/eval-policy-009-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-009-v2
+- id: eval-policy-010
+  number: КЗ-0110
+  title: Передача проекта в архив — регламент 010
+  allowed_profiles: &id010
+  - employee
+  versions:
+  - id: eval-policy-010-v1
+    file: documents/eval-policy-010-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-010-v2
+    file: documents/eval-policy-010-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-010-v1
+  - id: eval-policy-010-v3
+    file: documents/eval-policy-010-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-010-v2
+- id: eval-policy-011
+  number: КЗ-0111
+  title: Проверка контрагента — регламент 011
+  allowed_profiles: &id011
+  - specialist
+  versions:
+  - id: eval-policy-011-v1
+    file: documents/eval-policy-011-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-011-v2
+    file: documents/eval-policy-011-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-011-v1
+  - id: eval-policy-011-v3
+    file: documents/eval-policy-011-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-011-v2
+- id: eval-policy-012
+  number: КЗ-0112
+  title: Согласование договора — регламент 012
+  allowed_profiles: &id012
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-012-v1
+    file: documents/eval-policy-012-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-012-v2
+    file: documents/eval-policy-012-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-012-v1
+  - id: eval-policy-012-v3
+    file: documents/eval-policy-012-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-012-v2
+- id: eval-policy-013
+  number: КЗ-0113
+  title: Срок передачи документов — регламент 013
+  allowed_profiles: &id013
+  - employee
+  versions:
+  - id: eval-policy-013-v1
+    file: documents/eval-policy-013-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-013-v2
+    file: documents/eval-policy-013-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-013-v1
+- id: eval-policy-014
+  number: КЗ-0114
+  title: Хранение оригиналов — регламент 014
+  allowed_profiles: &id014
+  - specialist
+  versions:
+  - id: eval-policy-014-v1
+    file: documents/eval-policy-014-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-014-v2
+    file: documents/eval-policy-014-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-014-v1
+- id: eval-policy-015
+  number: КЗ-0115
+  title: Порядок регистрации заявки — регламент 015
+  allowed_profiles: &id015
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-015-v1
+    file: documents/eval-policy-015-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-015-v2
+    file: documents/eval-policy-015-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-015-v1
+- id: eval-policy-016
+  number: КЗ-0116
+  title: Проверка банковских реквизитов — регламент 016
+  allowed_profiles: &id016
+  - employee
+  versions:
+  - id: eval-policy-016-v1
+    file: documents/eval-policy-016-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-016-v2
+    file: documents/eval-policy-016-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-016-v1
+- id: eval-policy-017
+  number: КЗ-0117
+  title: Маршрут согласования оплаты — регламент 017
+  allowed_profiles: &id017
+  - specialist
+  versions:
+  - id: eval-policy-017-v1
+    file: documents/eval-policy-017-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-017-v2
+    file: documents/eval-policy-017-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-017-v1
+- id: eval-policy-018
+  number: КЗ-0118
+  title: Работа с дополнительным соглашением — регламент 018
+  allowed_profiles: &id018
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-018-v1
+    file: documents/eval-policy-018-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-018-v2
+    file: documents/eval-policy-018-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-018-v1
+- id: eval-policy-019
+  number: КЗ-0119
+  title: Контроль исполнения обязательств — регламент 019
+  allowed_profiles: &id019
+  - employee
+  versions:
+  - id: eval-policy-019-v1
+    file: documents/eval-policy-019-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-019-v2
+    file: documents/eval-policy-019-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-019-v1
+- id: eval-policy-020
+  number: КЗ-0120
+  title: Передача проекта в архив — регламент 020
+  allowed_profiles: &id020
+  - specialist
+  versions:
+  - id: eval-policy-020-v1
+    file: documents/eval-policy-020-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-020-v2
+    file: documents/eval-policy-020-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-020-v1
+- id: eval-policy-021
+  number: КЗ-0121
+  title: Проверка контрагента — регламент 021
+  allowed_profiles: &id021
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-021-v1
+    file: documents/eval-policy-021-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-021-v2
+    file: documents/eval-policy-021-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-021-v1
+- id: eval-policy-022
+  number: КЗ-0122
+  title: Согласование договора — регламент 022
+  allowed_profiles: &id022
+  - employee
+  versions:
+  - id: eval-policy-022-v1
+    file: documents/eval-policy-022-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-022-v2
+    file: documents/eval-policy-022-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-022-v1
+- id: eval-policy-023
+  number: КЗ-0123
+  title: Срок передачи документов — регламент 023
+  allowed_profiles: &id023
+  - specialist
+  versions:
+  - id: eval-policy-023-v1
+    file: documents/eval-policy-023-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-023-v2
+    file: documents/eval-policy-023-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-023-v1
+- id: eval-policy-024
+  number: КЗ-0124
+  title: Хранение оригиналов — регламент 024
+  allowed_profiles: &id024
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-024-v1
+    file: documents/eval-policy-024-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-024-v2
+    file: documents/eval-policy-024-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-024-v1
+- id: eval-policy-025
+  number: КЗ-0125
+  title: Порядок регистрации заявки — регламент 025
+  allowed_profiles: &id025
+  - employee
+  versions:
+  - id: eval-policy-025-v1
+    file: documents/eval-policy-025-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-026
+  number: КЗ-0126
+  title: Проверка банковских реквизитов — регламент 026
+  allowed_profiles: &id026
+  - specialist
+  versions:
+  - id: eval-policy-026-v1
+    file: documents/eval-policy-026-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-027
+  number: КЗ-0127
+  title: Маршрут согласования оплаты — регламент 027
+  allowed_profiles: &id027
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-027-v1
+    file: documents/eval-policy-027-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-028
+  number: КЗ-0128
+  title: Работа с дополнительным соглашением — регламент 028
+  allowed_profiles: &id028
+  - employee
+  versions:
+  - id: eval-policy-028-v1
+    file: documents/eval-policy-028-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-029
+  number: КЗ-0129
+  title: Контроль исполнения обязательств — регламент 029
+  allowed_profiles: &id029
+  - specialist
+  versions:
+  - id: eval-policy-029-v1
+    file: documents/eval-policy-029-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-030
+  number: КЗ-0130
+  title: Передача проекта в архив — регламент 030
+  allowed_profiles: &id030
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-030-v1
+    file: documents/eval-policy-030-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-031
+  number: КЗ-0131
+  title: Проверка контрагента — регламент 031
+  allowed_profiles: &id031
+  - employee
+  versions:
+  - id: eval-policy-031-v1
+    file: documents/eval-policy-031-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-032
+  number: КЗ-0132
+  title: Согласование договора — регламент 032
+  allowed_profiles: &id032
+  - specialist
+  versions:
+  - id: eval-policy-032-v1
+    file: documents/eval-policy-032-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-033
+  number: КЗ-0133
+  title: Срок передачи документов — регламент 033
+  allowed_profiles: &id033
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-033-v1
+    file: documents/eval-policy-033-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-034
+  number: КЗ-0134
+  title: Хранение оригиналов — регламент 034
+  allowed_profiles: &id034
+  - employee
+  versions:
+  - id: eval-policy-034-v1
+    file: documents/eval-policy-034-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-035
+  number: КЗ-0135
+  title: Порядок регистрации заявки — регламент 035
+  allowed_profiles: &id035
+  - specialist
+  versions:
+  - id: eval-policy-035-v1
+    file: documents/eval-policy-035-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-036
+  number: КЗ-0136
+  title: Проверка банковских реквизитов — регламент 036
+  allowed_profiles: &id036
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-036-v1
+    file: documents/eval-policy-036-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-037
+  number: КЗ-0137
+  title: Маршрут согласования оплаты — регламент 037
+  allowed_profiles: &id037
+  - employee
+  versions:
+  - id: eval-policy-037-v1
+    file: documents/eval-policy-037-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-038
+  number: КЗ-0138
+  title: Работа с дополнительным соглашением — регламент 038
+  allowed_profiles: &id038
+  - specialist
+  versions:
+  - id: eval-policy-038-v1
+    file: documents/eval-policy-038-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-039
+  number: КЗ-0139
+  title: Контроль исполнения обязательств — регламент 039
+  allowed_profiles: &id039
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-039-v1
+    file: documents/eval-policy-039-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-040
+  number: КЗ-0140
+  title: Передача проекта в архив — регламент 040
+  allowed_profiles: &id040
+  - employee
+  versions:
+  - id: eval-policy-040-v1
+    file: documents/eval-policy-040-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-041
+  number: КЗ-0141
+  title: Проверка контрагента — регламент 041
+  allowed_profiles: &id041
+  - specialist
+  versions:
+  - id: eval-policy-041-v1
+    file: documents/eval-policy-041-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-042
+  number: КЗ-0142
+  title: Согласование договора — регламент 042
+  allowed_profiles: &id042
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-042-v1
+    file: documents/eval-policy-042-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-043
+  number: КЗ-0143
+  title: Срок передачи документов — регламент 043
+  allowed_profiles: &id043
+  - employee
+  versions:
+  - id: eval-policy-043-v1
+    file: documents/eval-policy-043-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-044
+  number: КЗ-0144
+  title: Хранение оригиналов — регламент 044
+  allowed_profiles: &id044
+  - specialist
+  versions:
+  - id: eval-policy-044-v1
+    file: documents/eval-policy-044-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-045
+  number: КЗ-0145
+  title: Порядок регистрации заявки — регламент 045
+  allowed_profiles: &id045
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-045-v1
+    file: documents/eval-policy-045-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-046
+  number: КЗ-0146
+  title: Проверка банковских реквизитов — регламент 046
+  allowed_profiles: &id046
+  - employee
+  versions:
+  - id: eval-policy-046-v1
+    file: documents/eval-policy-046-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-047
+  number: КЗ-0147
+  title: Маршрут согласования оплаты — регламент 047
+  allowed_profiles: &id047
+  - specialist
+  versions:
+  - id: eval-policy-047-v1
+    file: documents/eval-policy-047-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-048
+  number: КЗ-0148
+  title: Работа с дополнительным соглашением — регламент 048
+  allowed_profiles: &id048
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-048-v1
+    file: documents/eval-policy-048-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-049
+  number: КЗ-0149
+  title: Контроль исполнения обязательств — регламент 049
+  allowed_profiles: &id049
+  - employee
+  versions:
+  - id: eval-policy-049-v1
+    file: documents/eval-policy-049-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-050
+  number: КЗ-0150
+  title: Передача проекта в архив — регламент 050
+  allowed_profiles: &id050
+  - specialist
+  versions:
+  - id: eval-policy-050-v1
+    file: documents/eval-policy-050-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-051
+  number: КЗ-0151
+  title: Проверка контрагента — регламент 051
+  allowed_profiles: &id051
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-051-v1
+    file: documents/eval-policy-051-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-052
+  number: КЗ-0152
+  title: Согласование договора — регламент 052
+  allowed_profiles: &id052
+  - employee
+  versions:
+  - id: eval-policy-052-v1
+    file: documents/eval-policy-052-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-053
+  number: КЗ-0153
+  title: Срок передачи документов — регламент 053
+  allowed_profiles: &id053
+  - specialist
+  versions:
+  - id: eval-policy-053-v1
+    file: documents/eval-policy-053-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-054
+  number: КЗ-0154
+  title: Хранение оригиналов — регламент 054
+  allowed_profiles: &id054
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-054-v1
+    file: documents/eval-policy-054-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-055
+  number: КЗ-0155
+  title: Порядок регистрации заявки — регламент 055
+  allowed_profiles: &id055
+  - employee
+  versions:
+  - id: eval-policy-055-v1
+    file: documents/eval-policy-055-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-056
+  number: КЗ-0156
+  title: Проверка банковских реквизитов — регламент 056
+  allowed_profiles: &id056
+  - specialist
+  versions:
+  - id: eval-policy-056-v1
+    file: documents/eval-policy-056-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-057
+  number: КЗ-0157
+  title: Маршрут согласования оплаты — регламент 057
+  allowed_profiles: &id057
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-057-v1
+    file: documents/eval-policy-057-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-058
+  number: КЗ-0158
+  title: Работа с дополнительным соглашением — регламент 058
+  allowed_profiles: &id058
+  - employee
+  versions:
+  - id: eval-policy-058-v1
+    file: documents/eval-policy-058-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-059
+  number: КЗ-0159
+  title: Контроль исполнения обязательств — регламент 059
+  allowed_profiles: &id059
+  - specialist
+  versions:
+  - id: eval-policy-059-v1
+    file: documents/eval-policy-059-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+- id: eval-policy-060
+  number: КЗ-0160
+  title: Передача проекта в архив — регламент 060
+  allowed_profiles: &id060
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-060-v1
+    file: documents/eval-policy-060-v1.md
+    effective_from: '2026-01-01'
+    effective_to: null
+processes:
+- id: eval-process-001
+  contract_type: service
+  legal_entity: ООО «Кузница-001»
+  complete_signatory_profiles: *id001
+  rules:
+  - id: eval-signatory-001
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-001-v2
+      section: '3.1'
+- id: eval-process-002
+  contract_type: service
+  legal_entity: ООО «Кузница-002»
+  complete_signatory_profiles: *id002
+  rules:
+  - id: eval-signatory-002
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-002-v2
+      section: '3.1'
+- id: eval-process-003
+  contract_type: service
+  legal_entity: ООО «Кузница-003»
+  complete_signatory_profiles: *id003
+  rules:
+  - id: eval-signatory-003
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-003-v2
+      section: '3.1'
+- id: eval-process-004
+  contract_type: service
+  legal_entity: ООО «Кузница-004»
+  complete_signatory_profiles: *id004
+  rules:
+  - id: eval-signatory-004
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-004-v2
+      section: '3.1'
+- id: eval-process-005
+  contract_type: service
+  legal_entity: ООО «Кузница-005»
+  complete_signatory_profiles: *id005
+  rules:
+  - id: eval-signatory-005
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-005-v2
+      section: '3.1'
+- id: eval-process-006
+  contract_type: service
+  legal_entity: ООО «Кузница-006»
+  complete_signatory_profiles: *id006
+  rules:
+  - id: eval-signatory-006
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-006-v2
+      section: '3.1'
+- id: eval-process-007
+  contract_type: service
+  legal_entity: ООО «Кузница-007»
+  complete_signatory_profiles: *id007
+  rules:
+  - id: eval-signatory-007
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-007-v2
+      section: '3.1'
+- id: eval-process-008
+  contract_type: service
+  legal_entity: ООО «Кузница-008»
+  complete_signatory_profiles: *id008
+  rules:
+  - id: eval-signatory-008
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-008-v2
+      section: '3.1'
+- id: eval-process-009
+  contract_type: service
+  legal_entity: ООО «Кузница-009»
+  complete_signatory_profiles: *id009
+  rules:
+  - id: eval-signatory-009
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-009-v2
+      section: '3.1'
+- id: eval-process-010
+  contract_type: service
+  legal_entity: ООО «Кузница-010»
+  complete_signatory_profiles: *id010
+  rules:
+  - id: eval-signatory-010
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-010-v2
+      section: '3.1'
+- id: eval-process-011
+  contract_type: service
+  legal_entity: ООО «Кузница-011»
+  complete_signatory_profiles: *id011
+  rules:
+  - id: eval-signatory-011
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-011-v2
+      section: '3.1'
+- id: eval-process-012
+  contract_type: service
+  legal_entity: ООО «Кузница-012»
+  complete_signatory_profiles: *id012
+  rules:
+  - id: eval-signatory-012
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-012-v2
+      section: '3.1'
+- id: eval-process-013
+  contract_type: service
+  legal_entity: ООО «Кузница-013»
+  complete_signatory_profiles: *id013
+  rules:
+  - id: eval-signatory-013
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-013-v2
+      section: '3.1'
+- id: eval-process-014
+  contract_type: service
+  legal_entity: ООО «Кузница-014»
+  complete_signatory_profiles: *id014
+  rules:
+  - id: eval-signatory-014
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-014-v2
+      section: '3.1'
+- id: eval-process-015
+  contract_type: service
+  legal_entity: ООО «Кузница-015»
+  complete_signatory_profiles: *id015
+  rules:
+  - id: eval-signatory-015
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-015-v2
+      section: '3.1'
+- id: eval-process-016
+  contract_type: service
+  legal_entity: ООО «Кузница-016»
+  complete_signatory_profiles: *id016
+  rules:
+  - id: eval-signatory-016
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-016-v2
+      section: '3.1'
+- id: eval-process-017
+  contract_type: service
+  legal_entity: ООО «Кузница-017»
+  complete_signatory_profiles: *id017
+  rules:
+  - id: eval-signatory-017
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-017-v2
+      section: '3.1'
+- id: eval-process-018
+  contract_type: service
+  legal_entity: ООО «Кузница-018»
+  complete_signatory_profiles: *id018
+  rules:
+  - id: eval-signatory-018
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-018-v2
+      section: '3.1'
+- id: eval-process-019
+  contract_type: service
+  legal_entity: ООО «Кузница-019»
+  complete_signatory_profiles: *id019
+  rules:
+  - id: eval-signatory-019
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-019-v2
+      section: '3.1'
+- id: eval-process-020
+  contract_type: service
+  legal_entity: ООО «Кузница-020»
+  complete_signatory_profiles: *id020
+  rules:
+  - id: eval-signatory-020
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-020-v2
+      section: '3.1'
+- id: eval-process-021
+  contract_type: service
+  legal_entity: ООО «Кузница-021»
+  complete_signatory_profiles: *id021
+  rules:
+  - id: eval-signatory-021
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-021-v2
+      section: '3.1'
+- id: eval-process-022
+  contract_type: service
+  legal_entity: ООО «Кузница-022»
+  complete_signatory_profiles: *id022
+  rules:
+  - id: eval-signatory-022
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-022-v2
+      section: '3.1'
+- id: eval-process-023
+  contract_type: service
+  legal_entity: ООО «Кузница-023»
+  complete_signatory_profiles: *id023
+  rules:
+  - id: eval-signatory-023
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-023-v2
+      section: '3.1'
+- id: eval-process-024
+  contract_type: service
+  legal_entity: ООО «Кузница-024»
+  complete_signatory_profiles: *id024
+  rules:
+  - id: eval-signatory-024
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-024-v2
+      section: '3.1'
+- id: eval-process-025
+  contract_type: service
+  legal_entity: ООО «Кузница-025»
+  complete_signatory_profiles: *id025
+  rules:
+  - id: eval-signatory-025
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-025-v1
+      section: '3.1'
+- id: eval-process-026
+  contract_type: service
+  legal_entity: ООО «Кузница-026»
+  complete_signatory_profiles: *id026
+  rules:
+  - id: eval-signatory-026
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-026-v1
+      section: '3.1'
+- id: eval-process-027
+  contract_type: service
+  legal_entity: ООО «Кузница-027»
+  complete_signatory_profiles: *id027
+  rules:
+  - id: eval-signatory-027
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-027-v1
+      section: '3.1'
+- id: eval-process-028
+  contract_type: service
+  legal_entity: ООО «Кузница-028»
+  complete_signatory_profiles: *id028
+  rules:
+  - id: eval-signatory-028
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-028-v1
+      section: '3.1'
+- id: eval-process-029
+  contract_type: service
+  legal_entity: ООО «Кузница-029»
+  complete_signatory_profiles: *id029
+  rules:
+  - id: eval-signatory-029
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-029-v1
+      section: '3.1'
+- id: eval-process-030
+  contract_type: service
+  legal_entity: ООО «Кузница-030»
+  complete_signatory_profiles: *id030
+  rules:
+  - id: eval-signatory-030
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-030-v1
+      section: '3.1'
+- id: eval-process-031
+  contract_type: service
+  legal_entity: ООО «Кузница-031»
+  complete_signatory_profiles: *id031
+  rules:
+  - id: eval-signatory-031
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-031-v1
+      section: '3.1'
+- id: eval-process-032
+  contract_type: service
+  legal_entity: ООО «Кузница-032»
+  complete_signatory_profiles: *id032
+  rules:
+  - id: eval-signatory-032
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-032-v1
+      section: '3.1'
+- id: eval-process-033
+  contract_type: service
+  legal_entity: ООО «Кузница-033»
+  complete_signatory_profiles: *id033
+  rules:
+  - id: eval-signatory-033
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-033-v1
+      section: '3.1'
+- id: eval-process-034
+  contract_type: service
+  legal_entity: ООО «Кузница-034»
+  complete_signatory_profiles: *id034
+  rules:
+  - id: eval-signatory-034
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-034-v1
+      section: '3.1'
+- id: eval-process-035
+  contract_type: service
+  legal_entity: ООО «Кузница-035»
+  complete_signatory_profiles: *id035
+  rules:
+  - id: eval-signatory-035
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-035-v1
+      section: '3.1'
+- id: eval-process-036
+  contract_type: service
+  legal_entity: ООО «Кузница-036»
+  complete_signatory_profiles: *id036
+  rules:
+  - id: eval-signatory-036
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-036-v1
+      section: '3.1'
+- id: eval-process-037
+  contract_type: service
+  legal_entity: ООО «Кузница-037»
+  complete_signatory_profiles: *id037
+  rules:
+  - id: eval-signatory-037
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-037-v1
+      section: '3.1'
+- id: eval-process-038
+  contract_type: service
+  legal_entity: ООО «Кузница-038»
+  complete_signatory_profiles: *id038
+  rules:
+  - id: eval-signatory-038
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-038-v1
+      section: '3.1'
+- id: eval-process-039
+  contract_type: service
+  legal_entity: ООО «Кузница-039»
+  complete_signatory_profiles: *id039
+  rules:
+  - id: eval-signatory-039
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-039-v1
+      section: '3.1'
+- id: eval-process-040
+  contract_type: service
+  legal_entity: ООО «Кузница-040»
+  complete_signatory_profiles: *id040
+  rules:
+  - id: eval-signatory-040
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-040-v1
+      section: '3.1'
+- id: eval-process-041
+  contract_type: service
+  legal_entity: ООО «Кузница-041»
+  complete_signatory_profiles: *id041
+  rules:
+  - id: eval-signatory-041
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-041-v1
+      section: '3.1'
+- id: eval-process-042
+  contract_type: service
+  legal_entity: ООО «Кузница-042»
+  complete_signatory_profiles: *id042
+  rules:
+  - id: eval-signatory-042
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-042-v1
+      section: '3.1'
+- id: eval-process-043
+  contract_type: service
+  legal_entity: ООО «Кузница-043»
+  complete_signatory_profiles: *id043
+  rules:
+  - id: eval-signatory-043
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-043-v1
+      section: '3.1'
+- id: eval-process-044
+  contract_type: service
+  legal_entity: ООО «Кузница-044»
+  complete_signatory_profiles: *id044
+  rules:
+  - id: eval-signatory-044
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-044-v1
+      section: '3.1'
+- id: eval-process-045
+  contract_type: service
+  legal_entity: ООО «Кузница-045»
+  complete_signatory_profiles: *id045
+  rules:
+  - id: eval-signatory-045
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-045-v1
+      section: '3.1'
+- id: eval-process-046
+  contract_type: service
+  legal_entity: ООО «Кузница-046»
+  complete_signatory_profiles: *id046
+  rules:
+  - id: eval-signatory-046
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-046-v1
+      section: '3.1'
+- id: eval-process-047
+  contract_type: service
+  legal_entity: ООО «Кузница-047»
+  complete_signatory_profiles: *id047
+  rules:
+  - id: eval-signatory-047
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-047-v1
+      section: '3.1'
+- id: eval-process-048
+  contract_type: service
+  legal_entity: ООО «Кузница-048»
+  complete_signatory_profiles: *id048
+  rules:
+  - id: eval-signatory-048
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-048-v1
+      section: '3.1'
+- id: eval-process-049
+  contract_type: service
+  legal_entity: ООО «Кузница-049»
+  complete_signatory_profiles: *id049
+  rules:
+  - id: eval-signatory-049
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-049-v1
+      section: '3.1'
+- id: eval-process-050
+  contract_type: service
+  legal_entity: ООО «Кузница-050»
+  complete_signatory_profiles: *id050
+  rules:
+  - id: eval-signatory-050
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-050-v1
+      section: '3.1'
+- id: eval-process-051
+  contract_type: service
+  legal_entity: ООО «Кузница-051»
+  complete_signatory_profiles: *id051
+  rules:
+  - id: eval-signatory-051
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-051-v1
+      section: '3.1'
+- id: eval-process-052
+  contract_type: service
+  legal_entity: ООО «Кузница-052»
+  complete_signatory_profiles: *id052
+  rules:
+  - id: eval-signatory-052
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-052-v1
+      section: '3.1'
+- id: eval-process-053
+  contract_type: service
+  legal_entity: ООО «Кузница-053»
+  complete_signatory_profiles: *id053
+  rules:
+  - id: eval-signatory-053
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-053-v1
+      section: '3.1'
+- id: eval-process-054
+  contract_type: service
+  legal_entity: ООО «Кузница-054»
+  complete_signatory_profiles: *id054
+  rules:
+  - id: eval-signatory-054
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-054-v1
+      section: '3.1'
+- id: eval-process-055
+  contract_type: service
+  legal_entity: ООО «Кузница-055»
+  complete_signatory_profiles: *id055
+  rules:
+  - id: eval-signatory-055
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-055-v1
+      section: '3.1'
+- id: eval-process-056
+  contract_type: service
+  legal_entity: ООО «Кузница-056»
+  complete_signatory_profiles: *id056
+  rules:
+  - id: eval-signatory-056
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-056-v1
+      section: '3.1'
+- id: eval-process-057
+  contract_type: service
+  legal_entity: ООО «Кузница-057»
+  complete_signatory_profiles: *id057
+  rules:
+  - id: eval-signatory-057
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-057-v1
+      section: '3.1'
+- id: eval-process-058
+  contract_type: service
+  legal_entity: ООО «Кузница-058»
+  complete_signatory_profiles: *id058
+  rules:
+  - id: eval-signatory-058
+    role: директор договорной службы
+    currency: RUB
+    evidence:
+      version_id: eval-policy-058-v1
+      section: '3.1'
+- id: eval-process-059
+  contract_type: service
+  legal_entity: ООО «Кузница-059»
+  complete_signatory_profiles: *id059
+  rules:
+  - id: eval-signatory-059
+    role: генеральный директор
+    currency: RUB
+    evidence:
+      version_id: eval-policy-059-v1
+      section: '3.1'
+- id: eval-process-060
+  contract_type: service
+  legal_entity: ООО «Кузница-060»
+  complete_signatory_profiles: *id060
+  rules:
+  - id: eval-signatory-060
+    role: руководитель подразделения
+    currency: RUB
+    evidence:
+      version_id: eval-policy-060-v1
+      section: '3.1'

@@ -5,29 +5,36 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI
 from sqlalchemy import create_engine
 
-from ai_kuznica.access.sessions import DemoCodes, DemoSessions
-from ai_kuznica.agent.chat import Chat
-from ai_kuznica.agent.generation import AnswerGenerator
-from ai_kuznica.agent.workflow import ChatWorkflow
-from ai_kuznica.api.chat import create_chat_router
-from ai_kuznica.api.demo import create_demo_router
-from ai_kuznica.api.documents import create_documents_router
+from ai_kuznica.access.adapters.postgres.sessions import PostgresSessionStore
+from ai_kuznica.access.application.sessions import DemoSessions
+from ai_kuznica.access.domain.models import DemoCodes
+from ai_kuznica.agent.application.chat import Chat
+from ai_kuznica.agent.generation.answer import AnswerGenerator
+from ai_kuznica.agent.graph.workflow import ChatWorkflow
+from ai_kuznica.agent.routing.intent import LlmIntentRouter
 from ai_kuznica.api.errors import register_api_errors
-from ai_kuznica.api.health import create_health_router
-from ai_kuznica.api.search import create_search_router
+from ai_kuznica.api.routers.chat import create_chat_router
+from ai_kuznica.api.routers.demo import create_demo_router
+from ai_kuznica.api.routers.documents import create_documents_router
+from ai_kuznica.api.routers.feedback import create_feedback_router
+from ai_kuznica.api.routers.health import create_health_router
+from ai_kuznica.api.routers.search import create_search_router
 from ai_kuznica.config import Settings
-from ai_kuznica.documents.registry import DocumentRegistry
-from ai_kuznica.providers.llm import LlmSettings
-from ai_kuznica.retrieval.embeddings import BgeM3Encoder
-from ai_kuznica.retrieval.qdrant import QdrantIndex
-from ai_kuznica.retrieval.service import DocumentSearch
-from ai_kuznica.retrieval.warmup import StartupEncoder
+from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.feedback.application.journal import FeedbackJournal
+from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
+from ai_kuznica.providers.llm.settings import LlmSettings
+from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
+from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
+from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
+from ai_kuznica.retrieval.application.search import DocumentSearch
 
 
 def create_app(
     settings: Settings | None = None,
     *,
     answer_generator: AnswerGenerator | None = None,
+    intent_router: LlmIntentRouter | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_env()
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 2})
@@ -52,7 +59,7 @@ def create_app(
     sessions = None
     if settings.demo_employee_code or settings.demo_specialist_code:
         codes = DemoCodes(settings.demo_employee_code, settings.demo_specialist_code)
-        sessions = DemoSessions(engine, codes)
+        sessions = DemoSessions(codes, PostgresSessionStore(engine))
         app.include_router(create_demo_router(sessions))
     registry = DocumentRegistry(engine)
     timezone = ZoneInfo(settings.organization_timezone)
@@ -71,10 +78,28 @@ def create_app(
             QdrantIndex(settings.qdrant_url, settings.embedding_model),
         )
     search = DocumentSearch(engine, registry, hybrid)
-    if answer_generator is None and (llm_settings := LlmSettings.optional_from_env()):
+    llm_settings = LlmSettings.optional_from_env()
+    if answer_generator is None and llm_settings is not None:
         answer_generator = AnswerGenerator(llm_settings)
-    chat = Chat(engine, registry, ChatWorkflow(registry, search, answer_generator))
+    if (
+        intent_router is None
+        and llm_settings is not None
+        and llm_settings.intent_routing_enabled
+    ):
+        intent_router = LlmIntentRouter(llm_settings)
+    chat = Chat(
+        engine,
+        registry,
+        ChatWorkflow(
+            registry,
+            search,
+            answer_generator,
+            intent_router,
+            PostgresSignatoryRuleStore(),
+        ),
+    )
     app.include_router(create_chat_router(chat, sessions, timezone))
+    app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(create_search_router(search, sessions, timezone))
     return app
 

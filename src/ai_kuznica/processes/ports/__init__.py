@@ -1,0 +1,1 @@
+"""Process repository contracts."""

@@ -1,0 +1,1 @@
+"""PostgreSQL session persistence adapter."""

@@ -1,0 +1,1 @@
+"""PostgreSQL document-store adapter."""

@@ -1,0 +1,284 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { formatDate, locatorLabel } from "../../sources/model/format";
+import { SourcePanel } from "../../sources/ui/SourcePanel";
+import { sendChat } from "../api/chat";
+import type { ChatRequest, Result, Stage } from "../../../entities/chat";
+import { ApiError, errorText } from "../../../shared/api/http";
+import { formatRubles } from "../model/format";
+import { SignatoryTrace } from "./SignatoryTrace";
+import { RunRating } from "../../feedback/ui/RunRating";
+
+const EXAMPLE = "Кто подписывает агентский договор для ООО «Альфа»?";
+const STAGES: Record<Stage, string> = {
+  routing: "Определяем параметры вопроса…",
+  retrieving: "Ищем источники…",
+  checking_versions: "Проверяем редакции…",
+  generating: "Готовим ответ…",
+};
+type ReplayQuestion = { text: string; clarificationValue?: string };
+type Submission = {
+  message: ChatRequest;
+  text: string;
+  question: ReplayQuestion;
+  replayClarificationId?: string;
+};
+type Turn = { text: string; question: ReplayQuestion; result: Result };
+type SourceSelection = { id: string; asOf: string; question: ReplayQuestion };
+
+export function ChatWorkspace({ onSessionExpired, onActivity }: {
+  onSessionExpired: () => void;
+  onActivity: () => void;
+}) {
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [question, setQuestion] = useState("");
+  const [date, setDate] = useState("");
+  const [amount, setAmount] = useState("");
+  const [selection, setSelection] = useState<SourceSelection | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [pending, setPending] = useState<Submission | null>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [problem, setProblem] = useState("");
+  const [retry, setRetry] = useState<Submission | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const latestTurn = turns.at(-1);
+  const latest = latestTurn?.result;
+  const clarification = latest?.status === "needs_clarification" && latest.run_id !== dismissed
+    ? latest.clarification
+    : null;
+
+  useEffect(() => () => controller.current?.abort(), []);
+
+  async function submit(submission: Submission) {
+    if (controller.current) return;
+    const request = new AbortController();
+    controller.current = request;
+    setPending(submission);
+    setStage(null);
+    setRetry(null);
+    setProblem("");
+    setSelection(null);
+    try {
+      let result = await sendChat(submission.message, request.signal, setStage);
+      if (request.signal.aborted) return;
+      if (
+        submission.replayClarificationId && submission.question.clarificationValue
+        && result.status === "needs_clarification"
+      ) {
+        result = await sendChat({
+          client_message_id: submission.replayClarificationId,
+          conversation_id: result.conversation_id,
+          clarification_id: result.clarification.id,
+          value: submission.question.clarificationValue,
+        }, request.signal, setStage);
+      }
+      if (request.signal.aborted) return;
+      const turn = { text: submission.text, question: submission.question, result };
+      setTurns((previous) => [...previous, turn]);
+      onActivity();
+      if (!submission.replayClarificationId) {
+        setQuestion("");
+        setAmount("");
+      }
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      setProblem(errorText(error));
+      if (error instanceof ApiError && error.status >= 500) onActivity();
+      if (!(error instanceof ApiError) || error.status >= 500 || error.code === "RUN_IN_PROGRESS") {
+        setRetry(submission);
+      }
+    } finally {
+      controller.current = null;
+      if (!request.signal.aborted) setPending(null);
+    }
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const client_message_id = crypto.randomUUID();
+    if (clarification && latestTurn) {
+      const value = amount.trim();
+      if (value) void submit({
+        text: value,
+        question: { text: latestTurn.question.text, clarificationValue: value },
+        message: {
+          client_message_id,
+          conversation_id: latestTurn.result.conversation_id,
+          clarification_id: clarification.id,
+          value,
+        },
+      });
+      return;
+    }
+    const text = question.trim();
+    if (text) void submit({
+      text,
+      question: { text },
+      message: {
+        client_message_id,
+        text,
+        ...(date ? { as_of: date } : {}),
+        ...(latest ? { conversation_id: latest.conversation_id } : {}),
+      },
+    });
+  }
+
+  function showSource(source: SourceSelection) {
+    setSelection(source);
+    if (window.matchMedia("(max-width: 850px)").matches) {
+      document.getElementById("source-panel")?.scrollIntoView({ block: "start" });
+    }
+  }
+
+  function repeatQuestion(source: ReplayQuestion, asOf: string) {
+    void submit({
+      text: source.text,
+      question: source,
+      message: { client_message_id: crypto.randomUUID(), text: source.text, as_of: asOf },
+      replayClarificationId: crypto.randomUUID(),
+    });
+  }
+
+  return (
+    <div className="workspace">
+      <section className="chat-panel panel" aria-label="Чат по документам">
+        <h2>Диалог</h2>
+        <div className="transcript" aria-live="polite">
+          {turns.length === 0 && !pending && (
+            <div className="empty-chat">
+              <p>Начните с вопроса о подписанте агентского договора.</p>
+              <button className="secondary" type="button" onClick={() => {
+                setQuestion(EXAMPLE);
+                setDate("2026-11-15");
+                setProblem("");
+                setRetry(null);
+              }}>Заполнить пример</button>
+            </div>
+          )}
+          {turns.map(({ text, question: origin, result }) => (
+            <article className="turn" key={result.run_id}>
+              <p className="question-bubble">{text}</p>
+              <Answer result={result} selectedId={selection?.id}
+                showSource={(id) => showSource({ id, asOf: result.as_of, question: origin })} />
+              {result.status !== "needs_clarification" && (
+                <RunRating runId={result.run_id} onActivity={onActivity} onSessionExpired={onSessionExpired} />
+              )}
+            </article>
+          ))}
+          {pending && (
+            <div className="turn">
+              <p className="question-bubble">{pending.text}</p>
+              <p className="muted" role="status">{stage ? STAGES[stage] : "Отправляем запрос…"}</p>
+            </div>
+          )}
+        </div>
+        {problem && (
+          <div className="chat-error" role="alert">
+            <span>{problem}</span>
+            {retry && <button type="button" className="secondary" onClick={() => void submit(retry)}>Повторить</button>}
+          </div>
+        )}
+        <form className="composer" onSubmit={onSubmit}>
+          {clarification ? (
+            <>
+              <label htmlFor="amount">Сумма договора, ₽</label>
+              <input
+                id="amount" value={amount} onChange={(event) => setAmount(event.target.value)}
+                placeholder="Например, 5 млн" maxLength={500} required disabled={!!pending}
+              />
+            </>
+          ) : (
+            <>
+              <label htmlFor="question">Вопрос</label>
+              <textarea
+                id="question" value={question} onChange={(event) => setQuestion(event.target.value)}
+                maxLength={4000} required disabled={!!pending}
+              />
+            </>
+          )}
+          <div className="composer-actions">
+            {!clarification && (
+              <label className="date-control" htmlFor="date">
+                Дата проверки <input id="date" type="date" value={date}
+                  onChange={(event) => setDate(event.target.value)} disabled={!!pending} />
+              </label>
+            )}
+            {clarification && !pending && (
+              <button type="button" className="secondary" onClick={() => {
+                setDismissed(latest?.run_id ?? null);
+                setProblem("");
+                setRetry(null);
+              }}>Задать другой вопрос</button>
+            )}
+            {pending ? (
+              <button type="button" className="secondary" onClick={() => {
+                controller.current?.abort();
+                setPending(null);
+                setRetry(pending);
+                setProblem("Ожидание остановлено.");
+              }}>Остановить ожидание</button>
+            ) : (
+              <button className="primary" type="submit">Отправить</button>
+            )}
+          </div>
+        </form>
+      </section>
+      <SourcePanel
+        key={selection?.id ?? "empty"}
+        selection={selection}
+        onSessionExpired={onSessionExpired}
+        onRepeat={selection && !clarification ? (asOf) => repeatQuestion(selection.question, asOf) : undefined}
+      />
+    </div>
+  );
+}
+
+function Answer({ result, selectedId, showSource }: {
+  result: Result;
+  selectedId?: string;
+  showSource: (chunkId: string) => void;
+}) {
+  const conditions = result.applied_conditions;
+  const answer = {
+    insufficient_evidence: "Недостаточно доступных оснований для ответа.",
+    conflicting_sources: "Есть конфликт источников. Сравните приведённые пункты и даты редакций.",
+    search_only: "Найдены выдержки из документов.",
+  };
+  let text: string;
+  if (result.status === "answered") text = result.answer.summary;
+  else if (result.status === "needs_clarification") text = result.clarification.question;
+  else text = answer[result.status];
+
+  return (
+    <div className="assistant-answer" data-status={result.status}>
+      <p className="answer-text">{text}</p>
+      <p className="answer-conditions">
+        На {formatDate(result.as_of)}
+        {conditions.legal_entity && " · " + conditions.legal_entity}
+        {conditions.amount && " · " + formatRubles(conditions.amount)}
+      </p>
+      {!!result.citations.length && (
+        <div className="citation-list">
+          {result.citations.map((citation) => (
+            <button
+              key={citation.chunk_id}
+              className="citation"
+              type="button"
+              aria-pressed={selectedId === citation.chunk_id}
+              onClick={() => showSource(citation.chunk_id)}
+            >
+              <span>{citation.document_number ?? citation.document_title}</span>
+              <span>{locatorLabel(citation.locator)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {result.status === "answered" && !!result.answer.decision_trace?.length && (
+        <SignatoryTrace steps={result.answer.decision_trace} selectedId={selectedId} showSource={showSource} />
+      )}
+    </div>
+  );
+}

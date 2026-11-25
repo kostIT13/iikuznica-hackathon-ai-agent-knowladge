@@ -1,0 +1,37 @@
+[
+  {
+    "id": "edition_version_wording",
+    "question": "Какая версия Р-12 сейчас действует?",
+    "expected_intent": "edition"
+  },
+  {
+    "id": "edition_starting_revision",
+    "question": "С какой редакции проекта начали применять П-07?",
+    "expected_intent": "edition"
+  },
+  {
+    "id": "stage_assigned_check",
+    "question": "Кому поручена проверка заявки по Р-18?",
+    "expected_intent": "stage"
+  },
+  {
+    "id": "stage_coordination_owner",
+    "question": "Кто ответственный за согласование приемки оборудования?",
+    "expected_intent": "stage"
+  },
+  {
+    "id": "stage_process_progress",
+    "question": "На каком этапе находится проверка заявки?",
+    "expected_intent": "stage"
+  },
+  {
+    "id": "passages_travel_policy",
+    "question": "Найди критерии командировочных расходов.",
+    "expected_intent": "passages"
+  },
+  {
+    "id": "passages_exact_clause",
+    "question": "Что указано в пункте 4.2 регламента Р-12?",
+    "expected_intent": "passages"
+  }
+]

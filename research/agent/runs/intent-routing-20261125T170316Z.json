@@ -1,0 +1,97 @@
+{
+  "created_at_utc": "2026-11-25T17:03:16.623790+00:00",
+  "commit": "97ec016039f6830b0354225fa5996ba6c2874504",
+  "working_tree_dirty": true,
+  "dataset": "research/agent/intent-routing-set.json",
+  "dataset_sha256": "e6124a2abc5817bd41d696f7a9646f17a0f3799bd8855e3e5e5b79a2a4b76ce3",
+  "provider_model": "qwen3.8-flash-next",
+  "confidence_threshold": 0.75,
+  "sample_count": 7,
+  "metrics": {
+    "intent_accuracy": 1.0,
+    "candidate_count": 5,
+    "fallback_rate_for_candidates": 0.0,
+    "api_error_count": 0,
+    "latency_ms_mean": 1629.21,
+    "latency_ms_p50": 1581.99,
+    "latency_ms_p95": 2073.45,
+    "prompt_tokens": 932,
+    "completion_tokens": 1116
+  },
+  "cases": [
+    {
+      "id": "edition_version_wording",
+      "expected_intent": "edition",
+      "routed_intent": "edition",
+      "confidence": 0.95,
+      "candidate": true,
+      "correct": true,
+      "wall_latency_ms": 3149.83,
+      "provider_latency_ms": 2073.45
+    },
+    {
+      "id": "edition_starting_revision",
+      "expected_intent": "edition",
+      "routed_intent": "edition",
+      "confidence": 0.9,
+      "candidate": true,
+      "correct": true,
+      "wall_latency_ms": 2590.03,
+      "provider_latency_ms": 1758.9
+    },
+    {
+      "id": "stage_assigned_check",
+      "expected_intent": "stage",
+      "routed_intent": "stage",
+      "confidence": 0.92,
+      "candidate": true,
+      "correct": true,
+      "wall_latency_ms": 2314.75,
+      "provider_latency_ms": 1581.99
+    },
+    {
+      "id": "stage_coordination_owner",
+      "expected_intent": "stage",
+      "routed_intent": "stage",
+      "confidence": 0.92,
+      "candidate": true,
+      "correct": true,
+      "wall_latency_ms": 2309.63,
+      "provider_latency_ms": 1578.46
+    },
+    {
+      "id": "stage_process_progress",
+      "expected_intent": "stage",
+      "routed_intent": "stage",
+      "confidence": 0.95,
+      "candidate": true,
+      "correct": true,
+      "wall_latency_ms": 1929.35,
+      "provider_latency_ms": 1153.23
+    },
+    {
+      "id": "passages_travel_policy",
+      "expected_intent": "passages",
+      "routed_intent": "passages",
+      "confidence": null,
+      "candidate": false,
+      "correct": true,
+      "wall_latency_ms": 0.01,
+      "provider_latency_ms": null
+    },
+    {
+      "id": "passages_exact_clause",
+      "expected_intent": "passages",
+      "routed_intent": "passages",
+      "confidence": null,
+      "candidate": false,
+      "correct": true,
+      "wall_latency_ms": 0.01,
+      "provider_latency_ms": null
+    }
+  ],
+  "limitations": [
+    "Small synthetic set, one configured model revision, and no document retrieval in this routing-only evaluation.",
+    "Monetary cost depends on provider pricing; report records token usage only."
+  ]
+}

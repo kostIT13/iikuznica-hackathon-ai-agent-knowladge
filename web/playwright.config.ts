@@ -4,13 +4,17 @@ import { fileURLToPath } from "node:url";
 const repository = fileURLToPath(new URL("../", import.meta.url));
 const webPort = process.env.PLAYWRIGHT_WEB_PORT || "5173";
 const webURL = `http://127.0.0.1:${webPort}`;
+const recordDemo = process.env.PLAYWRIGHT_DEMO_VIDEO === "1";
 
 export default defineConfig({
   testDir: "./tests",
   use: {
     baseURL: webURL,
     channel: process.env.PLAYWRIGHT_CHANNEL,
+    video: recordDemo ? { mode: "on", size: { width: 1440, height: 960 } } : "off",
+    launchOptions: recordDemo ? { slowMo: 1100 } : {},
   },
+  timeout: recordDemo ? 90_000 : 30_000,
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 960 } } },
     { name: "mobile", use: { viewport: { width: 390, height: 844 } } },

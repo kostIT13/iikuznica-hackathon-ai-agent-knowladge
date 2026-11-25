@@ -6,6 +6,7 @@ profiles:
 documents:
   - id: agency-policy
     number: Р-12
+    title: Регламент Р-12. Агентские договоры
     allowed_profiles: [employee, specialist]
     versions:
       - id: agency-policy-2026-01
@@ -128,6 +129,7 @@ documents:
         effective_to: null
   - id: agency-deadline
     number: Р-33
+    title: Регламент Р-33. Срок передачи проекта в архив
     allowed_profiles: [employee, specialist]
     versions:
       - id: agency-deadline-2026-01
