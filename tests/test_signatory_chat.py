@@ -12,10 +12,13 @@ import pytest
 from sqlalchemy import create_engine, delete, select
 
 from ai_kuznica.access.sessions import sessions
-from ai_kuznica.agent.generation import AnswerGenerator
-from ai_kuznica.agent.schema import failures, runs
-from ai_kuznica.agent.signatory_input import amount_from_question, question_entity
-from ai_kuznica.agent.workflow import ChatWorkflow
+from ai_kuznica.agent.generation.answer import AnswerGenerator
+from ai_kuznica.agent.graph.workflow import ChatWorkflow
+from ai_kuznica.agent.persistence.schema import failures, runs
+from ai_kuznica.agent.routing.signatory_input import (
+    amount_from_question,
+    question_entity,
+)
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.publication import publish_documents

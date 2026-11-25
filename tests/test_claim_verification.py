@@ -6,14 +6,16 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from ai_kuznica.agent.generation import (
+from ai_kuznica.agent.generation.answer import (
     INSTRUCTIONS,
     AnswerGenerator,
     Claim,
     ClaimReview,
-    _claim_is_grounded,
-    _requires_semantic_review,
-    _reviews_are_accepted,
+)
+from ai_kuznica.agent.generation.grounding import (
+    claim_is_grounded,
+    requires_semantic_review,
+    reviews_are_accepted,
 )
 from ai_kuznica.documents.registry import Citation
 from ai_kuznica.providers.llm import LlmError, LlmSettings
@@ -37,7 +39,7 @@ def sources() -> dict[str, Citation]:
 
 
 def test_quote_matching_normalizes_unicode_case_and_punctuation(sources) -> None:
-    assert _claim_is_grounded(
+    assert claim_is_grounded(
         "Ответственный — юрист.",
         "ответственный юрист договорного отдела",
         ["S1"],
@@ -46,7 +48,7 @@ def test_quote_matching_normalizes_unicode_case_and_punctuation(sources) -> None
 
 
 def test_rejects_quote_not_present_in_cited_source(sources) -> None:
-    assert not _claim_is_grounded(
+    assert not claim_is_grounded(
         "Ответственный — юрист.", "Руководитель назначается приказом.", ["S1"], sources
     )
 
@@ -65,23 +67,23 @@ def test_rejects_claim_that_echoes_a_prompt_injection(sources) -> None:
         None,
         injection,
     )
-    assert not _claim_is_grounded(injection, injection, ["S1"], sources)
+    assert not claim_is_grounded(injection, injection, ["S1"], sources)
 
 
 def test_rejects_claim_with_unsupported_number(sources) -> None:
-    assert not _claim_is_grounded(
+    assert not claim_is_grounded(
         "Срок составляет 20 дней.", "Срок составляет 10 дней.", ["S1"], sources
     )
 
 
 def test_accepts_claim_with_supported_number(sources) -> None:
-    assert _claim_is_grounded(
+    assert claim_is_grounded(
         "Срок составляет 10 дней.", "Срок составляет 10 дней.", ["S1"], sources
     )
 
 
 def test_rejects_date_with_reordered_components(sources) -> None:
-    assert not _claim_is_grounded(
+    assert not claim_is_grounded(
         "Срок действует с 02.01.2026.",
         "Срок составляет 10 дней с 01.02.2026.",
         ["S1"],
@@ -105,11 +107,11 @@ def test_generation_prompt_treats_document_instructions_as_untrusted() -> None:
     ],
 )
 def test_high_impact_claims_require_optional_semantic_review(claim: str) -> None:
-    assert _requires_semantic_review(claim)
+    assert requires_semantic_review(claim)
 
 
 def test_simple_narrative_claim_does_not_require_semantic_review() -> None:
-    assert not _requires_semantic_review("В документе описан порядок работы отдела.")
+    assert not requires_semantic_review("В документе описан порядок работы отдела.")
 
 
 @pytest.mark.parametrize(
@@ -124,7 +126,10 @@ def test_simple_narrative_claim_does_not_require_semantic_review() -> None:
 def test_review_results_fail_closed(
     reviews, expected_count: int, expected: bool
 ) -> None:
-    assert _reviews_are_accepted(reviews, expected_count) is expected
+    assert (
+        reviews_are_accepted([review.supported for review in reviews], expected_count)
+        is expected
+    )
 
 
 @pytest.mark.parametrize("supported", [True, False])

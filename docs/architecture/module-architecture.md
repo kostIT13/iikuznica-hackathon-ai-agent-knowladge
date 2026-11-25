@@ -87,11 +87,12 @@ src/ai_kuznica/
 | Текущий код | Целевой подмодуль | Граница ответственности |
 | --- | --- | --- |
 | `api/chat.py`, `search.py`, `documents.py`, `feedback.py`, `health.py`, `demo.py` | `api/routers/` | HTTP/SSE валидация и вызов application contracts |
-| `agent/workflow.py`, `schema.py` | `agent/graph/` | Состояние, узлы, переходы и сборка графа |
-| `agent/routing.py` | `agent/routing/` | Выбор типа задачи и безопасный fallback |
-| `agent/generation.py`, `signatory_input.py` | `agent/application/` или `agent/grounding/` | Use case генерации и подготовка/проверка доказательств; переносить по фактической ответственности |
-| `agent/chat.py` | `agent/application/` | Координация одного chat turn и resume |
-| `agent/feedback.py` | `feedback/application/` | Feedback не является частью оркестрации агента |
+| `agent/graph/workflow.py`, `graph/state.py` (перенесены из `workflow.py`) | `agent/graph/` | Состояние, узлы, переходы и сборка графа |
+| `agent/routing/intent.py`, `deterministic.py`, `signatory_input.py` | `agent/routing/` | LLM/deterministic классификация и извлечение параметров вопроса |
+| `agent/generation/answer.py`, `grounding.py` (перенесены из `generation.py`) | `agent/generation/` | Вызов модели отделён от локальной проверки цитат, чисел и injection-команд |
+| `agent/application/chat.py` (перенесён из `chat.py`) | `agent/application/` | Координация одного chat turn, idempotency и resume |
+| `agent/persistence/schema.py` (перенесён из `schema.py`) | `agent/persistence/` | Таблицы прогонов и технических ошибок |
+| `feedback/application/journal.py`, `feedback/contracts.py` (перенесены из `agent/feedback.py`) | `feedback/application/`, `feedback/` | Отдельный feature для оценок и журнала обратной связи |
 | `retrieval/application/search.py` (перенесён из `service.py`) | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
 | `retrieval/domain/models.py`, `application/results.py`, `ports/encoder.py` | `retrieval/domain/`, `retrieval/application/`, `retrieval/ports/` | Независимые типы embedding, результат use case и encoder contract |
 | `retrieval/adapters/embeddings/bge_m3.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |
@@ -156,7 +157,7 @@ web/src/
 
 1. **Зафиксировать границы и карту файлов** — этот документ; текущие сценарии и публичные контракты остаются неизменными.
 2. **Retrieval — первый структурный срез выполнен.** Вынесены domain types и ports, search use case, Qdrant/BGE-M3 adapters и regression evaluation; подготовка и запись векторов публикации принадлежат `ingestion`. Следующие изменения retrieval должны сохранять эти границы. Реализацию reranker не включать, пока benchmark из шага 14 плана не сможет подтвердить качество и задержку.
-3. **Agent** — выделить graph state/nodes, routing, generation и grounding; правила процессов остаются вне graph nodes.
+3. **Agent — первый структурный срез выполнен.** Разнесены chat application, LangGraph workflow/state, intent и deterministic routing, генерация и grounding, persistence schema; feedback journal выделен в собственный feature. Поведение и transport contracts сохранены. Следующая внутренняя декомпозиция chat persistence/contracts делается только при выделении отдельного use case или адаптера.
 4. **Documents и ingestion** — развести доменные сущности, сценарии публикации, парсинг, нормализацию, chunking и индексирование; сохранить атомарность PG/Qdrant публикации.
 5. **Processes и access** — закрепить application contracts для signatory/edition/access; проверить изоляцию профилей и исторические даты.
 6. **API и providers** — сделать transport и provider adapters тонкими; собрать зависимости только в bootstrap.

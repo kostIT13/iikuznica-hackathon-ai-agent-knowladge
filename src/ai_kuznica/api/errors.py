@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
 
-from ai_kuznica.agent.chat import ChatError
+from ai_kuznica.agent.application.chat import ChatError
 
 
 class ErrorDetails(BaseModel):

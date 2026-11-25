@@ -5,10 +5,11 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict
 
 from ai_kuznica.access.sessions import DemoSessions, Principal
-from ai_kuznica.agent.chat import Chat
-from ai_kuznica.agent.feedback import FeedbackJournal, FeedbackReport, Vote
+from ai_kuznica.agent.application.chat import Chat
 from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.errors import ErrorResponse
+from ai_kuznica.feedback.application.journal import FeedbackJournal
+from ai_kuznica.feedback.contracts import FeedbackReport, Vote
 
 
 class Rating(BaseModel):

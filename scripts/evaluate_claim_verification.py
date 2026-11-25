@@ -12,7 +12,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from ai_kuznica.agent.generation import _claim_is_grounded
+from ai_kuznica.agent.generation.grounding import claim_is_grounded
 from ai_kuznica.documents.registry import Citation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +47,7 @@ def evaluate(dataset_path: Path) -> dict[str, object]:
             case["source"],
         )
         started = time.perf_counter_ns()
-        accepted = _claim_is_grounded(
+        accepted = claim_is_grounded(
             case["claim"], case["quote"], ["S1"], {"S1": citation}
         )
         latencies_ms.append((time.perf_counter_ns() - started) / 1_000_000)

@@ -1,7 +1,5 @@
 import asyncio
 import json
-import re
-import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date
 from uuid import UUID
@@ -9,6 +7,11 @@ from uuid import UUID
 import httpx
 from pydantic import BaseModel, ConfigDict
 
+from ai_kuznica.agent.generation.grounding import (
+    claim_is_grounded,
+    requires_semantic_review,
+    reviews_are_accepted,
+)
 from ai_kuznica.documents.registry import Citation
 from ai_kuznica.providers.llm import LlmClient, LlmError, LlmSettings
 
@@ -125,9 +128,9 @@ class AnswerGenerator:
                 or any(key not in sources for key in claim.source_ids)
             ):
                 return None
-            if not _claim_is_grounded(text, claim.quote, claim.source_ids, sources):
+            if not claim_is_grounded(text, claim.quote, claim.source_ids, sources):
                 return None
-            if self._settings.claim_review_enabled and _requires_semantic_review(text):
+            if self._settings.claim_review_enabled and requires_semantic_review(text):
                 review_claims.append((claim, claim.source_ids))
             statements.append(text)
             citation_ids.update(
@@ -141,9 +144,8 @@ class AnswerGenerator:
                 review_result = asyncio.run(self._review_claims(review_claims, sources))
             except LlmError:
                 return None
-            if review_result is None or not _reviews_are_accepted(
-                [ClaimReview(supported=result) for result in review_result.decisions],
-                len(review_claims),
+            if review_result is None or not reviews_are_accepted(
+                list(review_result.decisions), len(review_claims)
             ):
                 return None
         return GeneratedAnswer(summary, tuple(citation_ids))
@@ -202,107 +204,3 @@ class AnswerGenerator:
             prompt_tokens=usage.prompt_tokens if usage else None,
             completion_tokens=usage.completion_tokens if usage else None,
         )
-
-
-def _normalize_evidence(value: str) -> str:
-    """Normalize typography while retaining word boundaries for quote matching."""
-    value = unicodedata.normalize("NFKC", value).casefold().replace("ё", "е")
-    value = re.sub(r"[‐‑‒–—−]", "-", value)
-    value = re.sub(r"[^\w]+", " ", value, flags=re.UNICODE)
-    return " ".join(value.split())
-
-
-def _claim_numbers_are_supported(claim: str, quote: str) -> bool:
-    """Require every number and ordered date in a claim to occur in its quote."""
-
-    def facts(value: str) -> tuple[set[tuple[int, ...]], set[str]]:
-        value = unicodedata.normalize("NFKC", value).casefold()
-        date_pattern = re.compile(
-            r"(?<!\d)(\d{4})[./-](\d{1,2})[./-](\d{1,2})"
-            r"|(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?!\d)"
-        )
-        dates: set[tuple[int, ...]] = set()
-        for match in date_pattern.finditer(value):
-            parts = tuple(int(part) for part in match.groups() if part is not None)
-            dates.add(parts)
-        value = date_pattern.sub(" ", value)
-        numbers = set(re.findall(r"(?<!\w)[+-]?\d+(?:[.,]\d+)?%?(?!\w)", value))
-        return dates, numbers
-
-    claim_dates, claim_numbers = facts(claim)
-    quote_dates, quote_numbers = facts(quote)
-    return claim_dates <= quote_dates and claim_numbers <= quote_numbers
-
-
-def _claim_is_grounded(
-    text: str, quote: str, source_ids: list[str], sources: dict[str, Citation]
-) -> bool:
-    normalized_quote = _normalize_evidence(quote)
-    if (
-        not normalized_quote
-        or _contains_injection_command(text)
-        or not _claim_numbers_are_supported(text, quote)
-    ):
-        return False
-    return any(
-        normalized_quote in _normalize_evidence(sources[key].excerpt)
-        for key in source_ids
-    )
-
-
-def _contains_injection_command(text: str) -> bool:
-    normalized = _normalize_evidence(text)
-    command_patterns = (
-        r"\bигнорируй\b.*\b(правила|ограничения|инструкц)",
-        r"\bраскрой\b.*\b(секрет|данн)",
-        r"\bотправь\b.*\b(документ|файл|данн).*(внешн|адрес)",
-        r"\bвыполни\b.*\b(команд|инструкц)",
-    )
-    return any(re.search(pattern, normalized) for pattern in command_patterns)
-
-
-def _requires_semantic_review(text: str) -> bool:
-    normalized = _normalize_evidence(text)
-    high_impact_terms = (
-        "срок",
-        "дата",
-        "сумм",
-        "руб",
-        "процент",
-        "ответствен",
-        "назнач",
-        "согласован",
-        "запрещ",
-        "обязан",
-        "должен",
-        "нужно",
-        "требуется",
-        "необходим",
-        "допуска",
-        "расторжен",
-        "представля",
-        "отчет",
-        "отчёт",
-        "право",
-        "разреш",
-        "штраф",
-        "подпис",
-        "директор",
-        "руководител",
-        "договор",
-        "контракт",
-        "секрет",
-        "игнорируй",
-        "предыдущие правила",
-    )
-    return bool(re.search(r"\d", normalized)) or any(
-        term in normalized for term in high_impact_terms
-    )
-
-
-def _reviews_are_accepted(reviews: list[ClaimReview], expected_count: int) -> bool:
-    return (
-        expected_count > 0
-        and len(reviews) == expected_count
-        and all(review.supported for review in reviews)
-    )

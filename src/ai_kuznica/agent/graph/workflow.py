@@ -1,8 +1,5 @@
 import re
-from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
-from typing import Literal, TypedDict
+from typing import Literal
 from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph
@@ -11,77 +8,24 @@ from langsmith import tracing_context
 from sqlalchemy import Connection
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.agent.generation import AnswerGenerator
-from ai_kuznica.agent.routing import (
-    CONFIDENCE_THRESHOLD,
-    IntentRouter,
-    RoutedIntent,
+from ai_kuznica.agent.generation.answer import AnswerGenerator
+from ai_kuznica.agent.graph.state import (
+    Stage,
+    State,
+    WorkflowContext,
+    WorkflowInput,
+    WorkflowResult,
 )
-from ai_kuznica.agent.signatory_input import INTENT
+from ai_kuznica.agent.routing.deterministic import classify_intent
+from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
-from ai_kuznica.processes.signatory import DecisionStatus, RuleStep, resolve_signatory
+from ai_kuznica.processes.signatory import resolve_signatory
 from ai_kuznica.retrieval.application.search import DocumentSearch
 
-Stage = Literal["routing", "retrieving", "checking_versions", "generating"]
-RunStatus = DecisionStatus | Literal["search_only"]
-Intent = RoutedIntent
-EDITION = re.compile(
-    r"\b(?:какая|какой|какое|действующ\w*|актуальн\w*)\b.*"
-    r"\b(?:редакц\w*|регламент\w*|приказ\w*)\b"
-    r"|\b(?:редакц\w*|регламент\w*|приказ\w*)\b.*\bдейству\w*\b",
-    re.IGNORECASE,
-)
-STAGE_QUERY = re.compile(
-    r"\b(?:ответствен\w*|отвеча\w*|вед[её]т)\b.*\bэтап\w*\b|\bэтап\w*\b.*\bответствен\w*\b",
-    re.IGNORECASE,
-)
 QUERY_PREAMBLE = re.compile(
     r"^(?:что сказано|что написано|найди(?:те)?|покажи(?:те)?)\s+(?:в\s+)?",
     re.IGNORECASE,
 )
-
-
-@dataclass(frozen=True)
-class WorkflowInput:
-    text: str
-    as_of: date
-    entity: str | None
-    amount: Decimal | None
-
-
-@dataclass(frozen=True)
-class WorkflowContext:
-    connection: Connection
-    profile: Profile
-
-
-@dataclass(frozen=True)
-class WorkflowResult:
-    status: RunStatus
-    citations: tuple[Citation, ...] = ()
-    role: str | None = None
-    summary: str | None = None
-    generation_source_ids: tuple[UUID, ...] = ()
-    decision_trace: tuple[RuleStep, ...] = ()
-
-
-class State(TypedDict, total=False):
-    question: WorkflowInput
-    intent: Intent
-    query: str
-    stages: tuple[Stage, ...]
-    result: WorkflowResult
-
-
-def _deterministic_intent(question: WorkflowInput) -> Intent:
-    intent: Intent = "passages"
-    if question.entity is not None or INTENT.search(question.text):
-        intent = "signatory"
-    elif EDITION.search(question.text):
-        intent = "edition"
-    elif STAGE_QUERY.search(question.text):
-        intent = "stage"
-    return intent
 
 
 def _retry_query(query: str) -> str:
@@ -132,7 +76,9 @@ class ChatWorkflow:
 
     def _route(self, state: State) -> State:
         question = state["question"]
-        intent = _deterministic_intent(question)
+        intent = classify_intent(
+            question.text, has_legal_entity=question.entity is not None
+        )
         if intent == "passages" and self._intent_router is not None:
             decision = self._intent_router.route(question.text)
             if decision is not None and decision.confidence >= CONFIDENCE_THRESHOLD:

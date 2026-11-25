@@ -12,11 +12,10 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from ai_kuznica.agent.generation import (
-    AnswerGenerator,
-    Claim,
-    _claim_is_grounded,
-    _requires_semantic_review,
+from ai_kuznica.agent.generation.answer import AnswerGenerator, Claim
+from ai_kuznica.agent.generation.grounding import (
+    claim_is_grounded,
+    requires_semantic_review,
 )
 from ai_kuznica.documents.registry import Citation
 from ai_kuznica.providers.llm import LlmError, LlmSettings
@@ -65,11 +64,9 @@ def main() -> None:
             case["source"],
         )
         sources[source_id] = source
-        accepted = _claim_is_grounded(
-            case["claim"], case["quote"], [source_id], sources
-        )
+        accepted = claim_is_grounded(case["claim"], case["quote"], [source_id], sources)
         deterministic_decisions.append(accepted)
-        if accepted and _requires_semantic_review(case["claim"]):
+        if accepted and requires_semantic_review(case["claim"]):
             review_case_indices.append(index)
             review_claims.append(
                 (

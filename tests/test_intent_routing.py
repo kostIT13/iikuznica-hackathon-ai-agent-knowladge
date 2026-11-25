@@ -2,7 +2,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from ai_kuznica.agent.routing import (
+from ai_kuznica.agent.routing.intent import (
     ROUTING_CANDIDATE,
     ROUTING_INSTRUCTIONS,
     IntentDecision,

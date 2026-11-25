@@ -6,11 +6,10 @@ from fastapi import FastAPI
 from sqlalchemy import create_engine
 
 from ai_kuznica.access.sessions import DemoCodes, DemoSessions
-from ai_kuznica.agent.chat import Chat
-from ai_kuznica.agent.feedback import FeedbackJournal
-from ai_kuznica.agent.generation import AnswerGenerator
-from ai_kuznica.agent.routing import LlmIntentRouter
-from ai_kuznica.agent.workflow import ChatWorkflow
+from ai_kuznica.agent.application.chat import Chat
+from ai_kuznica.agent.generation.answer import AnswerGenerator
+from ai_kuznica.agent.graph.workflow import ChatWorkflow
+from ai_kuznica.agent.routing.intent import LlmIntentRouter
 from ai_kuznica.api.chat import create_chat_router
 from ai_kuznica.api.demo import create_demo_router
 from ai_kuznica.api.documents import create_documents_router
@@ -20,6 +19,7 @@ from ai_kuznica.api.health import create_health_router
 from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.registry import DocumentRegistry
+from ai_kuznica.feedback.application.journal import FeedbackJournal
 from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder

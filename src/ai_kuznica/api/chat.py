@@ -11,7 +11,12 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
 from ai_kuznica.access.sessions import DemoSessions, Principal
-from ai_kuznica.agent.chat import Chat, ClarificationAnswer, CompletedRun, Question
+from ai_kuznica.agent.application.chat import (
+    Chat,
+    ClarificationAnswer,
+    CompletedRun,
+    Question,
+)
 from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.documents import render_citation
 from ai_kuznica.api.errors import ErrorResponse

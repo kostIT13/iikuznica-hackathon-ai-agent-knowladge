@@ -8,8 +8,9 @@ import pytest
 from sqlalchemy import Connection
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.agent.generation import AnswerGenerator, GeneratedAnswer
-from ai_kuznica.agent.workflow import ChatWorkflow, WorkflowInput
+from ai_kuznica.agent.generation.answer import AnswerGenerator, GeneratedAnswer
+from ai_kuznica.agent.graph.state import WorkflowInput
+from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.application.results import SearchResult
