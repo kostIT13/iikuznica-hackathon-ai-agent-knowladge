@@ -6,7 +6,8 @@ import argparse
 import hashlib
 import json
 import math
-from datetime import date
+import subprocess
+from datetime import UTC, date, datetime
 from pathlib import Path
 from statistics import mean, median
 from time import perf_counter
@@ -23,7 +24,8 @@ from ai_kuznica.retrieval.qdrant import QdrantIndex
 from ai_kuznica.retrieval.service import DocumentSearch
 
 ROOT = Path(__file__).resolve().parents[1]
-GOLDEN_SET = ROOT / "evals" / "retrieval" / "golden.json"
+RESEARCH_ROOT = ROOT / "research"
+GOLDEN_SET = RESEARCH_ROOT / "retrieval" / "golden.json"
 MANIFEST = ROOT / "fixtures" / "evaluation" / "manifest.yaml"
 MODES = ("exact", "dense", "sparse", "rrf")
 TOP_K = 10
@@ -40,6 +42,34 @@ def _load_cases(split: str) -> tuple[dict, list[dict]]:
     if not cases:
         raise ValueError(f"No cases found for split {split}")
     return payload, cases
+
+
+def _git_commit() -> str:
+    try:
+        result = subprocess.run(
+            ("git", "rev-parse", "HEAD"),
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return result.stdout.strip()
+
+
+def _git_worktree_dirty() -> bool | None:
+    try:
+        result = subprocess.run(
+            ("git", "status", "--porcelain"),
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return bool(result.stdout.strip())
 
 
 def _encode_queries(
@@ -180,6 +210,7 @@ def _metrics(
 
 
 def evaluate(split: str, modes: list[str], latency_samples: int) -> dict:
+    started_at = datetime.now(UTC)
     payload, cases = _load_cases(split)
     settings = Settings.from_env()
     if not settings.embedding_model:
@@ -191,6 +222,9 @@ def evaluate(split: str, modes: list[str], latency_samples: int) -> dict:
     index = QdrantIndex(settings.qdrant_url, settings.embedding_model)
     search = DocumentSearch(engine, registry, (encoder, index))
     result = {
+        "run_started_at_utc": started_at.isoformat(),
+        "git_commit": _git_commit(),
+        "git_worktree_dirty": _git_worktree_dirty(),
         "split": split,
         "embedding_model": settings.embedding_model,
         "embedding_revision": BGE_REVISION
@@ -277,20 +311,35 @@ def main() -> int:
         default=100,
         help="latency query samples per channel, from 50 to 100",
     )
-    parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="optional report path inside research/ (default: unique timestamped file)",
+    )
     args = parser.parse_args()
     if not 50 <= args.latency_samples <= 100:
         parser.error("--latency-samples must be between 50 and 100")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    output = args.output or (
+        Path("research/retrieval/runs") / f"run-{timestamp}-{args.split}.json"
+    )
+    if not output.is_absolute():
+        output = ROOT / output
+    output = output.resolve()
+    if not output.is_relative_to(RESEARCH_ROOT.resolve()):
+        parser.error(
+            "Evaluation reports must be written inside the research/ directory"
+        )
     modes = list(MODES) if args.mode == "all" else [args.mode]
     try:
         report = evaluate(args.split, modes, args.latency_samples)
     except (ValueError, KeyError, OSError, httpx.HTTPError) as error:
         message = str(error) if isinstance(error, ValueError) else type(error).__name__
         parser.exit(1, f"Retrieval evaluation failed: {message}\n")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    report["report_path"] = output.relative_to(ROOT).as_posix()
     rendered = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
-    if args.output:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered, encoding="utf-8")
+    output.write_text(rendered, encoding="utf-8")
     print(rendered, end="")
     return 0
 

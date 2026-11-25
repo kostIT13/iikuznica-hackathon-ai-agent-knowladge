@@ -31,7 +31,7 @@ uv run python -m ai_kuznica.ingestion fixtures/evaluation/manifest.yaml
 
 ## Эталонный набор и сравнение поиска
 
-Эталонный набор находится в [`evals/retrieval/golden.json`](../../evals/retrieval/golden.json). Генератор строит 180 вопросов: 80 для настройки и 100 для отложенной проверки. В каждой части есть точные номера, парафразы, подписант, дата редакции, обязательные несколько цитат, отсутствие основания и ограниченный источник. Отложенная часть использует непересекающиеся группы документов и отдельно удерживает сценарий конфликта источников. После изменения манифеста повторно создайте набор:
+Эталонный набор находится в [`research/retrieval/golden.json`](../../research/retrieval/golden.json). Генератор строит 180 вопросов: 80 для настройки и 100 для отложенной проверки. В каждой части есть точные номера, парафразы, подписант, дата редакции, обязательные несколько цитат, отсутствие основания и ограниченный источник. Отложенная часть использует непересекающиеся группы документов и отдельно удерживает сценарий конфликта источников. После изменения манифеста повторно создайте набор:
 
 ```powershell
 uv run python scripts/build_retrieval_golden_set.py
@@ -46,14 +46,14 @@ $env:BGE_M3_MODEL = "BAAI/bge-m3"
 $env:QDRANT_URL = "http://127.0.0.1:6333"
 uv run --extra retrieval alembic upgrade head
 uv run --extra retrieval python -m ai_kuznica.ingestion fixtures/evaluation/manifest.yaml --index
-uv run --extra retrieval python scripts/evaluate_retrieval.py --split all --mode all --output evals/retrieval/reports/baseline.json
-uv run --extra retrieval python scripts/evaluate_retrieval.py --split tune --mode all --output evals/retrieval/reports/tune.json
-uv run --extra retrieval python scripts/evaluate_retrieval.py --split heldout --mode all --output evals/retrieval/reports/heldout.json
+uv run --extra retrieval python scripts/evaluate_retrieval.py --split all --mode all
+uv run --extra retrieval python scripts/evaluate_retrieval.py --split tune --mode all
+uv run --extra retrieval python scripts/evaluate_retrieval.py --split heldout --mode all
 ```
 
 Оценщик выполняет те же ограничения по датам и профилям доступа для каждого канала. Он сравнивает точный поиск, dense, sparse и RRF. Отчёт содержит Recall@5/10, MRR@10, покрытие обязательных цитат, полноту многосоставных ответов, проверку структурированного подписанта и p50/p95 для запросов каждой части. Время первой загрузки BGE и последующего кодирования запросов указано отдельно. Запросы к LLM не выполняются.
 
-Снимки baseline сохранены в [`baseline.json`](../../evals/retrieval/reports/baseline.json), [`tune.json`](../../evals/retrieval/reports/tune.json) и [`heldout.json`](../../evals/retrieval/reports/heldout.json). Первый отчёт агрегирует все 180 вопросов, следующие два позволяют отдельно сравнивать настройку и отложенную проверку. Для latency используется до 100 разных запросов на канал, включая все 80 tune и все 100 heldout в отдельных отчётах.
+Оценщик автоматически сохраняет каждый запуск в `research/retrieval/runs/` под уникальным именем с UTC-временем. В отчёте фиксируются commit SHA, модель, ревизия корпуса и параметры прогона. Снимки baseline находятся в [`baseline.json`](../../research/retrieval/runs/baseline.json), [`tune.json`](../../research/retrieval/runs/tune.json) и [`heldout.json`](../../research/retrieval/runs/heldout.json). Первый отчёт агрегирует все 180 вопросов, следующие два позволяют отдельно сравнивать настройку и отложенную проверку. Для latency используется до 100 разных запросов на канал, включая все 80 tune и все 100 heldout в отдельных отчётах.
 
 `no_answer_empty_rate` показывает долю запросов без основания, для которых сам канал поиска не вернул ни одного кандидата. Это метрика кандидатов, а не сквозная проверка отказа генерации. `restricted_source_leak_rate` проверяет, не появился ли закрытый документ среди результатов для профиля сотрудника.
 

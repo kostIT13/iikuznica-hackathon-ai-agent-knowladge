@@ -13,7 +13,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "fixtures" / "evaluation"
-OUTPUT = ROOT / "evals" / "retrieval" / "golden.json"
+RESEARCH_ROOT = ROOT / "research"
+OUTPUT = RESEARCH_ROOT / "retrieval" / "golden.json"
 AS_OF = date(2026, 11, 15)
 
 PARAPHRASES = (
@@ -417,8 +418,11 @@ def main() -> int:
         },
         "cases": cases,
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(
+    output = args.output.resolve()
+    if not output.is_relative_to(RESEARCH_ROOT.resolve()):
+        parser.error("Research datasets must be written inside the research/ directory")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(
