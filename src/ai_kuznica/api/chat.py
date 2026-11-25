@@ -132,6 +132,10 @@ def _render(run: CompletedRun, today: date) -> dict:
             "summary": f"Договор подписывает {result.role}.",
             "role": result.role,
         }
+        if result.decision_trace:
+            rendered["answer"]["decision_trace"] = result.model_dump(
+                mode="json", include={"decision_trace"}
+            )["decision_trace"]
     if result.clarification_id:
         rendered["clarification"] = {
             "id": str(result.clarification_id),

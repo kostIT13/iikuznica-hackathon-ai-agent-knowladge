@@ -14,7 +14,7 @@ from ai_kuznica.access.sessions import Profile
 from ai_kuznica.agent.generation import AnswerGenerator
 from ai_kuznica.agent.signatory_input import INTENT
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
-from ai_kuznica.processes.signatory import DecisionStatus, resolve_signatory
+from ai_kuznica.processes.signatory import DecisionStatus, RuleStep, resolve_signatory
 from ai_kuznica.retrieval.service import DocumentSearch
 
 Stage = Literal["routing", "retrieving", "checking_versions", "generating"]
@@ -57,6 +57,7 @@ class WorkflowResult:
     role: str | None = None
     summary: str | None = None
     generation_source_ids: tuple[UUID, ...] = ()
+    decision_trace: tuple[RuleStep, ...] = ()
 
 
 class State(TypedDict, total=False):
@@ -148,7 +149,10 @@ class ChatWorkflow:
         )
         return {
             "result": WorkflowResult(
-                decision.status, decision.citations, decision.role
+                decision.status,
+                decision.citations,
+                decision.role,
+                decision_trace=decision.trace,
             ),
             "stages": (*state["stages"], "checking_versions"),
         }

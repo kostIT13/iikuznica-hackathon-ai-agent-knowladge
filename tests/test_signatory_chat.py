@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from sqlalchemy import create_engine, delete
+from sqlalchemy import create_engine, delete, select
 
 from ai_kuznica.access.sessions import sessions
 from ai_kuznica.agent.generation import AnswerGenerator
@@ -181,19 +181,52 @@ def test_signing_rules_in_chat() -> None:
                     assert login.status_code == 200
                     tokens.append(client.cookies["kuznica_session"])
 
-                below = await submit(
-                    specialist, body(question + " На сумму 4 999 999,99 ₽.")
-                )
+                below_request = body(question + " На сумму 4 999 999,99 ₽.")
+                below = await submit(specialist, below_request)
                 assert below["answer"]["role"] == "директор подразделения"
                 assert [item["locator"]["section"] for item in below["citations"]] == [
                     "4.2"
                 ]
+                base_rule, exception_rule = below["answer"]["decision_trace"]
+                assert base_rule["outcome"] == "applied"
+                assert base_rule["chunk_id"] == below["citations"][0]["chunk_id"]
+                assert (
+                    exception_rule["outcome"],
+                    exception_rule["min_amount_inclusive"],
+                ) == ("below_threshold", "5000000.00")
+                assert exception_rule["chunk_id"] != base_rule["chunk_id"]
+                below_path = "/api/v1/runs/" + below["run_id"]
+                assert (await specialist.get(below_path)).json()["result"] == below
+                trace_source = "/api/v1/citations/" + exception_rule["chunk_id"]
+                assert (await specialist.get(trace_source)).status_code == 200
+                assert (await employee.get(trace_source)).status_code == 404
 
                 archive = await submit(
                     specialist, body(question + " Сумма 5 млн ₽.", "2026-09-30")
                 )
                 assert archive["answer"]["role"] == "операционный директор"
                 assert archive["citations"][0]["version_status"] == "archived"
+                assert archive["answer"]["decision_trace"] == [
+                    {
+                        "outcome": "applied",
+                        "role": "операционный директор",
+                        "chunk_id": archive["citations"][0]["chunk_id"],
+                        "effective_from": "2026-07-01",
+                        "effective_to": "2026-10-01",
+                        "min_amount_inclusive": None,
+                        "overrides_role": None,
+                    }
+                ]
+                with engine.begin() as connection:
+                    row = runs.c.id == archive["run_id"]
+                    legacy_result = connection.scalar(select(runs.c.result).where(row))
+                    del legacy_result["decision_trace"]
+                    connection.execute(
+                        runs.update().where(row).values(result=legacy_result)
+                    )
+                legacy = await specialist.get("/api/v1/runs/" + archive["run_id"])
+                assert legacy.status_code == 200
+                assert "decision_trace" not in legacy.json()["result"]["answer"]
 
                 edition = await submit(
                     specialist, body("Какая редакция Р-12 действует?", "2026-09-30")
@@ -256,6 +289,14 @@ def test_signing_rules_in_chat() -> None:
                     "4.2",
                     "2.1",
                 }
+                base_rule, exception_rule = result["answer"]["decision_trace"]
+                assert (base_rule["outcome"], exception_rule["outcome"]) == (
+                    "overridden",
+                    "applied",
+                )
+                assert exception_rule["overrides_role"] == "директор подразделения"
+                assert exception_rule["effective_from"] == "2026-11-01"
+                assert exception_rule["min_amount_inclusive"] == "5000000.00"
                 assert await submit(specialist, followup) == result
                 changed = await specialist.post(
                     "/api/v1/chat/stream", json={**followup, "value": "6 млн"}
@@ -294,6 +335,10 @@ def test_signing_rules_in_chat() -> None:
                         )
                     )
                 assert (await specialist.get(path)).status_code == 404
+                assert (await specialist.get(below_path)).status_code == 404
+                assert (
+                    await specialist.post("/api/v1/chat/stream", json=below_request)
+                ).status_code == 404
                 revoked = await submit(specialist, body(question + " Сумма 5 млн ₽."))
                 assert (
                     revoked["status"] == "insufficient_evidence"

@@ -18,6 +18,7 @@ from ai_kuznica.agent.signatory_input import (
 )
 from ai_kuznica.agent.workflow import ChatWorkflow, RunStatus, Stage, WorkflowInput
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
+from ai_kuznica.processes.signatory import RuleStep
 from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
 
 
@@ -56,6 +57,7 @@ class RunResult(BaseModel):
     role: str | None = None
     summary: str | None = None
     generation_source_ids: list[UUID] = Field(default_factory=list)
+    decision_trace: list[RuleStep] = Field(default_factory=list)
     citation_ids: list[UUID]
     clarification_id: UUID | None = None
 
@@ -154,6 +156,7 @@ class Chat:
                 role=decision.role,
                 summary=decision.summary,
                 generation_source_ids=list(decision.generation_source_ids),
+                decision_trace=list(decision.decision_trace),
                 citation_ids=[item.chunk_id for item in decision.citations],
                 clarification_id=uuid4()
                 if decision.status == "needs_clarification"
@@ -188,7 +191,13 @@ class Chat:
     ) -> CompletedRun:
         result = RunResult.model_validate(data)
         required = list(
-            dict.fromkeys([*result.citation_ids, *result.generation_source_ids])
+            dict.fromkeys(
+                [
+                    *result.citation_ids,
+                    *result.generation_source_ids,
+                    *(step.chunk_id for step in result.decision_trace),
+                ]
+            )
         )
         citations = self._registry.get_citations(connection, required, owner.profile)
         if len(citations) != len(required) or any(
