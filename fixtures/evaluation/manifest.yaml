@@ -1,0 +1,806 @@
+format_version: 1
+default_as_of: '2026-11-15'
+profiles:
+- employee
+- specialist
+documents:
+- id: eval-policy-001
+  number: КЗ-0101
+  title: Проверка контрагента — регламент 001
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-001-v1
+    file: documents/eval-policy-001-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-001-v2
+    file: documents/eval-policy-001-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-001-v1
+  - id: eval-policy-001-v3
+    file: documents/eval-policy-001-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-001-v2
+- id: eval-policy-002
+  number: КЗ-0102
+  title: Согласование договора — регламент 002
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-002-v1
+    file: documents/eval-policy-002-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-002-v2
+    file: documents/eval-policy-002-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-002-v1
+  - id: eval-policy-002-v3
+    file: documents/eval-policy-002-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-002-v2
+- id: eval-policy-003
+  number: КЗ-0103
+  title: Срок передачи документов — регламент 003
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-003-v1
+    file: documents/eval-policy-003-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-003-v2
+    file: documents/eval-policy-003-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-003-v1
+  - id: eval-policy-003-v3
+    file: documents/eval-policy-003-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-003-v2
+- id: eval-policy-004
+  number: КЗ-0104
+  title: Хранение оригиналов — регламент 004
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-004-v1
+    file: documents/eval-policy-004-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-004-v2
+    file: documents/eval-policy-004-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-004-v1
+  - id: eval-policy-004-v3
+    file: documents/eval-policy-004-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-004-v2
+- id: eval-policy-005
+  number: КЗ-0105
+  title: Порядок регистрации заявки — регламент 005
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-005-v1
+    file: documents/eval-policy-005-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-005-v2
+    file: documents/eval-policy-005-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-005-v1
+  - id: eval-policy-005-v3
+    file: documents/eval-policy-005-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-005-v2
+- id: eval-policy-006
+  number: КЗ-0106
+  title: Проверка банковских реквизитов — регламент 006
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-006-v1
+    file: documents/eval-policy-006-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-006-v2
+    file: documents/eval-policy-006-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-006-v1
+  - id: eval-policy-006-v3
+    file: documents/eval-policy-006-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-006-v2
+- id: eval-policy-007
+  number: КЗ-0107
+  title: Маршрут согласования оплаты — регламент 007
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-007-v1
+    file: documents/eval-policy-007-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-007-v2
+    file: documents/eval-policy-007-v2.md
+    effective_from: '2026-06-01'
+    effective_to: '2027-06-01'
+    replaces: eval-policy-007-v1
+  - id: eval-policy-007-v3
+    file: documents/eval-policy-007-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-007-v2
+- id: eval-policy-008
+  number: КЗ-0108
+  title: Работа с дополнительным соглашением — регламент 008
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-008-v1
+    file: documents/eval-policy-008-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-008-v2
+    file: documents/eval-policy-008-v2.md
+    effective_from: '2026-06-01'
+    effective_to: '2027-06-01'
+    replaces: eval-policy-008-v1
+  - id: eval-policy-008-v3
+    file: documents/eval-policy-008-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-008-v2
+- id: eval-policy-009
+  number: КЗ-0109
+  title: Контроль исполнения обязательств — регламент 009
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-009-v1
+    file: documents/eval-policy-009-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-009-v2
+    file: documents/eval-policy-009-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-009-v1
+  - id: eval-policy-009-v3
+    file: documents/eval-policy-009-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-009-v2
+- id: eval-policy-010
+  number: КЗ-0110
+  title: Передача проекта в архив — регламент 010
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-010-v1
+    file: documents/eval-policy-010-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-010-v2
+    file: documents/eval-policy-010-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-010-v1
+  - id: eval-policy-010-v3
+    file: documents/eval-policy-010-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-010-v2
+- id: eval-policy-011
+  number: КЗ-0111
+  title: Проверка контрагента — регламент 011
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-011-v1
+    file: documents/eval-policy-011-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-011-v2
+    file: documents/eval-policy-011-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-011-v1
+  - id: eval-policy-011-v3
+    file: documents/eval-policy-011-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-011-v2
+- id: eval-policy-012
+  number: КЗ-0112
+  title: Согласование договора — регламент 012
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-012-v1
+    file: documents/eval-policy-012-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-012-v2
+    file: documents/eval-policy-012-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-012-v1
+  - id: eval-policy-012-v3
+    file: documents/eval-policy-012-v3.md
+    effective_from: '2027-01-01'
+    effective_to: null
+    replaces: eval-policy-012-v2
+- id: eval-policy-013
+  number: КЗ-0113
+  title: Срок передачи документов — регламент 013
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-013-v1
+    file: documents/eval-policy-013-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-013-v2
+    file: documents/eval-policy-013-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-013-v1
+- id: eval-policy-014
+  number: КЗ-0114
+  title: Хранение оригиналов — регламент 014
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-014-v1
+    file: documents/eval-policy-014-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-014-v2
+    file: documents/eval-policy-014-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-014-v1
+- id: eval-policy-015
+  number: КЗ-0115
+  title: Порядок регистрации заявки — регламент 015
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-015-v1
+    file: documents/eval-policy-015-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-015-v2
+    file: documents/eval-policy-015-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-015-v1
+- id: eval-policy-016
+  number: КЗ-0116
+  title: Проверка банковских реквизитов — регламент 016
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-016-v1
+    file: documents/eval-policy-016-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-016-v2
+    file: documents/eval-policy-016-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-016-v1
+- id: eval-policy-017
+  number: КЗ-0117
+  title: Маршрут согласования оплаты — регламент 017
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-017-v1
+    file: documents/eval-policy-017-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-017-v2
+    file: documents/eval-policy-017-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-017-v1
+- id: eval-policy-018
+  number: КЗ-0118
+  title: Работа с дополнительным соглашением — регламент 018
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-018-v1
+    file: documents/eval-policy-018-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-018-v2
+    file: documents/eval-policy-018-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-018-v1
+- id: eval-policy-019
+  number: КЗ-0119
+  title: Контроль исполнения обязательств — регламент 019
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-019-v1
+    file: documents/eval-policy-019-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-019-v2
+    file: documents/eval-policy-019-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-019-v1
+- id: eval-policy-020
+  number: КЗ-0120
+  title: Передача проекта в архив — регламент 020
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-020-v1
+    file: documents/eval-policy-020-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-020-v2
+    file: documents/eval-policy-020-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-020-v1
+- id: eval-policy-021
+  number: КЗ-0121
+  title: Проверка контрагента — регламент 021
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-021-v1
+    file: documents/eval-policy-021-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-021-v2
+    file: documents/eval-policy-021-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-021-v1
+- id: eval-policy-022
+  number: КЗ-0122
+  title: Согласование договора — регламент 022
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-022-v1
+    file: documents/eval-policy-022-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-022-v2
+    file: documents/eval-policy-022-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-022-v1
+- id: eval-policy-023
+  number: КЗ-0123
+  title: Срок передачи документов — регламент 023
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-023-v1
+    file: documents/eval-policy-023-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-023-v2
+    file: documents/eval-policy-023-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-023-v1
+- id: eval-policy-024
+  number: КЗ-0124
+  title: Хранение оригиналов — регламент 024
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-024-v1
+    file: documents/eval-policy-024-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+  - id: eval-policy-024-v2
+    file: documents/eval-policy-024-v2.md
+    effective_from: '2026-01-01'
+    effective_to: '2027-01-01'
+    replaces: eval-policy-024-v1
+- id: eval-policy-025
+  number: КЗ-0125
+  title: Порядок регистрации заявки — регламент 025
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-025-v1
+    file: documents/eval-policy-025-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-026
+  number: КЗ-0126
+  title: Проверка банковских реквизитов — регламент 026
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-026-v1
+    file: documents/eval-policy-026-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-027
+  number: КЗ-0127
+  title: Маршрут согласования оплаты — регламент 027
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-027-v1
+    file: documents/eval-policy-027-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-028
+  number: КЗ-0128
+  title: Работа с дополнительным соглашением — регламент 028
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-028-v1
+    file: documents/eval-policy-028-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-029
+  number: КЗ-0129
+  title: Контроль исполнения обязательств — регламент 029
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-029-v1
+    file: documents/eval-policy-029-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-030
+  number: КЗ-0130
+  title: Передача проекта в архив — регламент 030
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-030-v1
+    file: documents/eval-policy-030-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-031
+  number: КЗ-0131
+  title: Проверка контрагента — регламент 031
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-031-v1
+    file: documents/eval-policy-031-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-032
+  number: КЗ-0132
+  title: Согласование договора — регламент 032
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-032-v1
+    file: documents/eval-policy-032-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-033
+  number: КЗ-0133
+  title: Срок передачи документов — регламент 033
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-033-v1
+    file: documents/eval-policy-033-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-034
+  number: КЗ-0134
+  title: Хранение оригиналов — регламент 034
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-034-v1
+    file: documents/eval-policy-034-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-035
+  number: КЗ-0135
+  title: Порядок регистрации заявки — регламент 035
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-035-v1
+    file: documents/eval-policy-035-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-036
+  number: КЗ-0136
+  title: Проверка банковских реквизитов — регламент 036
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-036-v1
+    file: documents/eval-policy-036-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-037
+  number: КЗ-0137
+  title: Маршрут согласования оплаты — регламент 037
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-037-v1
+    file: documents/eval-policy-037-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-038
+  number: КЗ-0138
+  title: Работа с дополнительным соглашением — регламент 038
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-038-v1
+    file: documents/eval-policy-038-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-039
+  number: КЗ-0139
+  title: Контроль исполнения обязательств — регламент 039
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-039-v1
+    file: documents/eval-policy-039-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-040
+  number: КЗ-0140
+  title: Передача проекта в архив — регламент 040
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-040-v1
+    file: documents/eval-policy-040-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-041
+  number: КЗ-0141
+  title: Проверка контрагента — регламент 041
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-041-v1
+    file: documents/eval-policy-041-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-042
+  number: КЗ-0142
+  title: Согласование договора — регламент 042
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-042-v1
+    file: documents/eval-policy-042-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-043
+  number: КЗ-0143
+  title: Срок передачи документов — регламент 043
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-043-v1
+    file: documents/eval-policy-043-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-044
+  number: КЗ-0144
+  title: Хранение оригиналов — регламент 044
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-044-v1
+    file: documents/eval-policy-044-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-045
+  number: КЗ-0145
+  title: Порядок регистрации заявки — регламент 045
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-045-v1
+    file: documents/eval-policy-045-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-046
+  number: КЗ-0146
+  title: Проверка банковских реквизитов — регламент 046
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-046-v1
+    file: documents/eval-policy-046-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-047
+  number: КЗ-0147
+  title: Маршрут согласования оплаты — регламент 047
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-047-v1
+    file: documents/eval-policy-047-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-048
+  number: КЗ-0148
+  title: Работа с дополнительным соглашением — регламент 048
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-048-v1
+    file: documents/eval-policy-048-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-049
+  number: КЗ-0149
+  title: Контроль исполнения обязательств — регламент 049
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-049-v1
+    file: documents/eval-policy-049-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-050
+  number: КЗ-0150
+  title: Передача проекта в архив — регламент 050
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-050-v1
+    file: documents/eval-policy-050-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-051
+  number: КЗ-0151
+  title: Проверка контрагента — регламент 051
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-051-v1
+    file: documents/eval-policy-051-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-052
+  number: КЗ-0152
+  title: Согласование договора — регламент 052
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-052-v1
+    file: documents/eval-policy-052-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-053
+  number: КЗ-0153
+  title: Срок передачи документов — регламент 053
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-053-v1
+    file: documents/eval-policy-053-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-054
+  number: КЗ-0154
+  title: Хранение оригиналов — регламент 054
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-054-v1
+    file: documents/eval-policy-054-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-055
+  number: КЗ-0155
+  title: Порядок регистрации заявки — регламент 055
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-055-v1
+    file: documents/eval-policy-055-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-056
+  number: КЗ-0156
+  title: Проверка банковских реквизитов — регламент 056
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-056-v1
+    file: documents/eval-policy-056-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-057
+  number: КЗ-0157
+  title: Маршрут согласования оплаты — регламент 057
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-057-v1
+    file: documents/eval-policy-057-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-058
+  number: КЗ-0158
+  title: Работа с дополнительным соглашением — регламент 058
+  allowed_profiles:
+  - employee
+  versions:
+  - id: eval-policy-058-v1
+    file: documents/eval-policy-058-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-059
+  number: КЗ-0159
+  title: Контроль исполнения обязательств — регламент 059
+  allowed_profiles:
+  - specialist
+  versions:
+  - id: eval-policy-059-v1
+    file: documents/eval-policy-059-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
+- id: eval-policy-060
+  number: КЗ-0160
+  title: Передача проекта в архив — регламент 060
+  allowed_profiles:
+  - employee
+  - specialist
+  versions:
+  - id: eval-policy-060-v1
+    file: documents/eval-policy-060-v1.md
+    effective_from: '2025-01-01'
+    effective_to: '2026-01-01'
