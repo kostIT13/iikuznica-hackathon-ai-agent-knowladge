@@ -83,6 +83,10 @@ def test_cli_keeps_citation_ids_and_rolls_back_a_changed_version(
         assert first == second
         assert (first["documents"], first["versions"], first["chunks"]) == (15, 18, 18)
         with engine.connect() as connection:
+            title = connection.scalar(
+                select(documents.c.title).where(documents.c.id == ids[0])
+            )
+            assert title == "Регламент Р-12. Агентские договоры"
             stored = connection.execute(
                 select(chunks.c.id, chunks.c.version_id, chunks.c.section)
                 .join(document_versions)

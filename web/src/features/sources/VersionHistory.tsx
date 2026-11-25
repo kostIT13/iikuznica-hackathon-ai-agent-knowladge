@@ -3,16 +3,20 @@ import { getCitation, type Citation } from "../../shared/api/chat";
 import { ApiError, errorText } from "../../shared/api/http";
 import { getVersions, type DocumentVersion } from "../../shared/api/versions";
 import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "./format";
+import { VersionTimeline, versionsOn } from "./VersionTimeline";
 
 type Load<T> = { data: T } | { error: string };
 
-export function VersionHistory({ documentId, citation, onSessionExpired }: {
+export function VersionHistory({ documentId, citation, asOf, onSessionExpired, onRepeat }: {
   documentId: string;
   citation: Citation;
+  asOf: string;
   onSessionExpired: () => void;
+  onRepeat?: (asOf: string) => void;
 }) {
   const [history, setHistory] = useState<Load<DocumentVersion[]> | null>(null);
   const [selected, setSelected] = useState<DocumentVersion | null>(null);
+  const [date, setDate] = useState(asOf);
   const section = citation.locator.kind === "section" ? citation.locator.section : null;
 
   useEffect(() => {
@@ -30,14 +34,24 @@ export function VersionHistory({ documentId, citation, onSessionExpired }: {
 
   if (!history) return <p className="muted" role="status">Загружаем редакции…</p>;
   if ("error" in history) return <p className="problem" role="alert">{history.error}</p>;
+  const matches = versionsOn(history.data, date);
+
+  function selectDate(nextDate: string, versions: DocumentVersion[]) {
+    setDate(nextDate);
+    const active = versionsOn(versions, nextDate);
+    setSelected(active.length === 1 ? active[0] : null);
+  }
 
   return (
     <>
+      <VersionTimeline versions={history.data} answerDate={asOf} date={date}
+        matches={matches} onDateChange={(nextDate) => selectDate(nextDate, history.data)} onRepeat={onRepeat} />
       <ul className="version-list">
         {history.data.map((version) => {
           const inAnswer = version.version_id === citation.version_id;
           return (
-            <li className="version-card" key={version.version_id}>
+            <li className="version-card" key={version.version_id}
+              data-in-effect={matches.includes(version)}>
               <div className="source-location">
                 <span>{inAnswer ? "В ответе" : version.version_id}</span>
                 <span className="tag" data-version={version.version_status}>{VERSION_LABEL[version.version_status]}</span>

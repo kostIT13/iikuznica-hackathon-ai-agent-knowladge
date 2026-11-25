@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
 import { ChatWorkspace } from "../features/chat/ChatWorkspace";
+import { FeedbackJournal } from "../features/chat/FeedbackJournal";
 import { DemoLogin } from "../features/session/DemoLogin";
+import { EditionConflictReport } from "../features/sources/EditionConflictReport";
 import type { Profile } from "../shared/api/chat";
 import { ServiceHealth } from "./ServiceHealth";
 
@@ -9,6 +11,8 @@ const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник",
 export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [expired, setExpired] = useState(false);
+  const [activity, setActivity] = useState(0);
+  const onActivity = useCallback(() => setActivity((previous) => previous + 1), []);
   const onSessionExpired = useCallback(() => {
     setProfile(null);
     setExpired(true);
@@ -36,7 +40,13 @@ export function App() {
           <p className="muted">Узнайте, кто подписывает агентский договор на нужную дату.</p>
         </header>
         {expired && <p className="problem" role="alert">Сессия истекла. Войдите снова.</p>}
-        {profile ? <ChatWorkspace onSessionExpired={onSessionExpired} /> : (
+        {profile ? (
+          <>
+            <EditionConflictReport onSessionExpired={onSessionExpired} />
+            <FeedbackJournal revision={activity} onSessionExpired={onSessionExpired} />
+            <ChatWorkspace onSessionExpired={onSessionExpired} onActivity={onActivity} />
+          </>
+        ) : (
           <DemoLogin onSignIn={(nextProfile) => {
             setExpired(false);
             setProfile(nextProfile);

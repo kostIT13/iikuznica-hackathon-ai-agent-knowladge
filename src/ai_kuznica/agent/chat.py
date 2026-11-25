@@ -7,10 +7,12 @@ from uuid import UUID, uuid4
 
 import httpx
 from pydantic import BaseModel, Field
-from sqlalchemy import Connection, Engine, func, select
+from sqlalchemy import Connection, Engine, delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.sessions import Principal
-from ai_kuznica.agent.schema import runs
+from ai_kuznica.agent.feedback import Vote
+from ai_kuznica.agent.schema import failures, runs
 from ai_kuznica.agent.signatory_input import (
     amount_from_question,
     clarification_amount,
@@ -18,6 +20,7 @@ from ai_kuznica.agent.signatory_input import (
 )
 from ai_kuznica.agent.workflow import ChatWorkflow, RunStatus, Stage, WorkflowInput
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
+from ai_kuznica.processes.signatory import RuleStep
 from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
 
 
@@ -56,6 +59,7 @@ class RunResult(BaseModel):
     role: str | None = None
     summary: str | None = None
     generation_source_ids: list[UUID] = Field(default_factory=list)
+    decision_trace: list[RuleStep] = Field(default_factory=list)
     citation_ids: list[UUID]
     clarification_id: UUID | None = None
 
@@ -83,6 +87,19 @@ class Chat:
         message: Question | ClarificationAnswer,
         today: date,
     ) -> CompletedRun:
+        run = self._submit(owner, client_message_id, conversation_id, message, today)
+        if run is None:
+            raise ChatError("SERVICE_UNAVAILABLE")
+        return run
+
+    def _submit(
+        self,
+        owner: Principal,
+        client_message_id: UUID,
+        conversation_id: UUID | None,
+        message: Question | ClarificationAnswer,
+        today: date,
+    ) -> CompletedRun | None:
         request_hash = sha256(
             f"{conversation_id}:{message.model_dump_json()}".encode()
         ).hexdigest()
@@ -107,20 +124,23 @@ class Chat:
                 return self._restore(connection, owner, existing.result)
 
             previous = None
+            question = None
             if conversation_id is not None:
-                data = connection.scalar(
-                    select(runs.c.result)
+                saved = connection.execute(
+                    select(runs.c.result, runs.c.question)
                     .where(
                         runs.c.owner == owner.session_id,
                         runs.c.conversation_id == conversation_id,
                     )
                     .order_by(runs.c.created_at.desc(), runs.c.id.desc())
                     .limit(1)
-                )
-                if data is None:
+                ).one_or_none()
+                if saved is None:
                     raise ChatError("NOT_FOUND")
-                previous = RunResult.model_validate(data)
+                previous = RunResult.model_validate(saved.result)
+                question = saved.question
             if isinstance(message, Question):
+                question = message.text
                 on_date = message.as_of or today
                 entity = question_entity(message.text)
                 amount = amount_from_question(message.text) if entity else None
@@ -143,7 +163,21 @@ class Chat:
                     owner.profile,
                 )
             except (EmbeddingUnavailable, httpx.HTTPError):
-                raise ChatError("SERVICE_UNAVAILABLE") from None
+                entry = insert(failures).values(
+                    owner=owner.session_id,
+                    client_message_id=client_message_id,
+                    question=question,
+                )
+                connection.execute(
+                    entry.on_conflict_do_update(
+                        index_elements=[failures.c.owner, failures.c.client_message_id],
+                        set_={
+                            "question": entry.excluded.question,
+                            "created_at": func.clock_timestamp(),
+                        },
+                    )
+                )
+                return None
             result = RunResult(
                 run_id=uuid4(),
                 conversation_id=conversation_id or uuid4(),
@@ -154,6 +188,7 @@ class Chat:
                 role=decision.role,
                 summary=decision.summary,
                 generation_source_ids=list(decision.generation_source_ids),
+                decision_trace=list(decision.decision_trace),
                 citation_ids=[item.chunk_id for item in decision.citations],
                 clarification_id=uuid4()
                 if decision.status == "needs_clarification"
@@ -167,28 +202,54 @@ class Chat:
                     conversation_id=result.conversation_id,
                     request_hash=request_hash,
                     result=result.model_dump(mode="json"),
+                    question=question,
+                )
+            )
+            connection.execute(
+                delete(failures).where(
+                    failures.c.owner == owner.session_id,
+                    failures.c.client_message_id == client_message_id,
                 )
             )
             return CompletedRun(result, decision.citations, stages=stages)
 
     def get(self, owner: Principal, run_id: UUID) -> CompletedRun:
         with self._engine.connect() as connection:
-            data = connection.scalar(
-                select(runs.c.result).where(
-                    runs.c.id == run_id,
-                    runs.c.owner == owner.session_id,
-                )
+            return self._get(connection, owner, run_id)
+
+    def rate(self, owner: Principal, run_id: UUID, vote: Vote) -> None:
+        with self._engine.begin() as connection:
+            self._get(connection, owner, run_id)
+            connection.execute(
+                update(runs)
+                .where(runs.c.id == run_id, runs.c.owner == owner.session_id)
+                .values(vote=vote)
             )
-            if data is None:
-                raise ChatError("NOT_FOUND")
-            return self._restore(connection, owner, data)
+
+    def _get(
+        self, connection: Connection, owner: Principal, run_id: UUID
+    ) -> CompletedRun:
+        data = connection.scalar(
+            select(runs.c.result).where(
+                runs.c.id == run_id, runs.c.owner == owner.session_id
+            )
+        )
+        if data is None:
+            raise ChatError("NOT_FOUND")
+        return self._restore(connection, owner, data)
 
     def _restore(
         self, connection: Connection, owner: Principal, data: dict
     ) -> CompletedRun:
         result = RunResult.model_validate(data)
         required = list(
-            dict.fromkeys([*result.citation_ids, *result.generation_source_ids])
+            dict.fromkeys(
+                [
+                    *result.citation_ids,
+                    *result.generation_source_ids,
+                    *(step.chunk_id for step in result.decision_trace),
+                ]
+            )
         )
         citations = self._registry.get_citations(connection, required, owner.profile)
         if len(citations) != len(required) or any(

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, locatorLabel } from "../sources/format";
 import { SourcePanel } from "../sources/SourcePanel";
-import { sendChat, type ChatRequest, type Citation, type Result, type Stage } from "../../shared/api/chat";
+import { sendChat, type ChatRequest, type Result, type Stage } from "../../shared/api/chat";
 import { ApiError, errorText } from "../../shared/api/http";
+import { formatRubles } from "./format";
+import { SignatoryTrace } from "./SignatoryTrace";
+import { RunRating } from "./RunRating";
 
 const EXAMPLE = "Кто подписывает агентский договор для ООО «Альфа»?";
 const STAGES: Record<Stage, string> = {
@@ -11,22 +14,33 @@ const STAGES: Record<Stage, string> = {
   checking_versions: "Проверяем редакции…",
   generating: "Готовим ответ…",
 };
-type Submission = { message: ChatRequest; text: string };
-type Turn = { text: string; result: Result };
+type ReplayQuestion = { text: string; clarificationValue?: string };
+type Submission = {
+  message: ChatRequest;
+  text: string;
+  question: ReplayQuestion;
+  replayClarificationId?: string;
+};
+type Turn = { text: string; question: ReplayQuestion; result: Result };
+type SourceSelection = { id: string; asOf: string; question: ReplayQuestion };
 
-export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => void }) {
+export function ChatWorkspace({ onSessionExpired, onActivity }: {
+  onSessionExpired: () => void;
+  onActivity: () => void;
+}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [date, setDate] = useState("");
   const [amount, setAmount] = useState("");
-  const [selection, setSelection] = useState<{ id: string } | null>(null);
+  const [selection, setSelection] = useState<SourceSelection | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<Submission | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState<Submission | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const latest = turns.at(-1)?.result;
+  const latestTurn = turns.at(-1);
+  const latest = latestTurn?.result;
   const clarification = latest?.status === "needs_clarification" && latest.run_id !== dismissed
     ? latest.clarification
     : null;
@@ -43,11 +57,27 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     setProblem("");
     setSelection(null);
     try {
-      const result = await sendChat(submission.message, request.signal, setStage);
+      let result = await sendChat(submission.message, request.signal, setStage);
       if (request.signal.aborted) return;
-      setTurns((previous) => [...previous, { text: submission.text, result }]);
-      setQuestion("");
-      setAmount("");
+      if (
+        submission.replayClarificationId && submission.question.clarificationValue
+        && result.status === "needs_clarification"
+      ) {
+        result = await sendChat({
+          client_message_id: submission.replayClarificationId,
+          conversation_id: result.conversation_id,
+          clarification_id: result.clarification.id,
+          value: submission.question.clarificationValue,
+        }, request.signal, setStage);
+      }
+      if (request.signal.aborted) return;
+      const turn = { text: submission.text, question: submission.question, result };
+      setTurns((previous) => [...previous, turn]);
+      onActivity();
+      if (!submission.replayClarificationId) {
+        setQuestion("");
+        setAmount("");
+      }
     } catch (error) {
       if (request.signal.aborted) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -55,6 +85,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
         return;
       }
       setProblem(errorText(error));
+      if (error instanceof ApiError && error.status >= 500) onActivity();
       if (!(error instanceof ApiError) || error.status >= 500 || error.code === "RUN_IN_PROGRESS") {
         setRetry(submission);
       }
@@ -67,13 +98,14 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const client_message_id = crypto.randomUUID();
-    if (clarification && latest) {
+    if (clarification && latestTurn) {
       const value = amount.trim();
       if (value) void submit({
         text: value,
+        question: { text: latestTurn.question.text, clarificationValue: value },
         message: {
           client_message_id,
-          conversation_id: latest.conversation_id,
+          conversation_id: latestTurn.result.conversation_id,
           clarification_id: clarification.id,
           value,
         },
@@ -83,6 +115,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     const text = question.trim();
     if (text) void submit({
       text,
+      question: { text },
       message: {
         client_message_id,
         text,
@@ -92,11 +125,20 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
     });
   }
 
-  function showSource(citation: Citation) {
-    setSelection({ id: citation.chunk_id });
+  function showSource(source: SourceSelection) {
+    setSelection(source);
     if (window.matchMedia("(max-width: 850px)").matches) {
       document.getElementById("source-panel")?.scrollIntoView({ block: "start" });
     }
+  }
+
+  function repeatQuestion(source: ReplayQuestion, asOf: string) {
+    void submit({
+      text: source.text,
+      question: source,
+      message: { client_message_id: crypto.randomUUID(), text: source.text, as_of: asOf },
+      replayClarificationId: crypto.randomUUID(),
+    });
   }
 
   return (
@@ -115,10 +157,14 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
               }}>Заполнить пример</button>
             </div>
           )}
-          {turns.map(({ text, result }) => (
+          {turns.map(({ text, question: origin, result }) => (
             <article className="turn" key={result.run_id}>
               <p className="question-bubble">{text}</p>
-              <Answer result={result} selectedId={selection?.id} showSource={showSource} />
+              <Answer result={result} selectedId={selection?.id}
+                showSource={(id) => showSource({ id, asOf: result.as_of, question: origin })} />
+              {result.status !== "needs_clarification" && (
+                <RunRating runId={result.run_id} onActivity={onActivity} onSessionExpired={onSessionExpired} />
+              )}
             </article>
           ))}
           {pending && (
@@ -183,6 +229,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
         key={selection?.id ?? "empty"}
         selection={selection}
         onSessionExpired={onSessionExpired}
+        onRepeat={selection && !clarification ? (asOf) => repeatQuestion(selection.question, asOf) : undefined}
       />
     </div>
   );
@@ -191,7 +238,7 @@ export function ChatWorkspace({ onSessionExpired }: { onSessionExpired: () => vo
 function Answer({ result, selectedId, showSource }: {
   result: Result;
   selectedId?: string;
-  showSource: (citation: Citation) => void;
+  showSource: (chunkId: string) => void;
 }) {
   const conditions = result.applied_conditions;
   const answer = {
@@ -220,7 +267,7 @@ function Answer({ result, selectedId, showSource }: {
               className="citation"
               type="button"
               aria-pressed={selectedId === citation.chunk_id}
-              onClick={() => showSource(citation)}
+              onClick={() => showSource(citation.chunk_id)}
             >
               <span>{citation.document_number ?? citation.document_title}</span>
               <span>{locatorLabel(citation.locator)}</span>
@@ -228,12 +275,9 @@ function Answer({ result, selectedId, showSource }: {
           ))}
         </div>
       )}
+      {result.status === "answered" && !!result.answer.decision_trace?.length && (
+        <SignatoryTrace steps={result.answer.decision_trace} selectedId={selectedId} showSource={showSource} />
+      )}
     </div>
   );
-}
-
-function formatRubles(amount: string): string {
-  const [whole, fraction] = amount.split(".");
-  const decimal = fraction && fraction !== "00" ? "," + fraction.padEnd(2, "0") : "";
-  return new Intl.NumberFormat("ru-RU").format(BigInt(whole)) + decimal + " ₽";
 }

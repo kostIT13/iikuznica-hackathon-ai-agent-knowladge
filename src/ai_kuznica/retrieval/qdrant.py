@@ -78,3 +78,28 @@ class QdrantIndex:
         )
         response.raise_for_status()
         return [UUID(point["id"]) for point in response.json()["result"]["points"]]
+
+    def query_channel(
+        self,
+        embedding: Embedding,
+        versions: list[str],
+        limit: int,
+        channel: str,
+    ) -> list[UUID]:
+        if channel not in ("dense", "sparse"):
+            raise ValueError("channel must be 'dense' or 'sparse'")
+        if not versions:
+            return []
+        query = embedding.dense if channel == "dense" else _sparse(embedding)
+        response = httpx.post(
+            f"{self._url}/points/query",
+            json={
+                "query": query,
+                "using": channel,
+                "filter": {"must": [{"key": "version_id", "match": {"any": versions}}]},
+                "limit": limit,
+            },
+            timeout=5,
+        )
+        response.raise_for_status()
+        return [UUID(point["id"]) for point in response.json()["result"]["points"]]

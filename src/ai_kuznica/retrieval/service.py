@@ -36,6 +36,39 @@ class DocumentSearch:
         self._registry = registry
         self._hybrid = hybrid
 
+    def search_embedded(
+        self,
+        profile: Profile,
+        as_of: date,
+        limit: int,
+        embedding: Embedding,
+        channel: Literal["dense", "sparse", "rrf"],
+    ) -> SearchResult:
+        """Search one vector channel with the same date and ACL filters as production."""
+        if self._hybrid is None:
+            raise ValueError("Vector search requires an encoder and Qdrant index")
+        _, index = self._hybrid
+        with self._engine.connect() as connection:
+            versions = self._registry.search_scope(connection, profile, as_of)
+            if channel in ("dense", "sparse"):
+                ids = index.query_channel(embedding, versions, limit, channel)
+            else:
+                ids = index.query(embedding, versions, limit)
+            authorized = (
+                self._registry.get_citations(connection, ids, profile) if ids else {}
+            )
+        evidence = [
+            authorized[chunk_id]
+            for chunk_id in ids
+            if chunk_id in authorized
+            and authorized[chunk_id].effective_from <= as_of
+            and (
+                authorized[chunk_id].effective_to is None
+                or as_of < authorized[chunk_id].effective_to
+            )
+        ]
+        return SearchResult("hybrid", evidence[:limit])
+
     def search(
         self,
         text: str,
