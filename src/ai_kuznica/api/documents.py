@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ai_kuznica.access.sessions import DemoSessions, Principal
 from ai_kuznica.api.demo import require_principal
@@ -30,7 +30,9 @@ VersionStatus = Literal["current", "archived", "future"]
 
 class SectionLocator(BaseModel):
     kind: Literal["section"] = "section"
-    section: str
+    section: str = Field(min_length=1, max_length=200)
+    subsection: str | None = Field(default=None, max_length=500)
+    table_rows: str | None = Field(default=None, max_length=100)
 
 
 class PageLocator(BaseModel):
@@ -48,6 +50,7 @@ class CitationResponse(BaseModel):
     effective_to: date | None
     locator: SectionLocator | PageLocator
     excerpt: str
+    parent_excerpt: str | None = Field(default=None, min_length=1, max_length=6000)
     source_url: str
 
 
@@ -100,17 +103,36 @@ def _source_url(document_id: str, version_id: str) -> str:
     return f"/api/v1/documents/{document_id}/versions/{version_id}/file"
 
 
-def _locator(section: str | None, page: int | None) -> SectionLocator | PageLocator:
+def _locator(
+    section: str | None,
+    page: int | None,
+    subsection: str | None = None,
+    table_rows: str | None = None,
+) -> SectionLocator | PageLocator:
     if page is not None:
         return PageLocator(kind="page", page=page)
     assert section is not None  # Enforced by the registry schema.
-    return SectionLocator(kind="section", section=section)
+    child_locator = {}
+    if subsection is not None:
+        child_locator["subsection"] = subsection
+    if table_rows is not None:
+        child_locator["table_rows"] = table_rows
+    return SectionLocator(
+        kind="section",
+        section=section,
+        **child_locator,
+    )
 
 
 def render_citation(citation: Citation, today: date) -> CitationResponse:
     number = (
         {"document_number": citation.document_number}
         if citation.document_number
+        else {}
+    )
+    parent = (
+        {"parent_excerpt": citation.parent_excerpt}
+        if citation.parent_excerpt is not None
         else {}
     )
     return CitationResponse(
@@ -122,10 +144,13 @@ def render_citation(citation: Citation, today: date) -> CitationResponse:
         ),
         effective_from=citation.effective_from,
         effective_to=citation.effective_to,
-        locator=_locator(citation.section, citation.page),
+        locator=_locator(
+            citation.section, citation.page, citation.subsection, citation.table_rows
+        ),
         excerpt=citation.excerpt,
         source_url=_source_url(citation.document_id, citation.version_id),
         **number,
+        **parent,
     )
 
 

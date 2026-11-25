@@ -25,6 +25,9 @@ class Citation:
     section: str | None
     page: int | None
     excerpt: str
+    subsection: str | None = None
+    table_rows: str | None = None
+    parent_excerpt: str | None = None
 
 
 @dataclass(frozen=True)
@@ -78,6 +81,7 @@ class DocumentRegistry:
     def get_citations(
         self, connection: Connection, chunk_ids: list[UUID], profile: Profile
     ) -> dict[UUID, Citation]:
+        parent_chunk = chunks.alias("parent_chunk")
         query = (
             self._authorized_versions(
                 profile,
@@ -91,8 +95,12 @@ class DocumentRegistry:
                 chunks.c.section,
                 chunks.c.page,
                 chunks.c.excerpt,
+                chunks.c.subsection,
+                chunks.c.table_rows,
+                parent_chunk.c.excerpt.label("parent_excerpt"),
             )
             .join(chunks, chunks.c.version_id == document_versions.c.id)
+            .outerjoin(parent_chunk, chunks.c.parent_chunk_id == parent_chunk.c.id)
             .where(chunks.c.id.in_(chunk_ids))
         )
         return {

@@ -9,7 +9,12 @@ export function formatDate(date: string): string {
 }
 
 export function locatorLabel(locator: Citation["locator"]): string {
-  return locator.kind === "section" ? "Пункт " + locator.section : "Страница " + locator.page;
+  if (locator.kind === "page") return "Страница " + locator.page;
+  return [
+    "Пункт " + locator.section,
+    locator.subsection,
+    locator.table_rows,
+  ].filter(Boolean).join(" · ");
 }
 
 export function formatPeriod(from: string, to: string | null): string {

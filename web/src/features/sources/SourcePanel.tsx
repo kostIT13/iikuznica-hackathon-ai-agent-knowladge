@@ -77,6 +77,12 @@ function SourceDetails({ citation, asOf, onSessionExpired, onRepeat }: {
         </div>
       </dl>
       <blockquote>{citation.excerpt}</blockquote>
+      {citation.parent_excerpt && citation.parent_excerpt !== citation.excerpt && (
+        <details className="version-history">
+          <summary>Открыть пункт целиком</summary>
+          <blockquote>{citation.parent_excerpt}</blockquote>
+        </details>
+      )}
       {file && (
         <>
           <a className="button secondary" href={citation.source_url} target="_blank" rel="noopener">
