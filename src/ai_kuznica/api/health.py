@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from ai_kuznica.retrieval.warmup import StartupEncoder, WarmupStatus
+from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder, WarmupStatus
 
 DependencyStatus = Literal["ok", "unavailable"]
 

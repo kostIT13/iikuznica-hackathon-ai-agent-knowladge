@@ -3,7 +3,7 @@ from uuid import UUID
 
 import httpx
 
-from ai_kuznica.retrieval.embeddings import Embedding
+from ai_kuznica.retrieval.domain.models import Embedding
 
 
 def _sparse(embedding: Embedding) -> dict:

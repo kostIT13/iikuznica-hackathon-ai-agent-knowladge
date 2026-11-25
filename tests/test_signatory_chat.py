@@ -24,7 +24,7 @@ from ai_kuznica.ingestion.manifest import prepare_manifest
 from ai_kuznica.processes.publication import publish_processes
 from ai_kuznica.processes.schema import processes, signatory_rules
 from ai_kuznica.providers.llm import LlmSettings
-from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
+from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
 DEMO = Path("fixtures/demo")
 

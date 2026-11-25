@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ai_kuznica.retrieval.regression import regression_failures
+from ai_kuznica.retrieval.evaluation.regression import regression_failures
 
 ROOT = Path(__file__).resolve().parents[1]
 THRESHOLDS_PATH = ROOT / "research/retrieval/regression-thresholds.json"

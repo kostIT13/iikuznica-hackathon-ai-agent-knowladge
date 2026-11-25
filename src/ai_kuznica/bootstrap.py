@@ -21,10 +21,10 @@ from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.registry import DocumentRegistry
 from ai_kuznica.providers.llm import LlmSettings
-from ai_kuznica.retrieval.embeddings import BgeM3Encoder
-from ai_kuznica.retrieval.qdrant import QdrantIndex
-from ai_kuznica.retrieval.service import DocumentSearch
-from ai_kuznica.retrieval.warmup import StartupEncoder
+from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
+from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
+from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
+from ai_kuznica.retrieval.application.search import DocumentSearch
 
 
 def create_app(

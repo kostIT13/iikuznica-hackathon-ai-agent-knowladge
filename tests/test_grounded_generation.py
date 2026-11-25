@@ -12,7 +12,8 @@ from ai_kuznica.agent.generation import AnswerGenerator, GeneratedAnswer
 from ai_kuznica.agent.workflow import ChatWorkflow, WorkflowInput
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.providers.llm import LlmSettings
-from ai_kuznica.retrieval.service import DocumentSearch, SearchResult
+from ai_kuznica.retrieval.application.results import SearchResult
+from ai_kuznica.retrieval.application.search import DocumentSearch
 
 DAY = date(2026, 11, 15)
 
@@ -102,8 +103,16 @@ def test_generator_requires_grounded_quote_and_numbers(
     claim_text: str, quote: str, expected: bool
 ) -> None:
     source = Citation(
-        uuid4(), "rule", "Регламент Р-18", "Р-18", "v1", DAY, None,
-        "2.3", None, "Срок составляет 10 дней. За проверку отвечает юрист.",
+        uuid4(),
+        "rule",
+        "Регламент Р-18",
+        "Р-18",
+        "v1",
+        DAY,
+        None,
+        "2.3",
+        None,
+        "Срок составляет 10 дней. За проверку отвечает юрист.",
     )
 
     def respond(_: httpx.Request) -> httpx.Response:
@@ -111,12 +120,24 @@ def test_generator_requires_grounded_quote_and_numbers(
             200,
             json={
                 "model": "test",
-                "choices": [{
-                    "finish_reason": "stop",
-                    "message": {"content": json.dumps({"claims": [{
-                        "text": claim_text, "quote": quote, "source_ids": ["S1"]
-                    }]})},
-                }],
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "claims": [
+                                        {
+                                            "text": claim_text,
+                                            "quote": quote,
+                                            "source_ids": ["S1"],
+                                        }
+                                    ]
+                                }
+                            )
+                        },
+                    }
+                ],
             },
         )
 

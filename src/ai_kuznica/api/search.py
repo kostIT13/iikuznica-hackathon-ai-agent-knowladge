@@ -10,8 +10,8 @@ from ai_kuznica.access.sessions import DemoSessions, Principal
 from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.documents import CitationResponse, render_citation
 from ai_kuznica.api.errors import ApiError, ErrorResponse
-from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
-from ai_kuznica.retrieval.service import DocumentSearch
+from ai_kuznica.retrieval.application.search import DocumentSearch
+from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
 
 class SearchResponse(BaseModel):

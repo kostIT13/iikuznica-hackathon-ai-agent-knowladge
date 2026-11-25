@@ -18,14 +18,11 @@ from ai_kuznica.documents.publication import (
 )
 from ai_kuznica.documents.registry import DocumentRegistry
 from ai_kuznica.documents.schema import document_acl, documents
-from ai_kuznica.retrieval.embeddings import Embedding, EmbeddingUnavailable
-from ai_kuznica.retrieval.qdrant import QdrantIndex
-from ai_kuznica.retrieval.service import (
-    DocumentSearch,
-    embed_publication,
-    index_publication,
-)
-from ai_kuznica.retrieval.warmup import StartupEncoder
+from ai_kuznica.ingestion.indexing import embed_publication, index_publication
+from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
+from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
+from ai_kuznica.retrieval.application.search import DocumentSearch
+from ai_kuznica.retrieval.domain.models import Embedding, EmbeddingUnavailable
 
 
 class TestEncoder:

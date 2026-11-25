@@ -19,9 +19,10 @@ from ai_kuznica.access.sessions import Profile
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.processes.signatory import resolve_signatory
-from ai_kuznica.retrieval.embeddings import BGE_REVISION, BgeM3Encoder, Embedding
-from ai_kuznica.retrieval.qdrant import QdrantIndex
-from ai_kuznica.retrieval.service import DocumentSearch
+from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BGE_REVISION, BgeM3Encoder
+from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
+from ai_kuznica.retrieval.application.search import DocumentSearch
+from ai_kuznica.retrieval.domain.models import Embedding
 
 ROOT = Path(__file__).resolve().parents[1]
 RESEARCH_ROOT = ROOT / "research"

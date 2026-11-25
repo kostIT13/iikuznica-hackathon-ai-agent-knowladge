@@ -1,7 +1,7 @@
-from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
-from typing import Protocol
+
+from ai_kuznica.retrieval.domain.models import Embedding, EmbeddingUnavailable
 
 BGE_MODEL = "BAAI/bge-m3"
 BGE_REVISION = "5617a9f61b028005a4858fdac845db406aefb181"
@@ -14,20 +14,6 @@ BGE_FILES = (
     "sparse_linear.pt",
     "colbert_linear.pt",
 )
-
-
-class EmbeddingUnavailable(RuntimeError):
-    pass
-
-
-@dataclass(frozen=True)
-class Embedding:
-    dense: list[float]
-    sparse: dict[int, float]
-
-
-class Encoder(Protocol):
-    def encode(self, texts: list[str]) -> list[Embedding]: ...
 
 
 class BgeM3Encoder:

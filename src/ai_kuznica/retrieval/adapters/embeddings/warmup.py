@@ -2,7 +2,8 @@ import logging
 from threading import Lock, Thread
 from typing import Literal
 
-from ai_kuznica.retrieval.embeddings import Embedding, EmbeddingUnavailable, Encoder
+from ai_kuznica.retrieval.domain.models import Embedding, EmbeddingUnavailable
+from ai_kuznica.retrieval.ports.encoder import Encoder
 
 WarmupStatus = Literal["warming_up", "ready", "unavailable"]
 logger = logging.getLogger(__name__)

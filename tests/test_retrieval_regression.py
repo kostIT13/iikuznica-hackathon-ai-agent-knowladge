@@ -1,7 +1,7 @@
 import runpy
 from pathlib import Path
 
-from ai_kuznica.retrieval.regression import regression_failures
+from ai_kuznica.retrieval.evaluation.regression import regression_failures
 
 LIVE_EVAL = runpy.run_path(
     str(Path(__file__).resolve().parents[1] / "scripts/run_live_evaluation.py")

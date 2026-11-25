@@ -12,12 +12,9 @@ from ai_kuznica.documents.publication import (
 )
 from ai_kuznica.documents.registry import Citation
 from ai_kuznica.ingestion.chunking import MAX_CHUNK_CHARACTERS, chunk_section
-from ai_kuznica.retrieval.embeddings import Embedding
-from ai_kuznica.retrieval.service import (
-    _ranked_citations,
-    embed_publication,
-    index_publication,
-)
+from ai_kuznica.ingestion.indexing import embed_publication, index_publication
+from ai_kuznica.retrieval.application.search import _ranked_citations
+from ai_kuznica.retrieval.domain.models import Embedding
 
 
 def test_short_section_keeps_existing_parent_chunk_shape() -> None:

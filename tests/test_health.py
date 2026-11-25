@@ -13,11 +13,8 @@ from sqlalchemy.exc import OperationalError
 from ai_kuznica.api.health import create_health_router
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
-from ai_kuznica.retrieval.embeddings import (
-    BgeM3Encoder,
-    Embedding,
-    EmbeddingUnavailable,
-)
+from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
+from ai_kuznica.retrieval.domain.models import Embedding, EmbeddingUnavailable
 
 
 def get_health(app: FastAPI, path: str) -> httpx.Response:

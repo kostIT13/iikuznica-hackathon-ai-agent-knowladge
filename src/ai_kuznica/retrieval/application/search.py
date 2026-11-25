@@ -1,6 +1,5 @@
 import re
 from contextlib import nullcontext
-from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 from uuid import UUID
@@ -9,26 +8,16 @@ import httpx
 from sqlalchemy import Connection, Engine
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import (
-    PreparedDocument,
-    child_chunk_id,
-    chunk_index_text,
-    section_chunk_id,
-)
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
-from ai_kuznica.retrieval.embeddings import Embedding, EmbeddingUnavailable, Encoder
-from ai_kuznica.retrieval.qdrant import QdrantIndex
+from ai_kuznica.retrieval.application.results import SearchResult
+from ai_kuznica.retrieval.domain.models import Embedding, EmbeddingUnavailable
+from ai_kuznica.retrieval.ports.encoder import Encoder
+from ai_kuznica.retrieval.ports.vector_index import VectorIndex
 
 NUMBER = re.compile(r"\b([а-яёa-z]{1,5})\s*[-–‑]\s*([0-9]+)\b", re.IGNORECASE)
 SECTION = re.compile(
     r"\b(?:пункт(?:е|а|ом)?|п\.)\s*([0-9]+(?:\.[0-9]+)*)", re.IGNORECASE
 )
-
-
-@dataclass(frozen=True)
-class SearchResult:
-    mode: Literal["exact", "hybrid"]
-    citations: list[Citation]
 
 
 def _ranked_citations(
@@ -64,7 +53,7 @@ class DocumentSearch:
         self,
         engine: Engine,
         registry: DocumentRegistry,
-        hybrid: tuple[Encoder, QdrantIndex] | None = None,
+        hybrid: tuple[Encoder, VectorIndex] | None = None,
     ) -> None:
         self._engine = engine
         self._registry = registry
@@ -155,64 +144,3 @@ class DocumentSearch:
         ) as db:
             authorized = self._registry.get_citations(db, ids, profile)
         return SearchResult(mode, _ranked_citations(ids, authorized, as_of, limit))
-
-
-def embed_publication(
-    documents: list[PreparedDocument], encoder: Encoder
-) -> dict[UUID, tuple[str, Embedding]]:
-    sections = []
-    for document in documents:
-        for version in document.versions:
-            child_position = 0
-            for section in version.sections:
-                if section.children:
-                    for child in section.children:
-                        sections.append(
-                            (
-                                child_chunk_id(
-                                    version.id, section.number, child_position
-                                ),
-                                version.id,
-                                chunk_index_text(document, section, child),
-                            )
-                        )
-                        child_position += 1
-                else:
-                    sections.append(
-                        (
-                            section_chunk_id(version.id, section.number),
-                            version.id,
-                            chunk_index_text(document, section),
-                        )
-                    )
-    vectors = {}
-    for start in range(0, len(sections), 32):
-        batch = sections[start : start + 32]
-        encoded = encoder.encode([text for _, _, text in batch])
-        vectors.update(
-            (chunk_id, (version_id, embedding))
-            for (chunk_id, version_id, _), embedding in zip(batch, encoded, strict=True)
-        )
-    return vectors
-
-
-def index_publication(
-    documents: list[PreparedDocument],
-    vectors: dict[UUID, tuple[str, Embedding]],
-    index: QdrantIndex,
-) -> None:
-    entries = [
-        (chunk_id, version_id, embedding)
-        for chunk_id, (version_id, embedding) in vectors.items()
-    ]
-    for start in range(0, len(entries), 32):
-        index.upsert(entries[start : start + 32])
-
-    obsolete_parent_ids = [
-        section_chunk_id(version.id, section.number)
-        for document in documents
-        for version in document.versions
-        for section in version.sections
-        if section.children
-    ]
-    index.delete(obsolete_parent_ids)

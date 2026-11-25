@@ -20,7 +20,7 @@ from ai_kuznica.agent.routing import (
 from ai_kuznica.agent.signatory_input import INTENT
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.processes.signatory import DecisionStatus, RuleStep, resolve_signatory
-from ai_kuznica.retrieval.service import DocumentSearch
+from ai_kuznica.retrieval.application.search import DocumentSearch
 
 Stage = Literal["routing", "retrieving", "checking_versions", "generating"]
 RunStatus = DecisionStatus | Literal["search_only"]

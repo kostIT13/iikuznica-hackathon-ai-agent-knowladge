@@ -8,7 +8,8 @@ from ai_kuznica.access.sessions import Profile
 from ai_kuznica.agent.routing import IntentDecision
 from ai_kuznica.agent.workflow import ChatWorkflow, WorkflowInput
 from ai_kuznica.documents.registry import DocumentRegistry
-from ai_kuznica.retrieval.service import DocumentSearch, SearchResult
+from ai_kuznica.retrieval.application.results import SearchResult
+from ai_kuznica.retrieval.application.search import DocumentSearch
 
 
 class FixedIntentRouter:

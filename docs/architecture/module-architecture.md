@@ -92,10 +92,12 @@ src/ai_kuznica/
 | `agent/generation.py`, `signatory_input.py` | `agent/application/` или `agent/grounding/` | Use case генерации и подготовка/проверка доказательств; переносить по фактической ответственности |
 | `agent/chat.py` | `agent/application/` | Координация одного chat turn и resume |
 | `agent/feedback.py` | `feedback/application/` | Feedback не является частью оркестрации агента |
-| `retrieval/service.py` | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
-| `retrieval/embeddings.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |
-| `retrieval/qdrant.py` | `retrieval/adapters/qdrant/` | Qdrant-specific schema/query implementation |
-| `retrieval/regression.py` | `retrieval/evaluation/` или `evals/` | Оценка качества не является runtime retrieval dependency |
+| `retrieval/application/search.py` (перенесён из `service.py`) | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
+| `retrieval/domain/models.py`, `application/results.py`, `ports/encoder.py` | `retrieval/domain/`, `retrieval/application/`, `retrieval/ports/` | Независимые типы embedding, результат use case и encoder contract |
+| `retrieval/adapters/embeddings/bge_m3.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |
+| `retrieval/adapters/qdrant/index.py` (перенесён из `qdrant.py`) | `retrieval/adapters/qdrant/` | Qdrant-specific schema/query implementation |
+| `retrieval/evaluation/regression.py` (перенесён из `regression.py`) | `retrieval/evaluation/` | Оценка качества отделена от runtime retrieval use case |
+| `ingestion/indexing.py` (выделен из `retrieval/service.py`) | `ingestion/indexing.py` | Подготовка embedding и запись векторной проекции публикации |
 | `documents/schema.py`, `registry.py`, `publication.py`, `sources.py` | `documents/domain/`, `application/`, `adapters/` | Разделять модели, сценарии и persistence/source adapters, не только по имени файла |
 | `ingestion/manifest.py`, `chunking.py`, `__main__.py` | `ingestion/manifest/`, `chunking/`, `application/` | CLI только собирает зависимости и запускает import use case |
 | `processes/schema.py`, `signatory.py`, `publication.py` | `processes/domain/`, `application/` | Правила и выбор отделены от API и SQL |
@@ -153,7 +155,7 @@ web/src/
 ## Порядок перехода
 
 1. **Зафиксировать границы и карту файлов** — этот документ; текущие сценарии и публичные контракты остаются неизменными.
-2. **Retrieval** — отдельно определить domain contracts и application search use case; отделить evaluation scripts от runtime; после этого переносить Qdrant/embeddings adapters. Реализацию reranker не включать, пока benchmark из шага 14 плана не сможет подтвердить качество и задержку.
+2. **Retrieval — первый структурный срез выполнен.** Вынесены domain types и ports, search use case, Qdrant/BGE-M3 adapters и regression evaluation; подготовка и запись векторов публикации принадлежат `ingestion`. Следующие изменения retrieval должны сохранять эти границы. Реализацию reranker не включать, пока benchmark из шага 14 плана не сможет подтвердить качество и задержку.
 3. **Agent** — выделить graph state/nodes, routing, generation и grounding; правила процессов остаются вне graph nodes.
 4. **Documents и ingestion** — развести доменные сущности, сценарии публикации, парсинг, нормализацию, chunking и индексирование; сохранить атомарность PG/Qdrant публикации.
 5. **Processes и access** — закрепить application contracts для signatory/edition/access; проверить изоляцию профилей и исторические даты.

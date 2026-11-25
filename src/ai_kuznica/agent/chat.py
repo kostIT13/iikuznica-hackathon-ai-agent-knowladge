@@ -21,7 +21,7 @@ from ai_kuznica.agent.signatory_input import (
 from ai_kuznica.agent.workflow import ChatWorkflow, RunStatus, Stage, WorkflowInput
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.processes.signatory import RuleStep
-from ai_kuznica.retrieval.embeddings import EmbeddingUnavailable
+from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
 
 class ChatError(Exception):
