@@ -17,6 +17,8 @@
 - [Tune baseline](retrieval/runs/tune.json)
 - [Heldout baseline](retrieval/runs/heldout.json)
 - [Пороги CI-регрессии](retrieval/regression-thresholds.json)
+- [Исследование структурных чанков](retrieval/structured-chunking.md)
+- [Структурный прогон корпуса](retrieval/runs/chunking-20261125T161412914650Z.json)
 
 Оценщик retrieval по умолчанию создаёт новый отчёт в `research/retrieval/runs/`. Каждый запуск сохраняется отдельно и не перезаписывает предыдущий. С этого изменения отчёт также указывает commit и версию корпуса.
 

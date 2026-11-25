@@ -1,0 +1,21 @@
+{
+  "report_type": "structural_chunking_only",
+  "run_started_at_utc": "2026-11-25T16:14:12.914650+00:00",
+  "git_commit": "dde0a9ca2e849d8561b312029885fad2a8bd57fd",
+  "git_worktree_dirty": true,
+  "dataset_manifest": "fixtures/evaluation/manifest.yaml",
+  "dataset_manifest_sha256": "a8621c0c749af7605a2de33f1e91168f88fced5dad98e91ca5187c7f2f367dcc",
+  "chunker_source_sha256": "92695431a2257aafc17ba0668213e12de109a927501c1a6885742d5fd9b623fa",
+  "publication_source_sha256": "1c33152b129084579cd0b398da21ee4bda81eba2fc2afecca258ba2a3976411e",
+  "documents": 60,
+  "versions": 96,
+  "sections": 576,
+  "long_sections": 96,
+  "parent_chunks": 576,
+  "child_chunks": 192,
+  "table_child_chunks": 0,
+  "chunking_version": 2,
+  "target_child_characters": 1400,
+  "maximum_child_characters": 1210,
+  "embedding_or_retrieval_run": false
+}
