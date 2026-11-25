@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, delete, update
 
 from ai_kuznica.access.sessions import sessions
@@ -198,4 +199,138 @@ def test_document_registry_checks_session_publication_and_grants(tmp_path) -> No
                         sessions.c.token_hash == sha256(token.encode()).hexdigest()
                     )
                 )
+        engine.dispose()
+
+
+def test_conflict_report_excludes_contiguous_and_unauthorized_editions() -> None:
+    database_url = os.environ.get("TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("TEST_DATABASE_URL is needed for the PostgreSQL integration test")
+
+    engine = create_engine(database_url)
+    prefix = f"report-{uuid4().hex}"
+    public, private, contiguous = [
+        prefix + suffix for suffix in ("-public", "-private", "-contiguous")
+    ]
+    start, middle, end = date(2026, 10, 1), date(2026, 11, 1), date(2026, 12, 1)
+    intervals = [
+        (public, "a", start, end, True),
+        (public, "b", middle, None, True),
+        (public, "unpublished", start, None, False),
+        (private, "a", start, None, True),
+        (private, "b", middle, None, True),
+        (contiguous, "a", start, middle, True),
+        (contiguous, "b", middle, None, True),
+    ]
+    settings = Settings(
+        database_url=database_url,
+        demo_employee_code="conflict-employee",
+        demo_specialist_code="conflict-specialist",
+    )
+    path = "/api/v1/documents/edition-conflicts"
+    tokens = []
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                documents.insert(),
+                [{"id": key, "title": key} for key in (public, private, contiguous)],
+            )
+            connection.execute(
+                document_versions.insert(),
+                [
+                    {
+                        "id": f"{key}-{suffix}",
+                        "document_id": key,
+                        "effective_from": begin,
+                        "effective_to": finish,
+                        "published": published,
+                        "source_path": "test.md",
+                    }
+                    for key, suffix, begin, finish, published in intervals
+                ],
+            )
+            connection.execute(
+                document_acl.insert(),
+                [
+                    {"document_id": public, "profile": "employee"},
+                    {"document_id": public, "profile": "specialist"},
+                    {"document_id": private, "profile": "specialist"},
+                    {"document_id": contiguous, "profile": "employee"},
+                ],
+            )
+            connection.execute(
+                chunks.insert(),
+                [
+                    {
+                        "id": uuid4(),
+                        "version_id": public + suffix,
+                        "position": 0,
+                        "section": "2.1",
+                        "page": None,
+                        "excerpt": "Проверяемый пункт",
+                    }
+                    for suffix in ("-a", "-b")
+                ],
+            )
+
+        with TestClient(create_app(settings)) as client:
+            assert client.get(path).status_code == 401
+            for role in ("employee", "specialist"):
+                assert client.post(
+                    "/api/v1/demo/session", json={"code": f"conflict-{role}"}
+                ).is_success
+                tokens.append(client.cookies["kuznica_session"])
+                response = client.get(path, params={"limit": 1})
+                assert response.status_code == 200
+                assert response.headers["cache-control"] == "no-store"
+                report = response.json()
+                assert report["has_more"] is (role == "specialist")
+                if role == "employee":
+                    (item,) = report["conflicts"]
+                    assert item["document_id"] == public
+                    assert (item["overlap_from"], item["overlap_to"]) == (
+                        "2026-11-01",
+                        "2026-12-01",
+                    )
+                    assert [edition["version_id"] for edition in item["versions"]] == [
+                        public + "-a",
+                        public + "-b",
+                    ]
+                    assert item["versions"][0]["preview"] == {
+                        "locator": {"kind": "section", "section": "2.1"},
+                        "excerpt": "Проверяемый пункт",
+                    }
+                else:
+                    next_page = client.get(
+                        path, params={"offset": 1, "limit": 1}
+                    ).json()
+                    assert next_page["has_more"] is False
+                    assert next_page["conflicts"][0]["document_id"] == public
+                    (hidden,) = report["conflicts"]
+                    assert (
+                        hidden["document_id"] == private
+                        and hidden["overlap_to"] is None
+                    )
+                    assert hidden["versions"][0]["preview"] is None
+            with engine.begin() as connection:
+                connection.execute(
+                    delete(document_acl).where(document_acl.c.document_id == private)
+                )
+            assert [
+                item["document_id"] for item in client.get(path).json()["conflicts"]
+            ] == [public]
+    finally:
+        with engine.begin() as connection:
+            connection.execute(
+                delete(documents).where(
+                    documents.c.id.in_((public, private, contiguous))
+                )
+            )
+            connection.execute(
+                delete(sessions).where(
+                    sessions.c.token_hash.in_(
+                        [sha256(token.encode()).hexdigest() for token in tokens]
+                    )
+                )
+            )
         engine.dispose()
