@@ -4,6 +4,8 @@ import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from uuid import uuid4
 
@@ -11,16 +13,111 @@ import pytest
 import yaml
 from sqlalchemy import create_engine, delete, select
 
+from ai_kuznica.access.sessions import Profile
+from ai_kuznica.documents.publication import (
+    CHUNKING_VERSION,
+    PreparedDocument,
+    PreparedVersion,
+    Section,
+    publish_documents,
+)
 from ai_kuznica.documents.schema import (
     chunks,
     document_acl,
     document_versions,
     documents,
 )
+from ai_kuznica.ingestion.chunking import chunk_section
 from ai_kuznica.ingestion.manifest import prepare_manifest
 from ai_kuznica.processes.schema import processes
 
 DEMO = Path(__file__).resolve().parents[1] / "fixtures" / "demo"
+
+
+def test_existing_version_upgrades_to_child_chunks_without_changing_parent_id() -> None:
+    database_url = os.getenv("TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("TEST_DATABASE_URL is needed for the PostgreSQL integration test")
+
+    engine = create_engine(database_url)
+    suffix = uuid4().hex
+    document_id = f"chunking-{suffix}"
+    version_id = f"chunking-version-{suffix}"
+    excerpt = "\n\n".join(
+        f"### Обязанность {index}\n\n"
+        + "Обработка документа выполняется по утверждённому порядку. " * 2
+        for index in range(1, 31)
+    )
+    legacy_version = PreparedVersion(
+        id=version_id,
+        effective_from=date(2026, 1, 1),
+        effective_to=None,
+        replaces=None,
+        source_path="policy.md",
+        source_sha256="a" * 64,
+        sections=(Section("1.1", excerpt),),
+        chunking_version=1,
+    )
+    document = PreparedDocument(
+        id=document_id,
+        title="Synthetic chunking policy",
+        number="TEST-1",
+        profiles=frozenset({Profile.EMPLOYEE}),
+        versions=(legacy_version,),
+    )
+    try:
+        with engine.begin() as connection:
+            legacy_citations = publish_documents(connection, [document])
+            connection.execute(
+                document_versions.update()
+                .where(document_versions.c.id == version_id)
+                .values(chunking_version=1)
+            )
+            connection.execute(
+                chunks.update()
+                .where(chunks.c.version_id == version_id)
+                .values(index_text=None)
+            )
+
+        section = Section("1.1", excerpt, children=chunk_section(excerpt))
+        assert section.children
+        current = replace(
+            document,
+            versions=(
+                replace(
+                    legacy_version,
+                    sections=(section,),
+                    chunking_version=CHUNKING_VERSION,
+                ),
+            ),
+        )
+        with engine.begin() as connection:
+            current_citations = publish_documents(connection, [current])
+        with engine.begin() as connection:
+            repeated_citations = publish_documents(connection, [current])
+
+        assert current_citations[0].chunk_id == legacy_citations[0].chunk_id
+        assert repeated_citations == current_citations
+        with engine.connect() as connection:
+            version = connection.execute(
+                select(document_versions.c.chunking_version).where(
+                    document_versions.c.id == version_id
+                )
+            ).scalar_one()
+            stored = connection.execute(
+                select(chunks.c.id, chunks.c.parent_chunk_id, chunks.c.index_text)
+                .where(chunks.c.version_id == version_id)
+                .order_by(chunks.c.position)
+            ).all()
+        assert version == CHUNKING_VERSION
+        assert len(stored) == len(section.children) + 1
+        assert stored[0].parent_chunk_id is None
+        assert all(row.parent_chunk_id == stored[0].id for row in stored[1:])
+        assert all(row.index_text for row in stored)
+    finally:
+        with engine.begin() as connection:
+            connection.execute(delete(documents).where(documents.c.id == document_id))
+        engine.dispose()
 
 
 def test_manifest_rejects_duplicate_access_keys(tmp_path: Path) -> None:

@@ -9,8 +9,14 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import PreparedDocument, PreparedVersion, Section
+from ai_kuznica.documents.publication import (
+    CHUNKING_VERSION,
+    PreparedDocument,
+    PreparedVersion,
+    Section,
+)
 from ai_kuznica.documents.sources import markdown_fingerprint, read_markdown
+from ai_kuznica.ingestion.chunking import chunk_section
 from ai_kuznica.processes.publication import PreparedProcess, PreparedRule
 
 DocumentKey = Annotated[
@@ -237,6 +243,7 @@ def _prepare_version(
         source_path=path.relative_to(root).as_posix(),
         source_sha256=markdown_fingerprint(raw),
         sections=_parse_sections(content, version.id),
+        chunking_version=CHUNKING_VERSION,
     )
 
 
@@ -263,5 +270,7 @@ def _parse_sections(content: str, version_id: str) -> tuple[Section, ...]:
             raise ValueError(
                 f"Section {number} in {version_id} must contain 1–6000 characters"
             )
-        sections.append(Section(number=number, excerpt=excerpt))
+        sections.append(
+            Section(number=number, excerpt=excerpt, children=chunk_section(excerpt))
+        )
     return tuple(sections)

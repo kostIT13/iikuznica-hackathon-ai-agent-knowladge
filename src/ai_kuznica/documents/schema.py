@@ -36,6 +36,7 @@ document_versions = Table(
     Column("replaces_id", ForeignKey("document_versions.id", ondelete="SET NULL")),
     Column("source_path", Text, nullable=False),
     Column("source_sha256", String(64)),
+    Column("chunking_version", Integer, nullable=False, server_default="1"),
     Column("published", Boolean, nullable=False, server_default=false()),
     CheckConstraint(
         "effective_to IS NULL OR effective_from < effective_to",
@@ -68,6 +69,18 @@ chunks = Table(
     Column("section", String(200)),
     Column("page", Integer),
     Column("excerpt", Text, nullable=False),
+    Column(
+        "parent_chunk_id",
+        Uuid,
+        ForeignKey(
+            "chunks.id",
+            ondelete="CASCADE",
+            name="fk_chunks_parent_chunk_id_chunks",
+        ),
+    ),
+    Column("subsection", String(500)),
+    Column("table_rows", String(100)),
+    Column("index_text", Text),
     CheckConstraint("position >= 0", name="ck_chunks_position"),
     CheckConstraint("page IS NULL OR page >= 1", name="ck_chunks_page"),
     CheckConstraint(

@@ -50,7 +50,7 @@ def main() -> int:
             publish_processes(connection, processes, citations)
             if vectors is not None and model:
                 index_publication(
-                    citations,
+                    prepared,
                     vectors,
                     QdrantIndex(settings.qdrant_url, model),
                 )
@@ -73,7 +73,20 @@ def main() -> int:
             {
                 "documents": len(prepared),
                 "versions": sum(len(document.versions) for document in prepared),
-                "chunks": len(citations),
+                "chunks": sum(
+                    1 + len(section.children)
+                    for document in prepared
+                    for version in document.versions
+                    for section in version.sections
+                ),
+                "parent_sections": len(citations),
+                "child_chunks": sum(
+                    len(section.children)
+                    for document in prepared
+                    for version in document.versions
+                    for section in version.sections
+                ),
+                "indexed_chunks": len(vectors) if vectors is not None else None,
                 "citations": [asdict(citation) for citation in citations],
             },
             default=str,

@@ -3,12 +3,18 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
+from uuid import UUID
 
 import httpx
 from sqlalchemy import Connection, Engine
 
 from ai_kuznica.access.sessions import Profile
-from ai_kuznica.documents.publication import PreparedDocument, PublishedCitation
+from ai_kuznica.documents.publication import (
+    PreparedDocument,
+    child_chunk_id,
+    chunk_index_text,
+    section_chunk_id,
+)
 from ai_kuznica.documents.registry import Citation, DocumentRegistry
 from ai_kuznica.retrieval.embeddings import Embedding, EmbeddingUnavailable, Encoder
 from ai_kuznica.retrieval.qdrant import QdrantIndex
@@ -23,6 +29,34 @@ SECTION = re.compile(
 class SearchResult:
     mode: Literal["exact", "hybrid"]
     citations: list[Citation]
+
+
+def _ranked_citations(
+    ids: list[UUID],
+    authorized: dict[UUID, Citation],
+    as_of: date,
+    limit: int,
+) -> list[Citation]:
+    evidence = []
+    seen_locators = set()
+    for chunk_id in ids:
+        citation = authorized.get(chunk_id)
+        if citation is None or citation.effective_from > as_of:
+            continue
+        if citation.effective_to is not None and as_of >= citation.effective_to:
+            continue
+        locator = (
+            (citation.version_id, citation.section)
+            if citation.section is not None
+            else (citation.version_id, citation.page, citation.chunk_id)
+        )
+        if locator in seen_locators:
+            continue
+        seen_locators.add(locator)
+        evidence.append(citation)
+        if len(evidence) == limit:
+            break
+    return evidence
 
 
 class DocumentSearch:
@@ -57,17 +91,7 @@ class DocumentSearch:
             authorized = (
                 self._registry.get_citations(connection, ids, profile) if ids else {}
             )
-        evidence = [
-            authorized[chunk_id]
-            for chunk_id in ids
-            if chunk_id in authorized
-            and authorized[chunk_id].effective_from <= as_of
-            and (
-                authorized[chunk_id].effective_to is None
-                or as_of < authorized[chunk_id].effective_to
-            )
-        ]
-        return SearchResult("hybrid", evidence[:limit])
+        return SearchResult("hybrid", _ranked_citations(ids, authorized, as_of, limit))
 
     def search(
         self,
@@ -130,48 +154,65 @@ class DocumentSearch:
             else self._engine.connect()
         ) as db:
             authorized = self._registry.get_citations(db, ids, profile)
-        evidence = [
-            authorized[chunk_id]
-            for chunk_id in ids
-            if chunk_id in authorized
-            and authorized[chunk_id].effective_from <= as_of
-            and (
-                authorized[chunk_id].effective_to is None
-                or as_of < authorized[chunk_id].effective_to
-            )
-        ]
-        return SearchResult(mode, evidence[:limit])
+        return SearchResult(mode, _ranked_citations(ids, authorized, as_of, limit))
 
 
 def embed_publication(
     documents: list[PreparedDocument], encoder: Encoder
-) -> dict[tuple[str, str], Embedding]:
-    sections = [
-        ((version.id, section.number), section.excerpt)
-        for document in documents
-        for version in document.versions
-        for section in version.sections
-    ]
+) -> dict[UUID, tuple[str, Embedding]]:
+    sections = []
+    for document in documents:
+        for version in document.versions:
+            child_position = 0
+            for section in version.sections:
+                if section.children:
+                    for child in section.children:
+                        sections.append(
+                            (
+                                child_chunk_id(
+                                    version.id, section.number, child_position
+                                ),
+                                version.id,
+                                chunk_index_text(document, section, child),
+                            )
+                        )
+                        child_position += 1
+                else:
+                    sections.append(
+                        (
+                            section_chunk_id(version.id, section.number),
+                            version.id,
+                            chunk_index_text(document, section),
+                        )
+                    )
     vectors = {}
     for start in range(0, len(sections), 32):
         batch = sections[start : start + 32]
-        encoded = encoder.encode([text for _, text in batch])
+        encoded = encoder.encode([text for _, _, text in batch])
         vectors.update(
-            (key, embedding) for (key, _), embedding in zip(batch, encoded, strict=True)
+            (chunk_id, (version_id, embedding))
+            for (chunk_id, version_id, _), embedding in zip(batch, encoded, strict=True)
         )
     return vectors
 
 
 def index_publication(
-    citations: list[PublishedCitation],
-    vectors: dict[tuple[str, str], Embedding],
+    documents: list[PreparedDocument],
+    vectors: dict[UUID, tuple[str, Embedding]],
     index: QdrantIndex,
 ) -> None:
-    for start in range(0, len(citations), 32):
-        batch = citations[start : start + 32]
-        index.upsert(
-            [
-                (item.chunk_id, item.version_id, vectors[item.version_id, item.section])
-                for item in batch
-            ]
-        )
+    entries = [
+        (chunk_id, version_id, embedding)
+        for chunk_id, (version_id, embedding) in vectors.items()
+    ]
+    for start in range(0, len(entries), 32):
+        index.upsert(entries[start : start + 32])
+
+    obsolete_parent_ids = [
+        section_chunk_id(version.id, section.number)
+        for document in documents
+        for version in document.versions
+        for section in version.sections
+        if section.children
+    ]
+    index.delete(obsolete_parent_ids)

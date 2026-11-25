@@ -90,9 +90,9 @@ def test_search_filters_both_branches_and_rechecks_current_grants(
     prepared = [visible, restricted, unrelated, archived]
     try:
         with engine.begin() as connection:
-            indexed = publish_documents(connection, prepared)
+            publish_documents(connection, prepared)
             index_publication(
-                indexed, embed_publication(prepared, TestEncoder()), index
+                prepared, embed_publication(prepared, TestEncoder()), index
             )
 
         interrupted = bundle(
@@ -102,9 +102,9 @@ def test_search_filters_both_branches_and_rechecks_current_grants(
             pytest.raises(ValueError, match="publication interrupted"),
             engine.begin() as connection,
         ):
-            indexed = publish_documents(connection, [interrupted])
+            publish_documents(connection, [interrupted])
             index_publication(
-                indexed, embed_publication([interrupted], TestEncoder()), index
+                [interrupted], embed_publication([interrupted], TestEncoder()), index
             )
             raise ValueError("publication interrupted")
 

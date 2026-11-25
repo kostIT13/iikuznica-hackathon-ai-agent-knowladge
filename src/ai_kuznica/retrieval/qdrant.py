@@ -54,6 +54,18 @@ class QdrantIndex:
                 f"{self._url}/points", params={"wait": "true"}, json={"points": points}
             ).raise_for_status()
 
+    def delete(self, chunk_ids: list[UUID]) -> None:
+        if not chunk_ids:
+            return
+        response = httpx.post(
+            f"{self._url}/points/delete",
+            params={"wait": "true"},
+            json={"points": [str(chunk_id) for chunk_id in chunk_ids]},
+            timeout=15,
+        )
+        if response.status_code != 404:
+            response.raise_for_status()
+
     def query(
         self, embedding: Embedding, versions: list[str], limit: int
     ) -> list[UUID]:
