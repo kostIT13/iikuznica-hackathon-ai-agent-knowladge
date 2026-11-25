@@ -20,7 +20,7 @@ from ai_kuznica.ingestion.manifest.models import (
     ManifestLoader,
     VersionSpec,
 )
-from ai_kuznica.processes.publication import PreparedProcess, PreparedRule
+from ai_kuznica.processes.domain.signatory import PreparedProcess, PreparedRule
 
 TITLE = re.compile(r"^#[ \t]+(.+)$", re.MULTILINE)
 HEADING = re.compile(r"^##[ \t]+(.+)$", re.MULTILINE)

@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy import Connection
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.agent.graph.state import WorkflowInput
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.routing.intent import IntentDecision

@@ -7,7 +7,7 @@ from langgraph.runtime import Runtime
 from langsmith import tracing_context
 from sqlalchemy import Connection
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.agent.generation.answer import AnswerGenerator
 from ai_kuznica.agent.graph.state import (
     Stage,
@@ -20,7 +20,8 @@ from ai_kuznica.agent.routing.deterministic import classify_intent
 from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
-from ai_kuznica.processes.signatory import resolve_signatory
+from ai_kuznica.processes.application.signatory import resolve_signatory
+from ai_kuznica.processes.ports.signatory import SignatoryRuleStore
 from ai_kuznica.retrieval.application.search import DocumentSearch
 
 QUERY_PREAMBLE = re.compile(
@@ -47,11 +48,13 @@ class ChatWorkflow:
         search: DocumentSearch,
         generator: AnswerGenerator | None = None,
         intent_router: IntentRouter | None = None,
+        signatory_rule_store: SignatoryRuleStore | None = None,
     ) -> None:
         self._registry = registry
         self._search = search
         self._generator = generator
         self._intent_router = intent_router
+        self._signatory_rule_store = signatory_rule_store
         graph = StateGraph(State, context_schema=WorkflowContext)
         graph.add_node("route", self._route)
         graph.add_node("signatory", self._signatory)
@@ -104,11 +107,12 @@ class ChatWorkflow:
 
     def _signatory(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
         question = state["question"]
-        if question.entity is None:
+        if question.entity is None or self._signatory_rule_store is None:
             return {"result": WorkflowResult("insufficient_evidence")}
         decision = resolve_signatory(
             runtime.context.connection,
             self._registry,
+            self._signatory_rule_store,
             runtime.context.profile,
             "agency",
             question.entity,

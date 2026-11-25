@@ -5,7 +5,9 @@ from zoneinfo import ZoneInfo
 from fastapi import FastAPI
 from sqlalchemy import create_engine
 
-from ai_kuznica.access.sessions import DemoCodes, DemoSessions
+from ai_kuznica.access.adapters.postgres.sessions import PostgresSessionStore
+from ai_kuznica.access.application.sessions import DemoSessions
+from ai_kuznica.access.domain.models import DemoCodes
 from ai_kuznica.agent.application.chat import Chat
 from ai_kuznica.agent.generation.answer import AnswerGenerator
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
@@ -20,6 +22,7 @@ from ai_kuznica.api.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.feedback.application.journal import FeedbackJournal
+from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
 from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
@@ -56,7 +59,7 @@ def create_app(
     sessions = None
     if settings.demo_employee_code or settings.demo_specialist_code:
         codes = DemoCodes(settings.demo_employee_code, settings.demo_specialist_code)
-        sessions = DemoSessions(engine, codes)
+        sessions = DemoSessions(codes, PostgresSessionStore(engine))
         app.include_router(create_demo_router(sessions))
     registry = DocumentRegistry(engine)
     timezone = ZoneInfo(settings.organization_timezone)
@@ -87,7 +90,13 @@ def create_app(
     chat = Chat(
         engine,
         registry,
-        ChatWorkflow(registry, search, answer_generator, intent_router),
+        ChatWorkflow(
+            registry,
+            search,
+            answer_generator,
+            intent_router,
+            PostgresSignatoryRuleStore(),
+        ),
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))

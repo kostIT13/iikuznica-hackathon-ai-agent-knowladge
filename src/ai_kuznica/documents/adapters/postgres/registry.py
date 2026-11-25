@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import Connection, Engine, and_, func, or_, select
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.documents.adapters.postgres.schema import (
     chunks,
     document_acl,

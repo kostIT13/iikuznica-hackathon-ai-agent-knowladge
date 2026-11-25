@@ -1,31 +1,13 @@
-from dataclasses import dataclass
-from decimal import Decimal
-
 from sqlalchemy import Connection, delete
 from sqlalchemy.dialects.postgresql import insert
 
-from ai_kuznica.access.sessions import Profile
 from ai_kuznica.documents.domain.chunks import PublishedCitation
-from ai_kuznica.processes.schema import process_profiles, processes, signatory_rules
-
-
-@dataclass(frozen=True)
-class PreparedRule:
-    id: str
-    role: str
-    min_amount: Decimal | None
-    version_id: str
-    section: str
-    overrides: str | None
-
-
-@dataclass(frozen=True)
-class PreparedProcess:
-    id: str
-    contract_type: str
-    legal_entity: str
-    profiles: frozenset[Profile]
-    rules: tuple[PreparedRule, ...]
+from ai_kuznica.processes.adapters.postgres.schema import (
+    process_profiles,
+    processes,
+    signatory_rules,
+)
+from ai_kuznica.processes.domain.signatory import PreparedProcess
 
 
 def publish_processes(

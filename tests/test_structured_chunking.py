@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.api.documents import render_citation
 from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,

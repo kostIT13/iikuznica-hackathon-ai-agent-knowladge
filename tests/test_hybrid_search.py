@@ -9,7 +9,7 @@ import httpx
 import pytest
 from sqlalchemy import create_engine, delete
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.documents.adapters.postgres.publication import publish_documents
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.adapters.postgres.schema import document_acl, documents

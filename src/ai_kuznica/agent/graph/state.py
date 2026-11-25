@@ -6,10 +6,10 @@ from uuid import UUID
 
 from sqlalchemy import Connection
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.agent.routing.intent import RoutedIntent
 from ai_kuznica.documents.domain.models import Citation
-from ai_kuznica.processes.signatory import DecisionStatus, RuleStep
+from ai_kuznica.processes.domain.signatory import DecisionStatus, RuleStep
 
 Stage = Literal["routing", "retrieving", "checking_versions", "generating"]
 RunStatus = DecisionStatus | Literal["search_only"]

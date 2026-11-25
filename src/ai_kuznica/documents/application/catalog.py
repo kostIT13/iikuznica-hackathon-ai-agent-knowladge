@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.documents.adapters.filesystem.sources import (
     markdown_fingerprint,
     read_markdown,

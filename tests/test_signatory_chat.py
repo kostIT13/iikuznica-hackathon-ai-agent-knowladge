@@ -11,7 +11,7 @@ import httpx
 import pytest
 from sqlalchemy import create_engine, delete, select
 
-from ai_kuznica.access.sessions import sessions
+from ai_kuznica.access.adapters.postgres.schema import sessions
 from ai_kuznica.agent.generation.answer import AnswerGenerator
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.persistence.schema import failures, runs
@@ -28,8 +28,8 @@ from ai_kuznica.documents.adapters.postgres.schema import (
     documents,
 )
 from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
-from ai_kuznica.processes.publication import publish_processes
-from ai_kuznica.processes.schema import processes, signatory_rules
+from ai_kuznica.processes.adapters.postgres.publication import publish_processes
+from ai_kuznica.processes.adapters.postgres.schema import processes, signatory_rules
 from ai_kuznica.providers.llm import LlmSettings
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 

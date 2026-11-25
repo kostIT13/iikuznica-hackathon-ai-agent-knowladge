@@ -1,6 +1,6 @@
 from sqlalchemy import Engine, String, func, literal, select, union_all
 
-from ai_kuznica.access.sessions import Principal
+from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.agent.persistence.schema import failures, runs
 from ai_kuznica.feedback.contracts import (
     JOURNAL_REASONS,

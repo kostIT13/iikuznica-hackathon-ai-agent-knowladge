@@ -15,7 +15,7 @@ from ai_kuznica.ingestion.indexing.publication import (
     index_publication,
 )
 from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
-from ai_kuznica.processes.publication import publish_processes
+from ai_kuznica.processes.adapters.postgres.publication import publish_processes
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
 from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Connection, Engine, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from ai_kuznica.access.sessions import Principal
+from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.agent.graph.state import RunStatus, Stage, WorkflowInput
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.persistence.schema import failures, runs
@@ -22,7 +22,7 @@ from ai_kuznica.agent.routing.signatory_input import (
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
-from ai_kuznica.processes.signatory import RuleStep
+from ai_kuznica.processes.domain.signatory import RuleStep
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
 

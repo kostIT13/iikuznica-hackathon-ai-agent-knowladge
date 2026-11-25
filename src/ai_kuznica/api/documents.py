@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from ai_kuznica.access.sessions import DemoSessions, Principal
+from ai_kuznica.access.application.sessions import DemoSessions
+from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.errors import ErrorResponse, not_found
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry

@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, delete, update
 
-from ai_kuznica.access.sessions import sessions
+from ai_kuznica.access.adapters.postgres.schema import sessions
 from ai_kuznica.bootstrap import create_app
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.filesystem.sources import markdown_fingerprint

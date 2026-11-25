@@ -4,12 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from ai_kuznica.access.sessions import (
-    SESSION_LIFETIME,
-    DemoSessions,
-    Principal,
-    Profile,
-)
+from ai_kuznica.access.application.sessions import SESSION_LIFETIME, DemoSessions
+from ai_kuznica.access.domain.models import Principal, Profile
 from ai_kuznica.api.errors import ErrorResponse, auth_required
 
 COOKIE_NAME = "kuznica_session"

@@ -13,7 +13,7 @@ import pytest
 import yaml
 from sqlalchemy import create_engine, delete, select
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.documents.adapters.postgres.publication import publish_documents
 from ai_kuznica.documents.adapters.postgres.schema import (
     chunks,
@@ -29,7 +29,7 @@ from ai_kuznica.documents.domain.chunks import (
 )
 from ai_kuznica.ingestion.chunking.markdown import chunk_section
 from ai_kuznica.ingestion.manifest.prepare import prepare_manifest
-from ai_kuznica.processes.schema import processes
+from ai_kuznica.processes.adapters.postgres.schema import processes
 
 DEMO = Path(__file__).resolve().parents[1] / "fixtures" / "demo"
 

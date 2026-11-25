@@ -7,7 +7,7 @@ import httpx
 import pytest
 from sqlalchemy import Connection
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.agent.generation.answer import AnswerGenerator, GeneratedAnswer
 from ai_kuznica.agent.graph.state import WorkflowInput
 from ai_kuznica.agent.graph.workflow import ChatWorkflow

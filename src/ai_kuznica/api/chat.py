@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
-from ai_kuznica.access.sessions import DemoSessions, Principal
+from ai_kuznica.access.application.sessions import DemoSessions
+from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.agent.application.chat import (
     Chat,
     ClarificationAnswer,

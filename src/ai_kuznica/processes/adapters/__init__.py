@@ -1,0 +1,1 @@
+"""Process persistence adapters."""

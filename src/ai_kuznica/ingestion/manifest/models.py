@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 
 DocumentKey = Annotated[
     str, StringConstraints(pattern=r"^[A-Za-z0-9_-]+$", max_length=100)

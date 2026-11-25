@@ -7,7 +7,7 @@ from uuid import UUID
 import httpx
 from sqlalchemy import Connection, Engine
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.retrieval.application.results import SearchResult

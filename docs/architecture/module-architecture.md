@@ -93,6 +93,8 @@ src/ai_kuznica/
 | `agent/application/chat.py` (перенесён из `chat.py`) | `agent/application/` | Координация одного chat turn, idempotency и resume |
 | `agent/persistence/schema.py` (перенесён из `schema.py`) | `agent/persistence/` | Таблицы прогонов и технических ошибок |
 | `feedback/application/journal.py`, `feedback/contracts.py` (перенесены из `agent/feedback.py`) | `feedback/application/`, `feedback/` | Отдельный feature для оценок и журнала обратной связи |
+| `access/domain/models.py`, `ports/sessions.py`, `application/sessions.py` | `access/domain/`, `ports/`, `application/` | Профиль/Principal, контракт хранилища и жизненный цикл демо-сессии разделены |
+| `access/adapters/postgres/schema.py`, `sessions.py` | `access/adapters/postgres/` | Таблица сессий и SQL-хранилище |
 | `retrieval/application/search.py` (перенесён из `service.py`) | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
 | `retrieval/domain/models.py`, `application/results.py`, `ports/encoder.py` | `retrieval/domain/`, `retrieval/application/`, `retrieval/ports/` | Независимые типы embedding, результат use case и encoder contract |
 | `retrieval/adapters/embeddings/bge_m3.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |
@@ -106,7 +108,9 @@ src/ai_kuznica/
 | `ingestion/manifest/models.py`, `manifest/prepare.py` | `ingestion/manifest/` | Схема/валидация YAML отделена от подготовки пакета документов и правил |
 | `ingestion/chunking/markdown.py`, `indexing/publication.py` | `ingestion/chunking/`, `ingestion/indexing/` | Отдельные стадии разбиения контента и публикации поисковой проекции |
 | `ingestion/cli/main.py`, `ingestion/__main__.py` | `ingestion/cli/` | CLI — composition layer; `python -m ai_kuznica.ingestion` сохранён |
-| `processes/schema.py`, `signatory.py`, `publication.py` | `processes/domain/`, `application/` | Правила и выбор отделены от API и SQL |
+| `processes/domain/signatory.py` | `processes/domain/` | Чистые правила выбора подписанта, result types и подготовленные правила |
+| `processes/application/signatory.py`, `ports/signatory.py` | `processes/application/`, `ports/` | Use case решения и контракт загрузки применимых правил |
+| `processes/adapters/postgres/schema.py`, `publication.py`, `signatory.py` | `processes/adapters/postgres/` | Таблицы, публикация правил и SQL-загрузка для signatory use case |
 | `providers/llm.py` | `providers/llm/` | Единый протокол и адаптер API-моделей; локальный инференс не добавлять без потребности |
 
 Файл можно оставить на текущем месте, если переезд создаст только косметический churn. Карта служит целевым назначением для изменений и последующих небольших рефакторингов.
@@ -164,7 +168,7 @@ web/src/
 2. **Retrieval — первый структурный срез выполнен.** Вынесены domain types и ports, search use case, Qdrant/BGE-M3 adapters и regression evaluation; подготовка и запись векторов публикации принадлежат `ingestion`. Следующие изменения retrieval должны сохранять эти границы. Реализацию reranker не включать, пока benchmark из шага 14 плана не сможет подтвердить качество и задержку.
 3. **Agent — первый структурный срез выполнен.** Разнесены chat application, LangGraph workflow/state, intent и deterministic routing, генерация и grounding, persistence schema; feedback journal выделен в собственный feature. Поведение и transport contracts сохранены. Следующая внутренняя декомпозиция chat persistence/contracts делается только при выделении отдельного use case или адаптера.
 4. **Documents и ingestion — первый структурный срез выполнен.** Отделены domain models от PostgreSQL/filesystem adapters; добавлен `DocumentCatalog` application use case для авторизованных чтений; manifest models отделены от подготовки; chunking, vector indexing и CLI разложены по подмодулям. Сохранены прежний запуск `python -m ai_kuznica.ingestion` и атомарная последовательность PostgreSQL/Qdrant. Следующие изменения не должны вводить cross-domain импорты ORM-моделей; прикладные use cases выделяются по мере появления самостоятельного сценария.
-5. **Processes и access** — закрепить application contracts для signatory/edition/access; проверить изоляцию профилей и исторические даты.
+5. **Processes и access — первый структурный срез выполнен.** Профили и session policy отделены от Postgres store; выбор подписанта вынесен в domain, rule store — в port/adapter, приложение связывает правила с разрешёнными цитатами. API сессий и поведения доступа не менялись.
 6. **API и providers** — сделать transport и provider adapters тонкими; собрать зависимости только в bootstrap.
 7. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.
 8. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.

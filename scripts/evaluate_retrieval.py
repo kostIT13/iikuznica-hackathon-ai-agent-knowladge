@@ -15,11 +15,12 @@ from time import perf_counter
 import httpx
 from sqlalchemy import create_engine
 
-from ai_kuznica.access.sessions import Profile
+from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
-from ai_kuznica.processes.signatory import resolve_signatory
+from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
+from ai_kuznica.processes.application.signatory import resolve_signatory
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BGE_REVISION, BgeM3Encoder
 from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
 from ai_kuznica.retrieval.application.search import DocumentSearch
@@ -248,6 +249,7 @@ def evaluate(split: str, modes: list[str], latency_samples: int) -> dict:
                 decision = resolve_signatory(
                     connection,
                     registry,
+                    PostgresSignatoryRuleStore(),
                     profile,
                     case["contract_type"],
                     case["legal_entity"],

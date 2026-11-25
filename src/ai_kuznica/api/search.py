@@ -6,7 +6,8 @@ import httpx
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 
-from ai_kuznica.access.sessions import DemoSessions, Principal
+from ai_kuznica.access.application.sessions import DemoSessions
+from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.api.demo import require_principal
 from ai_kuznica.api.documents import CitationResponse, render_citation
 from ai_kuznica.api.errors import ApiError, ErrorResponse
