@@ -1,4 +1,4 @@
-import type { Citation } from "../../shared/api/chat";
+import type { Citation } from "../../../entities/citation";
 
 export const VERSION_LABEL = { current: "Действует", archived: "Архивная", future: "Будущая" };
 export const FILE_PATH = /^\/api\/v1\/documents\/([A-Za-z0-9_-]+)\/versions\/([A-Za-z0-9_-]+)\/file$/;

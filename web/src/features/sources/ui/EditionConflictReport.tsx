@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { getEditionConflicts, type ConflictReport } from "../../shared/api/conflicts";
-import { ApiError, errorText } from "../../shared/api/http";
-import { FILE_PATH, formatPeriod, locatorLabel } from "./format";
+import { getEditionConflicts } from "../api/conflicts";
+import type { ConflictReport } from "../api/conflicts";
+import { ApiError, errorText } from "../../../shared/api/http";
+import { FILE_PATH, formatPeriod, locatorLabel } from "../model/format";
 
 const PAGE_SIZE = 20;
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { saveVote, type Vote } from "../../shared/api/feedback";
-import { ApiError, errorText } from "../../shared/api/http";
+import { saveVote } from "../api/feedback";
+import type { Vote } from "../../../entities/feedback";
+import { ApiError, errorText } from "../../../shared/api/http";
 
 export function RunRating({ runId, onSessionExpired, onActivity }: {
   runId: string;

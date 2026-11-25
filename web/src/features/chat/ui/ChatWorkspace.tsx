@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { formatDate, locatorLabel } from "../sources/format";
-import { SourcePanel } from "../sources/SourcePanel";
-import { sendChat, type ChatRequest, type Result, type Stage } from "../../shared/api/chat";
-import { ApiError, errorText } from "../../shared/api/http";
-import { formatRubles } from "./format";
+import { formatDate, locatorLabel } from "../../sources/model/format";
+import { SourcePanel } from "../../sources/ui/SourcePanel";
+import { sendChat } from "../api/chat";
+import type { ChatRequest, Result, Stage } from "../../../entities/chat";
+import { ApiError, errorText } from "../../../shared/api/http";
+import { formatRubles } from "../model/format";
 import { SignatoryTrace } from "./SignatoryTrace";
-import { RunRating } from "./RunRating";
+import { RunRating } from "../../feedback/ui/RunRating";
 
 const EXAMPLE = "Кто подписывает агентский договор для ООО «Альфа»?";
 const STAGES: Record<Stage, string> = {

@@ -1,58 +1,8 @@
-import { ApiError, requireSuccess } from "./http";
-import { readSse } from "./sse";
-
-export type Profile = "employee" | "specialist";
-export type Stage = "routing" | "retrieving" | "checking_versions" | "generating";
-
-export type Citation = {
-  chunk_id: string;
-  version_id: string;
-  document_title: string;
-  document_number?: string;
-  version_status: "current" | "archived" | "future";
-  effective_from: string;
-  effective_to: string | null;
-  locator:
-    | { kind: "section"; section: string; subsection?: string | null; table_rows?: string | null }
-    | { kind: "page"; page: number };
-  excerpt: string;
-  parent_excerpt?: string | null;
-  source_url: string;
-};
+import { ApiError, requireSuccess } from "../../../shared/api/http";
+import { readSse } from "../../../shared/api/sse";
+import type { ChatRequest, Result, Stage } from "../../../entities/chat";
 
 type Ids = { run_id: string; conversation_id: string };
-export type RuleStep = {
-  outcome: "applied" | "overridden" | "below_threshold";
-  role: string;
-  chunk_id: string;
-  effective_from: string;
-  effective_to: string | null;
-  min_amount_inclusive: string | null;
-  overrides_role: string | null;
-};
-export type Result = Ids & {
-  as_of: string;
-  generation_mode: "api" | "template" | "none";
-  applied_conditions: {
-    contract_type?: string;
-    legal_entity?: string;
-    amount?: string;
-    currency?: "RUB";
-    stage?: string;
-  };
-  citations: Citation[];
-} & (
-  | { status: "answered"; answer: { summary: string; role?: string; decision_trace?: RuleStep[] } }
-  | { status: "needs_clarification"; clarification: { id: string; question: string; suggested_values?: string[] } }
-  | { status: "insufficient_evidence" | "conflicting_sources" | "search_only" }
-);
-
-export type ChatRequest = {
-  client_message_id: string;
-} & (
-  | { text: string; as_of?: string; conversation_id?: string }
-  | { conversation_id: string; clarification_id: string; value: string }
-);
 
 type Failure = { code: string; message: string };
 type StreamEvent = Ids & { sequence: number } & (
@@ -65,25 +15,6 @@ type RunSnapshot =
   | { status: "completed"; result: Result }
   | { status: "failed"; error: Failure }
   | { status: "running" | "cancelled" };
-
-export async function startSession(code: string, signal: AbortSignal): Promise<Profile> {
-  const response = await requireSuccess(await fetch("/api/v1/demo/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
-    signal,
-  }));
-  const { profile } = await response.json();
-  return profile;
-}
-
-export async function getCitation(id: string, signal: AbortSignal): Promise<Citation> {
-  const response = await requireSuccess(await fetch("/api/v1/citations/" + encodeURIComponent(id), {
-    signal,
-    cache: "no-store",
-  }));
-  return response.json();
-}
 
 export async function sendChat(
   message: ChatRequest,

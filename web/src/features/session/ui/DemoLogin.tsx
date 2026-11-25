@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { startSession, type Profile } from "../../shared/api/chat";
-import { ApiError, errorText } from "../../shared/api/http";
+import { startSession } from "../api/session";
+import type { Profile } from "../../../entities/session";
+import { ApiError, errorText } from "../../../shared/api/http";
 
 export function DemoLogin({ onSignIn }: { onSignIn: (profile: Profile) => void }) {
   const [code, setCode] = useState("");

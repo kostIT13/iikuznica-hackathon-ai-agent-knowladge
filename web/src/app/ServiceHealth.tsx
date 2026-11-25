@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { checkReadiness, type Readiness } from "../shared/api/health";
+import { checkReadiness, type Readiness } from "./api/health";
 
 const embeddingStatus: Record<Readiness["embeddings"], string> = {
   disabled: "Точный поиск",

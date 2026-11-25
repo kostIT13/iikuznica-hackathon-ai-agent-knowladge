@@ -1,6 +1,6 @@
-import type { RuleStep } from "../../shared/api/chat";
-import { formatPeriod } from "../sources/format";
-import { formatRubles } from "./format";
+import type { RuleStep } from "../../../entities/chat";
+import { formatPeriod } from "../../sources/model/format";
+import { formatRubles } from "../model/format";
 
 const outcomes: Record<RuleStep["outcome"], string> = {
   applied: "Применено",

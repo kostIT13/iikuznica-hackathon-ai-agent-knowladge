@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { getCitation, type Citation } from "../../shared/api/chat";
-import { ApiError, errorText } from "../../shared/api/http";
-import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "./format";
+import { getCitation } from "../api/citations";
+import type { Citation } from "../../../entities/citation";
+import { ApiError, errorText } from "../../../shared/api/http";
+import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "../model/format";
 import { VersionHistory } from "./VersionHistory";
 
 type Selection = { id: string; asOf: string };

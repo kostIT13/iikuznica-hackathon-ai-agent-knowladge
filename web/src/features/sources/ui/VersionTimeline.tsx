@@ -1,6 +1,6 @@
 import { useId } from "react";
-import type { DocumentVersion } from "../../shared/api/versions";
-import { formatDate } from "./format";
+import type { DocumentVersion } from "../api/versions";
+import { formatDate } from "../model/format";
 
 const DAY_MS = 86_400_000;
 

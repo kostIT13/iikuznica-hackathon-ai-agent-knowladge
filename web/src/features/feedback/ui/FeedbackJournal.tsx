@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { getFeedbackReport, type FeedbackReport } from "../../shared/api/feedback";
-import { ApiError, errorText } from "../../shared/api/http";
+import { getFeedbackReport } from "../api/feedback";
+import type { FeedbackReport } from "../../../entities/feedback";
+import { ApiError, errorText } from "../../../shared/api/http";
 
 const PAGE_SIZE = 20;
 const labels = {

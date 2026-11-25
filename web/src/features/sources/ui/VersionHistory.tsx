@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { getCitation, type Citation } from "../../shared/api/chat";
-import { ApiError, errorText } from "../../shared/api/http";
-import { getVersions, type DocumentVersion } from "../../shared/api/versions";
-import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "./format";
+import { getCitation } from "../api/citations";
+import type { Citation } from "../../../entities/citation";
+import { ApiError, errorText } from "../../../shared/api/http";
+import { getVersions } from "../api/versions";
+import type { DocumentVersion } from "../api/versions";
+import { FILE_PATH, formatPeriod, locatorLabel, VERSION_LABEL } from "../model/format";
 import { VersionTimeline, versionsOn } from "./VersionTimeline";
 
 type Load<T> = { data: T } | { error: string };

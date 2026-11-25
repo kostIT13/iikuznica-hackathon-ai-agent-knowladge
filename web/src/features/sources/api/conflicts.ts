@@ -1,5 +1,5 @@
-import type { Citation } from "./chat";
-import { requireSuccess } from "./http";
+import type { Citation } from "../../../entities/citation";
+import { requireSuccess } from "../../../shared/api/http";
 
 export type ConflictEdition = {
   version_id: string;

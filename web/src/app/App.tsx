@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
-import { ChatWorkspace } from "../features/chat/ChatWorkspace";
-import { FeedbackJournal } from "../features/chat/FeedbackJournal";
-import { DemoLogin } from "../features/session/DemoLogin";
-import { EditionConflictReport } from "../features/sources/EditionConflictReport";
-import type { Profile } from "../shared/api/chat";
+import { ChatWorkspace } from "../features/chat/ui/ChatWorkspace";
+import { FeedbackJournal } from "../features/feedback/ui/FeedbackJournal";
+import { DemoLogin } from "../features/session/ui/DemoLogin";
+import { EditionConflictReport } from "../features/sources/ui/EditionConflictReport";
+import type { Profile } from "../entities/session";
 import { ServiceHealth } from "./ServiceHealth";
 
 const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник", specialist: "Специалист" };

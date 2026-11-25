@@ -146,6 +146,8 @@ web/src/
 
 Не переносить компонент ради формальной симметрии. Существующие `features/chat`, `features/sources`, `features/session` уже дают правильную feature-first основу. Первым шагом разделить файлы только при реальном росте: API/модель/представление живут рядом внутри feature; `shared/api` содержит низкоуровневый transport, а функции конкретного endpoint принадлежат feature.
 
+Выполненный web-срез следует этому правилу: endpoint-функции находятся в `chat/api`, `sources/api`, `session/api`, `feedback/api`; UI крупных фич разнесён по `ui/`, локальное форматирование — по `model/`. Общие `Citation`, `Result`, `Profile` и feedback contracts вынесены в `entities/`. `shared/api` оставлен для HTTP error handling и SSE parser, а health endpoint client принадлежит `app/api`.
+
 ## Интеграции, база и MCP
 
 - SQLAlchemy модели и миграции не импортируются из другого домена как публичный контракт. Application порт скрывает таблицы за репозиторием, когда текущие прямые зависимости затрудняют тестирование или создают связность.
@@ -172,7 +174,7 @@ web/src/
 5. **Processes и access — первый структурный срез выполнен.** Профили и session policy отделены от Postgres store; выбор подписанта вынесен в domain, rule store — в port/adapter, приложение связывает правила с разрешёнными цитатами. API сессий и поведения доступа не менялись.
 6. **API — первый структурный срез выполнен.** Роутеры сгруппированы в `api/routers/`; зависимость principal вынесена в `api/dependencies.py`; схема и рендер цитат живут в `api/schemas/citations.py`, чтобы chat/search не импортировали роутер документов. Ошибки HTTP остаются централизованными в `api/errors.py`, маршруты подключаются в composition root.
 7. **Providers — первый структурный срез выполнен.** Настройки, ошибки/результаты и Chat Completions adapter разделены на `providers/llm/settings.py`, `contracts.py`, `client.py`. Генерация и intent routing используют общий `open_llm_client` для lifecycle HTTP connection pool; schema validation, payload, timeout и fallback остаются прежними. SDK и provider-specific ветвления не добавлялись.
-8. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.
+8. **Web features — первый структурный срез выполнен.** Endpoint-клиенты перенесены к своим feature owners, shared API оставлен transport-only; общие типы вынесены в `entities/`; chat/sources/session UI и model code разделены по подпакетам; feedback выделен из chat. Проверка TypeScript проходит, URL и поведение запросов сохранены.
 9. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.
 
 Каждый этап выполняется отдельным небольшим изменением в текущей рабочей ветке `develop`, фиксируется отдельным смысловым коммитом и не требует изменения пользовательского API.
