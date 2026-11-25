@@ -16,5 +16,8 @@
 - [Общий baseline](retrieval/runs/baseline.json)
 - [Tune baseline](retrieval/runs/tune.json)
 - [Heldout baseline](retrieval/runs/heldout.json)
+- [Пороги CI-регрессии](retrieval/regression-thresholds.json)
 
 Оценщик retrieval по умолчанию создаёт новый отчёт в `research/retrieval/runs/`. Каждый запуск сохраняется отдельно и не перезаписывает предыдущий. С этого изменения отчёт также указывает commit и версию корпуса.
+
+Live evaluation запускается по расписанию или вручную в GitHub Actions. Он использует только синтетический демо-корпус; итоговые отчёты без секретов сохраняются как CI artifact и локально — в `research/live-eval/runs/`. Для включения live-вызовов нужны GitHub secrets `LLM_BASE_URL`, `LLM_MODEL` и `LLM_API_KEY`. Если конфигурации нет или провайдер недоступен, это записывается отдельно и не считается регрессией retrieval-качества.
