@@ -33,6 +33,7 @@ test("clarifies the amount and opens the exact source", async ({ page }) => {
   await expect(source.getByText("Архивная", { exact: true })).toBeVisible();
   await source.getByRole("button", { name: "Посмотреть редакцию agency-policy-2026-01" }).click();
   const archive = source.getByRole("region", { name: "Выбранная редакция" });
+  await archive.scrollIntoViewIfNeeded();
   await expect(archive.getByText("Пункт 3.1", { exact: true })).toBeVisible();
   await expect(archive.locator("blockquote")).toContainText("подписывает операционный директор");
   await expect(source.locator("article > blockquote")).toContainText("подписывает директор подразделения");
