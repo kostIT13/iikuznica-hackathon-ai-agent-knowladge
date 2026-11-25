@@ -23,7 +23,7 @@ from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.feedback.application.journal import FeedbackJournal
 from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
-from ai_kuznica.providers.llm import LlmSettings
+from ai_kuznica.providers.llm.settings import LlmSettings
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
 from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex

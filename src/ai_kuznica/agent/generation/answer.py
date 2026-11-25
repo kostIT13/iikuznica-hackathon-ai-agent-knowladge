@@ -13,7 +13,9 @@ from ai_kuznica.agent.generation.grounding import (
     reviews_are_accepted,
 )
 from ai_kuznica.documents.domain.models import Citation
-from ai_kuznica.providers.llm import LlmClient, LlmError, LlmSettings
+from ai_kuznica.providers.llm import LlmError
+from ai_kuznica.providers.llm.client import open_llm_client
+from ai_kuznica.providers.llm.settings import LlmSettings
 
 INSTRUCTIONS = (
     "Ответь на вопрос по-русски, используя только предоставленные выдержки. "
@@ -151,8 +153,8 @@ class AnswerGenerator:
         return GeneratedAnswer(summary, tuple(citation_ids))
 
     async def _complete(self, request: str) -> AnswerDraft:
-        async with httpx.AsyncClient(transport=self._transport) as http:
-            result = await LlmClient(http, self._settings).complete(
+        async with open_llm_client(self._settings, self._transport) as client:
+            result = await client.complete(
                 instructions=INSTRUCTIONS,
                 user_input=request,
                 output_type=AnswerDraft,
@@ -188,8 +190,8 @@ class AnswerGenerator:
             self._settings,
             timeout_seconds=self._settings.claim_review_timeout_seconds,
         )
-        async with httpx.AsyncClient(transport=self._transport) as http:
-            result = await LlmClient(http, review_settings).complete(
+        async with open_llm_client(review_settings, self._transport) as client:
+            result = await client.complete(
                 instructions=REVIEW_INSTRUCTIONS,
                 user_input=payload,
                 output_type=ClaimReviewDraft,

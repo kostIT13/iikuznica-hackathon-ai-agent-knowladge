@@ -80,7 +80,7 @@ src/ai_kuznica/
     observability/              # logging, metrics, trace correlation
 ```
 
-Структура показывает **целевое направление**, а не требование немедленно создать все пустые каталоги. Подпакеты появляются вместе с переносом реальной ответственности. Сейчас `api`, `agent`, `documents`, `ingestion`, `processes` и `retrieval` уже существуют как доменные каталоги, но часть из них пока плоская. `providers/llm.py` и текущая работа с PostgreSQL — существующие реализации; их нельзя механически размножать на слои без необходимости.
+Структура показывает **целевое направление**, а не требование немедленно создать все пустые каталоги. Подпакеты появляются вместе с переносом реальной ответственности. Сейчас `api`, `agent`, `documents`, `ingestion`, `processes`, `providers` и `retrieval` разделены на подмодули по реальным границам. PostgreSQL adapters остаются внутри своих доменов; общий инфраструктурный слой появится только при выделении самостоятельной ответственности.
 
 ### Карта текущих файлов и желаемого назначения
 
@@ -112,7 +112,7 @@ src/ai_kuznica/
 | `processes/domain/signatory.py` | `processes/domain/` | Чистые правила выбора подписанта, result types и подготовленные правила |
 | `processes/application/signatory.py`, `ports/signatory.py` | `processes/application/`, `ports/` | Use case решения и контракт загрузки применимых правил |
 | `processes/adapters/postgres/schema.py`, `publication.py`, `signatory.py` | `processes/adapters/postgres/` | Таблицы, публикация правил и SQL-загрузка для signatory use case |
-| `providers/llm.py` | `providers/llm/` | Единый протокол и адаптер API-моделей; локальный инференс не добавлять без потребности |
+| `providers/llm/settings.py`, `contracts.py`, `client.py` | `providers/llm/` | Настройки подключения, типизированные результаты/ошибки и OpenAI-compatible structured completion adapter; `open_llm_client` управляет общим HTTP client lifecycle |
 
 Файл можно оставить на текущем месте, если переезд создаст только косметический churn. Карта служит целевым назначением для изменений и последующих небольших рефакторингов.
 
@@ -171,7 +171,7 @@ web/src/
 4. **Documents и ingestion — первый структурный срез выполнен.** Отделены domain models от PostgreSQL/filesystem adapters; добавлен `DocumentCatalog` application use case для авторизованных чтений; manifest models отделены от подготовки; chunking, vector indexing и CLI разложены по подмодулям. Сохранены прежний запуск `python -m ai_kuznica.ingestion` и атомарная последовательность PostgreSQL/Qdrant. Следующие изменения не должны вводить cross-domain импорты ORM-моделей; прикладные use cases выделяются по мере появления самостоятельного сценария.
 5. **Processes и access — первый структурный срез выполнен.** Профили и session policy отделены от Postgres store; выбор подписанта вынесен в domain, rule store — в port/adapter, приложение связывает правила с разрешёнными цитатами. API сессий и поведения доступа не менялись.
 6. **API — первый структурный срез выполнен.** Роутеры сгруппированы в `api/routers/`; зависимость principal вынесена в `api/dependencies.py`; схема и рендер цитат живут в `api/schemas/citations.py`, чтобы chat/search не импортировали роутер документов. Ошибки HTTP остаются централизованными в `api/errors.py`, маршруты подключаются в composition root.
-7. **Providers — следующий структурный срез.** Проверить единый OpenAI-compatible adapter и прямые `httpx` вызовы в intent routing/answer generation; если они дублируют транспорт, вынести только общие retry/timeout/error/configuration contracts, оставив разбор специфичных ответов в агенте. Не внедрять дополнительный SDK без измеримой пользы.
+7. **Providers — первый структурный срез выполнен.** Настройки, ошибки/результаты и Chat Completions adapter разделены на `providers/llm/settings.py`, `contracts.py`, `client.py`. Генерация и intent routing используют общий `open_llm_client` для lifecycle HTTP connection pool; schema validation, payload, timeout и fallback остаются прежними. SDK и provider-specific ветвления не добавлялись.
 8. **Web features** — сохранять feature-first структуру, выделять `api/model/ui` только для выросших функций.
 9. **Тестовые границы и документация** — зеркально разложить тесты по доменам и обновить карту после фактического переноса.
 

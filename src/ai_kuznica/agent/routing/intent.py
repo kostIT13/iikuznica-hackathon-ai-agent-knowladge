@@ -6,12 +6,10 @@ from typing import Literal, Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from ai_kuznica.providers.llm import (
-    LlmClient,
-    LlmError,
-    LlmSettings,
-    StructuredCompletion,
-)
+from ai_kuznica.providers.llm import LlmError
+from ai_kuznica.providers.llm.client import open_llm_client
+from ai_kuznica.providers.llm.contracts import StructuredCompletion
+from ai_kuznica.providers.llm.settings import LlmSettings
 
 RoutedIntent = Literal["signatory", "edition", "stage", "passages"]
 CONFIDENCE_THRESHOLD = 0.75
@@ -82,8 +80,8 @@ class LlmIntentRouter:
 
     async def _complete(self, text: str) -> StructuredCompletion[IntentDraft]:
         request = json.dumps({"question": text}, ensure_ascii=False)
-        async with httpx.AsyncClient(transport=self._transport) as http:
-            result = await LlmClient(http, self._settings).complete(
+        async with open_llm_client(self._settings, self._transport) as client:
+            result = await client.complete(
                 instructions=ROUTING_INSTRUCTIONS,
                 user_input=request,
                 output_type=IntentDraft,
