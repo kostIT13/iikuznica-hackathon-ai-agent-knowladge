@@ -1,12 +1,20 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   backend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -31,6 +39,7 @@ jobs:
         run: docker compose down
 
   frontend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -51,3 +60,83 @@ jobs:
       - run: pnpm --dir web test:e2e
       - if: always()
         run: docker compose down
+
+  retrieval-regression:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+psycopg://kuznica:kuznica@127.0.0.1:5432/kuznica
+      QDRANT_URL: http://127.0.0.1:6333
+      BGE_M3_MODEL: BAAI/bge-m3
+      DOCUMENT_FILES_ROOT: fixtures/evaluation
+      TEST_DATABASE_URL: postgresql+psycopg://kuznica:kuznica@127.0.0.1:5432/kuznica
+      TEST_QDRANT_URL: http://127.0.0.1:6333
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: bge-m3-${{ runner.os }}-5617a9f61b028005a4858fdac845db406aefb181
+      - run: uv sync --locked --extra retrieval
+      - run: docker compose up -d --wait --wait-timeout 60
+      - run: uv run --locked alembic upgrade head
+      - run: uv run --locked python -m ai_kuznica.ingestion fixtures/evaluation/manifest.yaml --index
+      - name: Evaluate retrieval channels without an LLM
+        run: uv run --locked python scripts/evaluate_retrieval.py --split all --mode all --output "research/retrieval/runs/ci-${GITHUB_RUN_ID}.json"
+      - name: Enforce retrieval baseline and access isolation
+        run: uv run --locked python scripts/check_retrieval_regression.py "research/retrieval/runs/ci-${GITHUB_RUN_ID}.json"
+      - name: Run dedicated access-isolation checks
+        run: uv run --locked pytest tests/test_hybrid_search.py tests/test_document_registry.py
+      - if: always()
+        run: docker compose down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrieval-evaluation-${{ github.run_id }}
+          path: research/retrieval/runs/ci-${{ github.run_id }}.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  live-evaluation:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+psycopg://kuznica:kuznica@127.0.0.1:5432/kuznica
+      QDRANT_URL: http://127.0.0.1:6333
+      BGE_M3_MODEL: BAAI/bge-m3
+      DOCUMENT_FILES_ROOT: fixtures/demo
+      DEMO_EMPLOYEE_CODE: ci-synthetic-employee
+      DEMO_SPECIALIST_CODE: ci-synthetic-specialist
+      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: bge-m3-${{ runner.os }}-5617a9f61b028005a4858fdac845db406aefb181
+      - run: uv sync --locked --extra retrieval
+      - run: docker compose up -d --wait --wait-timeout 60
+      - run: uv run --locked alembic upgrade head
+      - run: uv run --locked python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml --index
+      - name: Start synthetic demo API
+        run: |
+          uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 > /tmp/kuznica-api.log 2>&1 &
+          echo $! > /tmp/kuznica-api.pid
+          curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health/ready
+      - name: Run live model evaluation and classify provider availability separately
+        run: uv run --locked python scripts/run_live_evaluation.py --base-url http://127.0.0.1:8000
+      - if: always()
+        run: |
+          if [ -f /tmp/kuznica-api.pid ]; then kill "$(cat /tmp/kuznica-api.pid)" 2>/dev/null || true; fi
+          docker compose down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-evaluation-${{ github.run_id }}
+          path: research/live-eval/runs/*.json
+          if-no-files-found: ignore
+          retention-days: 30
