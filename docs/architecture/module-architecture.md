@@ -61,6 +61,13 @@ src/ai_kuznica/
     application/               # resolve signatory, edition, process owner
     ports/                      # rules repository
     adapters/postgres/         # persistence and query mapping
+    extraction/
+      domain/                  # row provenance and unapproved rule/process drafts
+      application/             # source-bound extraction and proposal use cases
+      ports/                   # candidate-store contract
+      adapters/markdown/       # numbered paragraphs and table parsing
+      adapters/postgres/       # candidate storage separate from active rules
+    review/                     # planned: expert workflows and controlled publication
   agent/
     application/               # chat use case и orchestration facade
     graph/                      # StateGraph, state, nodes, edges
@@ -112,6 +119,7 @@ src/ai_kuznica/
 | `processes/domain/signatory.py` | `processes/domain/` | Чистые правила выбора подписанта, result types и подготовленные правила |
 | `processes/application/signatory.py`, `ports/signatory.py` | `processes/application/`, `ports/` | Use case решения и контракт загрузки применимых правил |
 | `processes/adapters/postgres/schema.py`, `publication.py`, `signatory.py` | `processes/adapters/postgres/` | Таблицы, публикация правил и SQL-загрузка для signatory use case |
+| `processes/extraction/domain/`, `application/`, `ports/`, `adapters/` | `processes/extraction/` | Source-bound предложения для ролей и процессов. `signatory_matrix_candidates` не подключается к активным `signatory_rules` до отдельного expert-review/publish use case |
 | `providers/llm/settings.py`, `contracts.py`, `client.py` | `providers/llm/` | Настройки подключения, типизированные результаты/ошибки и OpenAI-compatible structured completion adapter; `open_llm_client` управляет общим HTTP client lifecycle |
 | `ingestion/parsers/docling.py` | `ingestion/parsers/` | Optional DOCX/PDF adapter с OCR, table extraction, лимитами, page locators и fail-closed поведением при частичной конвертации |
 
