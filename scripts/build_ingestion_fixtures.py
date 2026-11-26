@@ -6,17 +6,6 @@ from zlib import compress
 ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "ingestion"
 DOCS = ROOT / "documents"
 
-GLYPHS = {
-    "П": ("11111", "10001", "10001", "10001", "10001", "10001", "10001"),
-    "Р": ("11110", "10001", "10001", "11110", "10000", "10000", "10000"),
-    "И": ("10001", "10011", "10101", "11001", "10001", "10001", "10001"),
-    "К": ("10001", "10010", "10100", "11000", "10100", "10010", "10001"),
-    "А": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
-    "З": ("11110", "00001", "00110", "00001", "00001", "10001", "01110"),
-    "7": ("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
-    " ": ("00000",) * 7,
-}
-
 
 def _xml_text(value: str) -> str:
     return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -106,22 +95,25 @@ def build_text_pdf() -> None:
 
 
 def _scan_pixels() -> tuple[int, int, bytes]:
-    width, height, scale = 820, 240, 9
-    pixels = bytearray(b"\xff\xff\xff" * width * height)
-    x_start, y_start = 50, 70
-    for letter_index, letter in enumerate("ПРИКАЗ 7"):
-        glyph = GLYPHS[letter]
-        for row, bitmap in enumerate(glyph):
-            for column, bit in enumerate(bitmap):
-                if bit != "1":
-                    continue
-                for dy in range(scale):
-                    for dx in range(scale):
-                        x = x_start + letter_index * 6 * scale + column * scale + dx
-                        y = y_start + row * scale + dy
-                        offset = (y * width + x) * 3
-                        pixels[offset : offset + 3] = b"\x00\x00\x00"
-    return width, height, bytes(pixels)
+    from PIL import Image, ImageDraw, ImageFont
+
+    font_candidates = (
+        Path("C:/Windows/Fonts/arial.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/Library/Fonts/Arial.ttf"),
+    )
+    font_path = next((path for path in font_candidates if path.is_file()), None)
+    if font_path is None:
+        raise RuntimeError(
+            "A system font with Cyrillic support is required to build scan fixtures"
+        )
+
+    image = Image.new("RGB", (1600, 440), "white")
+    draw = ImageDraw.Draw(image)
+    draw.text(
+        (90, 110), "ПРИКАЗ 7", fill="black", font=ImageFont.truetype(font_path, 140)
+    )
+    return image.width, image.height, image.tobytes()
 
 
 def build_scan_pdf() -> None:

@@ -1,0 +1,64 @@
+{
+  "run_id": "docling-fixtures-20261126T080100Z",
+  "date": "2026-11-26",
+  "purpose": "Parser and OCR integration smoke on the synthetic ingestion corpus",
+  "data_scope": "Synthetic fixtures only; no company or personal documents",
+  "environment": {
+    "branch": "develop",
+    "docling": "2.153.0",
+    "onnxruntime": "1.32.0",
+    "dependency_extra": "document-parsing (docling[rapidocr])",
+    "ocr": "RapidOCR full-page, cyrillic"
+  },
+  "results": {
+    "sample-policy.docx": {
+      "status": "success",
+      "pages": [1],
+      "extracted": ["Синтетический регламент согласования", "Пункт 1. Проверка проекта", "Юрист проверяет проект договора до передачи на подпись."],
+      "table": ["Роль", "Срок", "Юрист", "3 дня"]
+    },
+    "sample-text.pdf": {
+      "status": "success",
+      "pages": [1],
+      "extracted": "SYNTHETIC POLICY - PAGE ONE"
+    },
+    "sample-scan.pdf": {
+      "status": "success",
+      "pages": [1],
+      "ocr_text": "ПРИКАЗ 7",
+      "markdown": "## ПРИКАЗ 7"
+    },
+    "manifest": {
+      "documents_prepared": 3,
+      "processes_prepared": 0,
+      "page_locator": 1
+    },
+    "postgresql_publication": {
+      "revision": "0010",
+      "import_runs": 2,
+      "documents": 3,
+      "versions": 3,
+      "chunks": 3,
+      "idempotent": true,
+      "citation_ids": [
+        "ef266573-1cdc-5271-8bc7-c32b799c3889",
+        "ef20012b-5f9f-5da3-91ea-eb49eefc881a",
+        "3e41a1ee-d532-53b7-b8c6-0dfa9f258c55"
+      ]
+    },
+    "compose_web_smoke": {
+      "image_build": "success",
+      "container_health": "healthy",
+      "static_root_http_status": 200,
+      "proxied_health_http_status": 200,
+      "proxied_metadata_http_status_without_session": 401,
+      "browser_interaction": "not_run: browser URL policy is unsupported by the available Windows computer-use backend"
+    }
+  },
+  "dependency_finding": "Base Docling does not install the RapidOCR backend. The project extra now requests docling[rapidocr], which installs onnxruntime.",
+  "fixture_finding": "The original block-pixel pseudo-font was not recognized. The scan fixture generator now uses a system font with Cyrillic support.",
+  "limitations": [
+    "The UI was checked over HTTP through the Compose web container; interactive browser validation was unavailable in the current Windows browser automation environment.",
+    "The synthetic one-page OCR fixture is a functional smoke, not a representative OCR quality benchmark."
+  ]
+}

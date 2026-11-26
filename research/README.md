@@ -29,6 +29,7 @@ Live evaluation запускается по расписанию или вруч
 ## Ingestion
 
 - [Техническое исследование импорта DOCX/PDF/OCR через Docling](ingestion/docling-integration.md)
+- [Smoke-run Docling на synthetic DOCX, PDF и OCR scan](ingestion/runs/docling-fixtures-20261126T080100Z.json)
 
 ## Metadata
 
