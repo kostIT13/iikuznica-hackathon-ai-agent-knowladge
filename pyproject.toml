@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 kuznica-metadata = "ai_kuznica.metadata.cli:main"
+kuznica-signatory-draft = "ai_kuznica.processes.extraction.cli:main"
 
 [build-system]
 requires = ["hatchling>=1.27,<2"]
