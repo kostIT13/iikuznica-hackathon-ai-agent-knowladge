@@ -42,9 +42,9 @@ Live evaluation запускается по расписанию или вруч
 - [Архитектура process graph и deterministic stage answers](processes/process-graph-design.md)
 - [Provenance и безопасная дедупликация](processes/document-provenance-and-deduplication.md)
 
-## Identity
+## Scope decisions
 
-- [Подготовка к корпоративной идентификации и OIDC adapter](identity/sso-integration-readiness.md)
+- [Отложенная корпоративная идентификация для синтетического MVP](identity/enterprise-identity-scope.md)
 
 ## Compose
 

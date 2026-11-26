@@ -102,7 +102,7 @@ src/ai_kuznica/
 | `agent/application/chat.py` (перенесён из `chat.py`) | `agent/application/` | Координация одного chat turn, idempotency и resume |
 | `agent/persistence/schema.py` (перенесён из `schema.py`) | `agent/persistence/` | Таблицы прогонов и технических ошибок |
 | `feedback/application/journal.py`, `feedback/contracts.py` (перенесены из `agent/feedback.py`) | `feedback/application/`, `feedback/` | Отдельный feature для оценок и журнала обратной связи |
-| `access/domain/models.py`, `ports/sessions.py`, `application/sessions.py` | `access/domain/`, `ports/`, `application/` | Principal отделяет subject и группы от session ID; порт resolver позволяет API не зависеть от демо-механизма. Fail-closed `GroupRoleMapping` переводит группы в профиль, демо-сессия остаётся одним adapter |
+| `access/domain/models.py`, `ports/sessions.py`, `application/sessions.py` | `access/domain/`, `ports/`, `application/` | Principal содержит профиль и session ID; порт resolver позволяет API не зависеть от реализации демо-сессии |
 | `access/adapters/postgres/schema.py`, `sessions.py` | `access/adapters/postgres/` | Таблица сессий и SQL-хранилище |
 | `retrieval/application/search.py` (перенесён из `service.py`) | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
 | `retrieval/domain/models.py`, `application/results.py`, `ports/encoder.py` | `retrieval/domain/`, `retrieval/application/`, `retrieval/ports/` | Независимые типы embedding, результат use case и encoder contract |
@@ -169,7 +169,7 @@ web/src/
 - Qdrant и embedding модель скрыты за retrieval ports. Доменный `Candidate` содержит стабильный chunk ID и ranking metadata; текст и доступ подтверждаются через canonical store до ответа пользователю.
 - LLM API вызывается через provider adapter. Ключи и URL не попадают в доменные объекты, журналы и trace attributes.
 - MCP добавлять как отдельный transport adapter поверх стабильных application use cases. MCP tool не вызывает graph internals, SQL или Qdrant напрямую; пользовательская identity и ACL применяются теми же сервисами, что и HTTP.
-- Bearer и cookie — два transport способа передать один непрозрачный server-side session token. Identity token OIDC не используется как API bearer без отдельной проверки issuer, audience, подписи и отзывов.
+- Bearer и cookie — два transport способа передать один непрозрачный server-side demo session token.
 - LangGraph, FastAPI и MCP остаются заменяемыми адаптерами вокруг прикладных сценариев, а не центром всей бизнес-логики.
 
 ## Тестирование и критерии завершения подмодуля

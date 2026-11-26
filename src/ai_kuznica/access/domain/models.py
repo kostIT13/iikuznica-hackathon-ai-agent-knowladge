@@ -12,31 +12,6 @@ class Profile(StrEnum):
 class Principal:
     session_id: str
     profile: Profile
-    subject_id: str | None = None
-    groups: frozenset[str] = frozenset()
-
-
-@dataclass(frozen=True)
-class FederatedIdentity:
-    issuer: str
-    subject: str
-    email: str | None
-    display_name: str | None
-    groups: frozenset[str]
-
-
-@dataclass(frozen=True)
-class GroupRoleMapping:
-    employee_groups: frozenset[str]
-    specialist_groups: frozenset[str]
-
-    def profile_for(self, groups: frozenset[str]) -> Profile | None:
-        normalized = {group.casefold() for group in groups}
-        if normalized & {group.casefold() for group in self.specialist_groups}:
-            return Profile.SPECIALIST
-        if normalized & {group.casefold() for group in self.employee_groups}:
-            return Profile.EMPLOYEE
-        return None
 
 
 @dataclass(frozen=True)

@@ -38,8 +38,6 @@ class DemoSessions:
         return Principal(
             session_id=session_id,
             profile=profile,
-            subject_id=f"demo:{profile.value}",
-            groups=frozenset({f"demo:{profile.value}"}),
         )
 
     def revoke(self, session_id: str) -> None:

@@ -47,7 +47,7 @@ docker compose exec -T api python -m ai_kuznica.ingestion /app/fixtures/demo/man
 
 Для локального стенда с синтетическими документами задайте в окружении API два разных кода `DEMO_EMPLOYEE_CODE` и `DEMO_SPECIALIST_CODE`. Маршрут `POST /api/v1/demo/session` принимает JSON с полем `code` и выдаёт cookie на восемь часов. При открытии `GET /api/v1/citations/{chunk_id}` и ссылки на оригинал сервер проверяет сессию, публикацию версии и доступ по профилю. Схема ответа описана в [контракте API](docs/api/chat-v1.md).
 
-API также принимает активный непрозрачный session token в `Authorization: Bearer <token>` для клиентов. Токен не является JWT, имеет тот же восьмичасовой срок и отзывается через `POST /api/v1/demo/logout`. Корпоративный OIDC/SAML вход ещё не подключён; для него нужны issuer/metadata URL, client registration, проверенный claim с устойчивыми group IDs и согласованная карта групп в профили доступа.
+API также принимает активный непрозрачный session token в `Authorization: Bearer <token>` для клиентов. Токен не является JWT, имеет тот же восьмичасовой срок и отзывается через `POST /api/v1/demo/logout`. В MVP на синтетических данных используются только демо-профили; корпоративные учётки и SSO не входят в текущий объём.
 
 `DOCUMENT_FILES_ROOT` указывает каталог оригиналов и по умолчанию равен `fixtures/demo`. `ORGANIZATION_TIMEZONE` задаёт часовой пояс для статуса редакции и по умолчанию равен `Asia/Novosibirsk`.
 
