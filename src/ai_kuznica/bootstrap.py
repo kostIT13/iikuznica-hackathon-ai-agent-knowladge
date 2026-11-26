@@ -14,6 +14,7 @@ from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.routing.intent import LlmIntentRouter
 from ai_kuznica.api.errors import register_api_errors
 from ai_kuznica.api.routers.chat import create_chat_router
+from ai_kuznica.api.routers.contract_review import create_contract_review_router
 from ai_kuznica.api.routers.demo import create_demo_router
 from ai_kuznica.api.routers.document_duplicates import (
     create_document_duplicates_router,
@@ -131,6 +132,7 @@ def create_app(
         quality_answers,
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
+    app.include_router(create_contract_review_router(sessions))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(
         create_quality_router(

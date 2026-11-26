@@ -14,6 +14,7 @@ from ai_kuznica.contract_review.domain.findings import (
 FIXTURE = (
     Path(__file__).parents[2] / "fixtures" / "contract_review" / "synthetic-review.json"
 )
+pytestmark = pytest.mark.unit
 
 
 def test_synthetic_report_covers_conclusive_and_unverifiable_findings():
