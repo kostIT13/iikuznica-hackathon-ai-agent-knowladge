@@ -1,0 +1,53 @@
+{
+  "run_id": "observability-request-logging-20261127",
+  "date": "2026-11-27",
+  "scope": "Observability steps 30.1-30.2: privacy-conscious request correlation and logs",
+  "branch": "develop",
+  "data": "Synthetic requests only; no contract or policy content was used.",
+  "checks": [
+    {
+      "module": "unit-and-api",
+      "command": "uv run pytest tests/unit/observability tests/api/test_observability.py tests/api/test_health.py -q",
+      "result": "passed",
+      "count": 8,
+      "coverage": [
+        "request ID propagation in context and response header",
+        "unsafe request ID replacement",
+        "route template logging without path/query values",
+        "JSON formatter allowlist excludes unapproved fields",
+        "existing liveness/readiness checks remain green"
+      ]
+    },
+    {
+      "module": "lint",
+      "command": "uv run ruff check src/ai_kuznica/observability src/ai_kuznica/bootstrap.py tests/unit/observability tests/api/test_observability.py",
+      "result": "passed"
+    },
+    {
+      "module": "diff-hygiene",
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "privacy": {
+    "logged_fields": [
+      "request_id",
+      "method",
+      "route_template",
+      "status_code",
+      "duration_ms"
+    ],
+    "excluded": [
+      "query string",
+      "path parameter values",
+      "request/response bodies",
+      "authorization headers",
+      "exception messages and stack traces"
+    ],
+    "external_exporter": "not configured"
+  },
+  "limitations": [
+    "Prometheus metrics, LangGraph/provider spans, alert rules, and dashboards are not implemented yet.",
+    "Streaming request duration currently measures until the ASGI application finishes sending the response body."
+  ]
+}

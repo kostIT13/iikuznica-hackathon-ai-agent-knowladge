@@ -36,6 +36,8 @@ from ai_kuznica.feedback.application.journal import FeedbackJournal
 from ai_kuznica.metadata.adapters.postgres.repository import (
     MetadataCandidateRepository,
 )
+from ai_kuznica.observability.logging import configure_logging
+from ai_kuznica.observability.middleware import RequestObservabilityMiddleware
 from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
 from ai_kuznica.processes.adapters.postgres.stage_graph import ProcessGraphRepository
 from ai_kuznica.processes.extraction.adapters.postgres.stage_repository import (
@@ -76,6 +78,8 @@ def create_app(
             engine.dispose()
 
     app = FastAPI(title="ИИ Кузница", lifespan=lifespan)
+    configure_logging()
+    app.add_middleware(RequestObservabilityMiddleware)
     register_api_errors(app)
     app.include_router(create_health_router(engine, settings.qdrant_url, encoder))
     sessions = None
