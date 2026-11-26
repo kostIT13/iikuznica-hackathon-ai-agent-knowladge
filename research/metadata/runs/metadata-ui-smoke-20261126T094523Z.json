@@ -1,0 +1,21 @@
+{
+  "date_utc": "2026-11-26T09:45:23Z",
+  "commit": "75f3254b780409e866d1573fa807079a9dc37d6e",
+  "dataset": "inline synthetic metadata candidate in web/tests/metadata-review.spec.ts",
+  "dataset_sha256": null,
+  "model": null,
+  "parameters": {
+    "playwright_project_attempted": "desktop and mobile, then desktop only",
+    "api_mode": "synthetic route mocks",
+    "playwright_mock_api": true,
+    "external_llm_calls": false
+  },
+  "results": {
+    "typescript_typecheck": "passed",
+    "normal_playwright_startup": "blocked: uv attempted to resolve hatchling from PyPI; DNS/network unavailable",
+    "mock_api_browser_run": "started Vite but produced no test output before being manually stopped",
+    "browser_assertions": "not verified"
+  },
+  "latency_ms": null,
+  "notes": "Docker Engine pipe access was denied in this environment. This report records an incomplete smoke attempt; it is not a passing UI test."
+}
