@@ -5,7 +5,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 import httpx
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -54,7 +54,7 @@ def create_contract_review_router(
         request: Request,
         principal: AuthenticatedPrincipal,
         response: Response,
-        as_of: date | None = None,
+        as_of: Annotated[date | None, Header(alias="X-Review-As-Of")] = None,
     ) -> ReviewReport:
         suffix, content_type, payload = await _read_upload(request)
         extraction = await _extract_or_error(suffix, content_type, payload)

@@ -34,12 +34,14 @@ export async function analyzeContract(
   asOf: string,
   signal: AbortSignal,
 ): Promise<ContractReviewReport> {
-  const query = new URLSearchParams({ as_of: asOf });
   const response = await requireSuccess(await fetch(
-    "/api/v1/contract-review/analyze?" + query,
+    "/api/v1/contract-review/analyze",
     {
       method: "POST",
-      headers: { "Content-Type": contentType(file) },
+      headers: {
+        "Content-Type": contentType(file),
+        "X-Review-As-Of": asOf,
+      },
       body: file,
       signal,
       cache: "no-store",
