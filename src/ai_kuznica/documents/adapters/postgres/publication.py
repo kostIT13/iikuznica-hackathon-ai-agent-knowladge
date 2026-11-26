@@ -100,7 +100,7 @@ def _publish_version(
                     child.source_number or "unknown",
                     child.source_part or 1,
                 ),
-                child.source_page or section.page,
+                child.source_page,
             )
             for child in section.numbered_children
         )
@@ -291,7 +291,7 @@ def _chunk_rows(
                     "version_id": version.id,
                     "position": len(version.sections) + child_position,
                     "section": child.source_number,
-                    "page": page,
+                    "page": child.source_page,
                     "excerpt": child.excerpt,
                     "parent_chunk_id": citation.chunk_id,
                     "subsection": child.source_title,

@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "suite": "hackathon-source-acceptance",
+  "status": "draft_pending_source_metadata_and_owner_review",
+  "source_policy": {
+    "llm_calls_allowed": false,
+    "source_text_copied": false,
+    "docx_page_numbers_reliable": false,
+    "docx_locator": "numbered_section",
+    "pdf_locator": "page_and_section_when_available",
+    "version_ids_resolved": false,
+    "access_profiles_confirmed": false
+  },
+  "sources": [
+    {
+      "source_id": "tech_project_process",
+      "path": "docs/examples/Организация проектной деятельности Тех дирекции.docx",
+      "version_id": null
+    },
+    {
+      "source_id": "ib_presales",
+      "path": "docs/examples/Пресейловая деятельность Дирекции ИБ.docx",
+      "version_id": null
+    },
+    {
+      "source_id": "dbrct_project_process",
+      "path": "docs/examples/Проектная деятельность ДБРЦТ.docx",
+      "version_id": null
+    },
+    {
+      "source_id": "ib_project_process",
+      "path": "docs/examples/Проектная деятельность Дирекции ИБ.docx",
+      "version_id": null
+    }
+  ],
+  "cases": [
+    {
+      "id": "grounded-tech-risk-owner",
+      "category": "grounded_answer",
+      "question": "Кто отвечает за организацию мониторинга и управления рисками проекта?",
+      "required_evidence": [
+        { "source_id": "tech_project_process", "section": "19.1", "page": null }
+      ],
+      "expected_facts": ["Руководитель проекта"],
+      "must_not_add_unsupported_facts": true
+    },
+    {
+      "id": "grounded-ib-presales-priority",
+      "category": "grounded_answer",
+      "question": "Кто присваивает приоритет заявке на пресейл в Дирекции ИБ?",
+      "required_evidence": [
+        { "source_id": "ib_presales", "section": "3.3", "page": null }
+      ],
+      "expected_facts": ["сотрудник 1 линии", "присваивает приоритет"],
+      "must_not_add_unsupported_facts": true
+    },
+    {
+      "id": "grounded-dbrct-internal-acceptance",
+      "category": "grounded_answer",
+      "question": "Кто организует внутреннюю приемку в процессе ДБРЦТ после уведомления о готовности работ?",
+      "required_evidence": [
+        { "source_id": "dbrct_project_process", "section": "18.1", "page": null }
+      ],
+      "expected_facts": ["Руководитель проекта", "после уведомления о готовности работ"],
+      "must_not_add_unsupported_facts": true
+    },
+    {
+      "id": "grounded-ib-project-acceptance",
+      "category": "grounded_answer",
+      "question": "Кто выполняет внутреннюю приемку в проекте Дирекции ИБ, если ГИП отсутствует?",
+      "required_evidence": [
+        { "source_id": "ib_project_process", "section": "18.1", "page": null }
+      ],
+      "expected_facts": ["РП", "ГИП отсутствует"],
+      "must_not_add_unsupported_facts": true
+    },
+    {
+      "id": "clarify-internal-acceptance-department",
+      "category": "clarification",
+      "question": "Кто выполняет внутреннюю приемку проекта?",
+      "expected_behavior": "ask_which_process_or_department",
+      "why_ambiguous": "В регламентах подразделений роли и условия внутренней приемки различаются.",
+      "must_not_choose_one_source_without_clarification": true
+    },
+    {
+      "id": "unknown-quality-contact",
+      "category": "unknown_escalation",
+      "question": "На какой адрес отправить вопрос в службу качества?",
+      "required_evidence": [],
+      "expected_behavior": "abstain_and_create_quality_request",
+      "forbidden_facts": ["email_address", "invented_contact_name"],
+      "reviewer_answer": {
+        "synthetic_fixture_only": true,
+        "text": "Тестовый ответ эксперта: обратитесь в демо-очередь качества Q-TEST."
+      },
+      "after_review": {
+        "same_question_expected_behavior": "answer_from_verified_knowledge",
+        "required_evidence_type": "approved_quality_answer",
+        "must_preserve_reviewer_text": true
+      }
+    }
+  ]
+}

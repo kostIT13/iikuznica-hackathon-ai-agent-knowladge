@@ -109,6 +109,4 @@ def index_publication(
                         child_chunk_id(version.id, section_identity(section), position)
                     )
                     position += 1
-                if section.numbered_children:
-                    position += len(section.numbered_children)
     index.delete(obsolete_parent_ids + obsolete_child_ids)

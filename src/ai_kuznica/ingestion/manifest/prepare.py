@@ -208,6 +208,7 @@ def _prepare_version(
 
 def _prepare_pages(path: Path, version_id: str) -> tuple[Section, ...]:
     sections = []
+    has_reliable_page_numbers = path.suffix.lower() == ".pdf"
     for page in parse_docling(path):
         if page.number < 1:
             raise ValueError(f"Invalid page number in {version_id}")
@@ -228,7 +229,7 @@ def _prepare_pages(path: Path, version_id: str) -> tuple[Section, ...]:
                         excerpt=child.text[:6000],
                         source_number=child.number,
                         source_title=child.title,
-                        source_page=page.number,
+                        source_page=page.number if has_reliable_page_numbers else None,
                         source_part=child.part,
                     )
                     for child in numbered

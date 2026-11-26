@@ -34,6 +34,7 @@ Live evaluation запускается по расписанию или вруч
 ## Project scope
 
 - [Структурная оценка новых регламентов и критериев хакатона](project-scope/source-material-assessment.md)
+- [Проектирование acceptance corpus](project-scope/acceptance-corpus-design.md)
 
 ## Compose
 
