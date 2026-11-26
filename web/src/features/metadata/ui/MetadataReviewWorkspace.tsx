@@ -276,6 +276,11 @@ function CandidateDetail({ candidate, queue, onSessionExpired, onChanged }: {
       {versionError && <p className="problem" role="alert">{versionError}</p>}
       {error && <p className="problem" role="alert">{error}</p>}
       {success && <p className="metadata-success" role="status">{success}</p>}
+      {queue === "approved" && <p className="muted metadata-review-note">
+        Подтверждено{candidate.decided_at
+          ? " " + new Date(candidate.decided_at).toLocaleString("ru-RU")
+          : ""}{candidate.decision_note ? ". Пояснение: " + candidate.decision_note : "."}
+      </p>}
 
       <form className="metadata-editor" onSubmit={(event) => {
         event.preventDefault();
