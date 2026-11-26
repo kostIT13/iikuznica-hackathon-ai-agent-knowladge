@@ -76,7 +76,7 @@ def test_pdf_extraction_keeps_physical_page_locator():
     )
 
     assert extracted.has_reliable_page_numbers is True
-    assert extracted.clauses[0].locator.endswith("стр. 7")
+    assert extracted.clauses[0].locator.startswith("стр. 7")
 
 
 @pytest.mark.parametrize(
