@@ -1,5 +1,4 @@
 from collections.abc import Sequence
-from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -19,10 +18,7 @@ class QualityIssueStore(Protocol):
         owner: str,
         question: str,
         reason: IssueReason,
+        source_chunk_ids: tuple[UUID, ...],
     ) -> None: ...
 
     def list_open(self, offset: int, limit: int) -> Sequence[QualityIssue]: ...
-
-
-class QualityIssueClock(Protocol):
-    def now(self) -> datetime: ...

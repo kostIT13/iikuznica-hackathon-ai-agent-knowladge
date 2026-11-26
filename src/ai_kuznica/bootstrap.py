@@ -40,7 +40,9 @@ from ai_kuznica.processes.extraction.adapters.postgres.stage_repository import (
     PostgresProcessStageCandidateStore,
 )
 from ai_kuznica.providers.llm.settings import LlmSettings
+from ai_kuznica.quality.adapters.postgres.answers import PostgresVerifiedAnswerStore
 from ai_kuznica.quality.adapters.postgres.issues import PostgresQualityIssueStore
+from ai_kuznica.quality.application.answers import QualityAnswers
 from ai_kuznica.quality.application.capture import CaptureQualityIssue
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
@@ -111,6 +113,8 @@ def create_app(
         and llm_settings.intent_routing_enabled
     ):
         intent_router = LlmIntentRouter(llm_settings)
+    quality_issue_store = PostgresQualityIssueStore(engine)
+    quality_answers = QualityAnswers(engine, PostgresVerifiedAnswerStore(registry))
     chat = Chat(
         engine,
         registry,
@@ -122,12 +126,15 @@ def create_app(
             PostgresSignatoryRuleStore(),
             process_graphs,
         ),
-        CaptureQualityIssue(PostgresQualityIssueStore(engine)),
+        CaptureQualityIssue(quality_issue_store),
+        quality_answers,
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(
-        create_quality_router(PostgresQualityIssueStore(engine), sessions)
+        create_quality_router(
+            quality_issue_store, quality_answers, search, sessions, timezone
+        )
     )
     app.include_router(create_search_router(search, sessions, timezone))
     app.include_router(

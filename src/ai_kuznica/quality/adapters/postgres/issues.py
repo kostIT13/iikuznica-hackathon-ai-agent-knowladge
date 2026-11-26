@@ -22,6 +22,7 @@ class PostgresQualityIssueStore:
         owner: str,
         question: str,
         reason: IssueReason,
+        source_chunk_ids: tuple[UUID, ...],
     ) -> None:
         connection.execute(
             insert(issues)
@@ -32,6 +33,7 @@ class PostgresQualityIssueStore:
                 owner=owner,
                 question=question,
                 reason=reason,
+                source_chunk_ids=[str(item) for item in source_chunk_ids],
             )
             .on_conflict_do_nothing(index_elements=[issues.c.run_id])
         )
@@ -44,6 +46,7 @@ class PostgresQualityIssueStore:
                 issues.c.conversation_id,
                 issues.c.question,
                 issues.c.reason,
+                issues.c.source_chunk_ids,
                 issues.c.created_at,
             )
             .where(issues.c.state == "open")
@@ -53,5 +56,13 @@ class PostgresQualityIssueStore:
         )
         with self._engine.connect() as connection:
             return [
-                QualityIssue(**row) for row in connection.execute(statement).mappings()
+                QualityIssue(
+                    **{
+                        **row,
+                        "source_chunk_ids": tuple(
+                            UUID(value) for value in row["source_chunk_ids"]
+                        ),
+                    }
+                )
+                for row in connection.execute(statement).mappings()
             ]

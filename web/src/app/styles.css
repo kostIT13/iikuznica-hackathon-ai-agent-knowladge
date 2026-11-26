@@ -338,6 +338,17 @@ blockquote {
 .version-card button[aria-pressed="true"] { border-color: var(--accent); }
 .version-preview h4 { margin: 0; }
 .version-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.quality-issue { margin-bottom: 0.8rem; }
+.quality-question { margin: 0; font-weight: 600; }
+.quality-evidence-search, .quality-answer-form { display: grid; gap: 0.7rem; }
+.quality-evidence-search label, .quality-answer-form > label { display: grid; gap: 0.35rem; }
+.quality-answer-form textarea, .quality-evidence-search input { width: 100%; }
+.quality-answer-form fieldset, .quality-evidence-list { display: grid; gap: 0.55rem; border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.7rem; }
+.quality-answer-form fieldset label, .quality-evidence { display: flex; align-items: flex-start; gap: 0.55rem; }
+.quality-evidence-list { max-height: 24rem; overflow: auto; }
+.quality-evidence > span { display: grid; gap: 0.25rem; }
+.quality-evidence small { font-size: 0.82rem; }
+.quality-evidence-list blockquote { margin: 0; }
 .version-preview iframe { width: 100%; height: 24rem; border: 1px solid var(--line); }
 .assistant-answer[data-status="conflicting_sources"] {
   border-inline-start: 2px solid var(--accent);

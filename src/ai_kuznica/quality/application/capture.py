@@ -37,5 +37,6 @@ class CaptureQualityIssue:
             owner=owner,
             question=question,
             reason=reason,
+            source_chunk_ids=tuple(result.citation_ids),
         )
         return True

@@ -11,7 +11,7 @@ from sqlalchemy import Connection, Engine, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.domain.models import Principal
-from ai_kuznica.agent.graph.state import RunStatus, Stage, WorkflowInput
+from ai_kuznica.agent.graph.state import RunStatus, Stage, WorkflowInput, WorkflowResult
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.persistence.schema import failures, runs
 from ai_kuznica.agent.routing.signatory_input import (
@@ -23,6 +23,7 @@ from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
 from ai_kuznica.processes.domain.signatory import RuleStep
+from ai_kuznica.quality.application.answers import QualityAnswers
 from ai_kuznica.quality.application.capture import CaptureQualityIssue
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
@@ -86,11 +87,13 @@ class Chat:
         registry: DocumentRegistry,
         workflow: ChatWorkflow,
         quality_issues: CaptureQualityIssue | None = None,
+        quality_answers: QualityAnswers | None = None,
     ) -> None:
         self._engine = engine
         self._registry = registry
         self._workflow = workflow
         self._quality_issues = quality_issues
+        self._quality_answers = quality_answers
 
     def submit(
         self,
@@ -175,11 +178,29 @@ class Chat:
 
             text = message.text if isinstance(message, Question) else question or ""
             try:
-                decision, stages = self._workflow.run(
-                    WorkflowInput(text, on_date, entity, amount, process_scope),
-                    connection,
-                    owner.profile,
+                verified = (
+                    self._quality_answers.find(
+                        text, owner.profile, on_date, connection=connection
+                    )
+                    if self._quality_answers is not None
+                    and isinstance(message, Question)
+                    else None
                 )
+                if verified is not None:
+                    answer, citations = verified
+                    decision = WorkflowResult(
+                        "answered",
+                        citations=citations,
+                        summary=answer.answer,
+                        answer_mode="template",
+                    )
+                    stages = ("routing", "retrieving", "checking_versions")
+                else:
+                    decision, stages = self._workflow.run(
+                        WorkflowInput(text, on_date, entity, amount, process_scope),
+                        connection,
+                        owner.profile,
+                    )
             except (EmbeddingUnavailable, httpx.HTTPError):
                 entry = insert(failures).values(
                     owner=owner.session_id,
