@@ -132,7 +132,7 @@ def create_app(
         quality_answers,
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
-    app.include_router(create_contract_review_router(sessions))
+    app.include_router(create_contract_review_router(sessions, search, timezone))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(
         create_quality_router(

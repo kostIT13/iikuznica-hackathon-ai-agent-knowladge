@@ -43,7 +43,7 @@ class Finding(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     finding_id: UUID
-    requirement: str = Field(min_length=1, max_length=1000)
+    requirement: str = Field(min_length=1, max_length=1400)
     status: FindingStatus
     basis: AssessmentBasis
     explanation: str = Field(min_length=1, max_length=2000)
