@@ -13,6 +13,7 @@ from ai_kuznica.agent.generation.grounding import (
     reviews_are_accepted,
 )
 from ai_kuznica.documents.domain.models import Citation
+from ai_kuznica.observability.trace import await_with_safe_trace
 from ai_kuznica.providers.llm import LlmError
 from ai_kuznica.providers.llm.client import open_llm_client
 from ai_kuznica.providers.llm.settings import LlmSettings
@@ -153,13 +154,18 @@ class AnswerGenerator:
         return GeneratedAnswer(summary, tuple(citation_ids))
 
     async def _complete(self, request: str) -> AnswerDraft:
-        async with open_llm_client(self._settings, self._transport) as client:
-            result = await client.complete(
-                instructions=INSTRUCTIONS,
-                user_input=request,
-                output_type=AnswerDraft,
-                max_completion_tokens=900,
-            )
+        async def call_provider():
+            async with open_llm_client(self._settings, self._transport) as client:
+                return await client.complete(
+                    instructions=INSTRUCTIONS,
+                    user_input=request,
+                    output_type=AnswerDraft,
+                    max_completion_tokens=900,
+                )
+
+        result = await await_with_safe_trace(
+            call_provider, name="llm.answer_generation"
+        )
         return result.output
 
     async def _review_claims(
@@ -190,13 +196,18 @@ class AnswerGenerator:
             self._settings,
             timeout_seconds=self._settings.claim_review_timeout_seconds,
         )
-        async with open_llm_client(review_settings, self._transport) as client:
-            result = await client.complete(
-                instructions=REVIEW_INSTRUCTIONS,
-                user_input=payload,
-                output_type=ClaimReviewDraft,
-                max_completion_tokens=1800,
-            )
+        async def call_provider():
+            async with open_llm_client(review_settings, self._transport) as client:
+                return await client.complete(
+                    instructions=REVIEW_INSTRUCTIONS,
+                    user_input=payload,
+                    output_type=ClaimReviewDraft,
+                    max_completion_tokens=1800,
+                )
+
+        result = await await_with_safe_trace(
+            call_provider, name="llm.claim_review"
+        )
         if len(result.output.reviews) != len(claims):
             return None
         usage = result.usage

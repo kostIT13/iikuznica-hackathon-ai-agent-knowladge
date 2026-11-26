@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from typing import Literal
 from uuid import UUID
 
@@ -20,6 +21,7 @@ from ai_kuznica.agent.routing.deterministic import classify_intent
 from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
+from ai_kuznica.observability.trace import invoke_with_safe_trace
 from ai_kuznica.processes.application.signatory import resolve_signatory
 from ai_kuznica.processes.application.stages import resolve_process_stage
 from ai_kuznica.processes.ports.signatory import SignatoryRuleStore
@@ -62,13 +64,13 @@ class ChatWorkflow:
         self._signatory_rule_store = signatory_rule_store
         self._process_stage_store = process_stage_store
         graph = StateGraph(State, context_schema=WorkflowContext)
-        graph.add_node("route", self._route)
-        graph.add_node("signatory", self._signatory)
-        graph.add_node("edition", self._edition)
-        graph.add_node("stage", self._stage)
-        graph.add_node("passages", self._lookup)
-        graph.add_node("retry", self._retry)
-        graph.add_node("generate", self._generate)
+        graph.add_node("route", self._observed_state("agent.route", self._route))
+        graph.add_node("signatory", self._observed("agent.signatory", self._signatory))
+        graph.add_node("edition", self._observed("agent.edition", self._edition))
+        graph.add_node("stage", self._observed("agent.stage", self._stage))
+        graph.add_node("passages", self._observed("retrieval.search", self._lookup))
+        graph.add_node("retry", self._observed("retrieval.retry", self._retry))
+        graph.add_node("generate", self._observed("agent.generate", self._generate))
         graph.add_edge(START, "route")
         graph.add_conditional_edges(
             "route",
@@ -105,11 +107,39 @@ class ChatWorkflow:
         self, question: WorkflowInput, connection: Connection, profile: Profile
     ) -> tuple[WorkflowResult, tuple[Stage, ...]]:
         # Graph nodes execute linearly, with no concurrent use of this transaction.
+        # Keep LangGraph's automatic LangSmith export disabled: this app records
+        # sanitized observations to the explicitly configured self-hosted Langfuse.
         with tracing_context(enabled=False):
-            state = self._graph.invoke(
-                {"question": question}, context=WorkflowContext(connection, profile)
+            state = invoke_with_safe_trace(
+                lambda: self._graph.invoke(
+                    {"question": question},
+                    context=WorkflowContext(connection, profile),
+                )
             )
         return state["result"], state["stages"]
+
+    @staticmethod
+    def _observed(
+        name: str,
+        operation: Callable[[State, Runtime[WorkflowContext]], State],
+    ) -> Callable[[State, Runtime[WorkflowContext]], State]:
+        def invoke(state: State, runtime: Runtime[WorkflowContext]) -> State:
+            return invoke_with_safe_trace(
+                lambda: operation(state, runtime), name=name, as_type="span"
+            )
+
+        return invoke
+
+    @staticmethod
+    def _observed_state(
+        name: str, operation: Callable[[State], State]
+    ) -> Callable[[State], State]:
+        def invoke(state: State) -> State:
+            return invoke_with_safe_trace(
+                lambda: operation(state), name=name, as_type="span"
+            )
+
+        return invoke
 
     def _signatory(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
         question = state["question"]

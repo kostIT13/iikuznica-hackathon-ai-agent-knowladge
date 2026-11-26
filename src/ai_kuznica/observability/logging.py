@@ -15,6 +15,7 @@ class JsonLogFormatter(logging.Formatter):
         }
         for key in (
             "request_id",
+            "trace_id",
             "method",
             "route",
             "status_code",

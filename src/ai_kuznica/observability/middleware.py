@@ -6,7 +6,11 @@ from uuid import uuid4
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from ai_kuznica.observability.metrics import observe_http_request
-from ai_kuznica.observability.request_context import request_id_context
+from ai_kuznica.observability.request_context import (
+    request_id_context,
+    trace_id_context,
+)
+from ai_kuznica.observability.trace import trace_identifier
 
 logger = logging.getLogger("ai_kuznica.http")
 _SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -27,6 +31,7 @@ class RequestObservabilityMiddleware:
         supplied_id = headers.get(b"x-request-id", b"").decode("ascii", "ignore")
         request_id = supplied_id if _SAFE_REQUEST_ID.fullmatch(supplied_id) else str(uuid4())
         token = request_id_context.set(request_id)
+        trace_token = trace_id_context.set(trace_identifier(request_id))
         started = time.perf_counter()
         status_code = 500
 
@@ -52,6 +57,7 @@ class RequestObservabilityMiddleware:
             self._observe(scope, status_code, elapsed)
         finally:
             request_id_context.reset(token)
+            trace_id_context.reset(trace_token)
 
     @staticmethod
     def _log(
@@ -68,6 +74,7 @@ class RequestObservabilityMiddleware:
             "http.request.completed",
             extra={
                 "request_id": request_id,
+                "trace_id": trace_identifier(request_id),
                 "method": scope.get("method", ""),
                 "route": route_template,
                 "status_code": status_code,
