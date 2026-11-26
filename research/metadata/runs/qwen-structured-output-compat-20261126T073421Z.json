@@ -59,5 +59,6 @@
     "git_diff_check": "passed",
     "async_mocktransport_wire_tests": "not completed in this Windows sandbox; the test process did not report the first async-client test"
   },
-  "required_next_action": "Obtain explicit confirmation for one synthetic-only request to the configured custom LLM endpoint, or use an explicitly identified endpoint. Then run the chat_template_kwargs probe and record the outcome."
+  "superseded_by": "metadata-live-20261126T074524Z.json",
+  "resolution": "After explicit user authorization, chat_template_kwargs.enable_thinking=false produced a valid metadata candidate and completed the local API round-trip."
 }

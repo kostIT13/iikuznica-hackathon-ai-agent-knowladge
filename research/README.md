@@ -35,6 +35,7 @@ Live evaluation запускается по расписанию или вруч
 - [Извлечение кандидатов метаданных](metadata/document-metadata-extraction.md)
 - [Сквозная проверка метаданных и результаты LLM smoke](metadata/runs/metadata-e2e-20261126T050855Z.json)
 - [Совместимость Qwen structured output](metadata/runs/qwen-structured-output-compat-20261126T073421Z.json)
+- [Успешный Qwen extraction и API round-trip](metadata/runs/metadata-live-20261126T074524Z.json)
 
 ## Agent
 

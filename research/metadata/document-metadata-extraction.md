@@ -2,7 +2,7 @@
 
 Дата: 2026-11-26
 
-Статус: пункт 16 в работе; готовы extraction contract/service, идемпотентный PostgreSQL draft persistence, CLI, specialist read API, API экспертного решения и применения, а также UI рабочего места эксперта. Сквозной локальный API-smoke пройден, но live extraction через настроенный LLM API пока не завершился успешно.
+Статус: пункт 16 в работе; готовы extraction contract/service, идемпотентный PostgreSQL draft persistence, CLI, specialist read API, API экспертного решения и применения, а также UI рабочего места эксперта. Live extraction и локальный CLI → PostgreSQL → API round-trip с настроенным Qwen endpoint теперь прошли на synthetic fixture.
 
 ## Задача
 
@@ -38,13 +38,13 @@
 - В настройках добавлены необязательные `LLM_METADATA_ENABLE_THINKING` и `LLM_METADATA_THINKING_PARAMETER`. Последняя поддерживает `enable_thinking` и `chat_template_kwargs`; default оставлен совместимым с прежним поведением. CLI теперь показывает `failure_stage`, не печатая тело ответа или конфигурационные секреты.
 - **Гипотеза по модели:** в `.env` указан `qwen3.8-flash-next`. Документация Qwen указывает, что Qwen 3.8 по умолчанию использует thinking и `max_completion_tokens` ограничивает reasoning вместе с ответом ([Chat Completions API](https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions)). Документация SGLang для точной модели Qwen3.8-Flash-Next передаёт переключатель через `chat_template_kwargs.enable_thinking` ([SGLang Qwen3.8-Flash-Next](https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/Qwen/Qwen3.8-Flash-Next.mdx)). Поскольку настроенный endpoint кастомный и его сервер неизвестен, несоответствие параметра — рабочая гипотеза, а не подтверждённая причина.
 - Контрольный live-запрос с `chat_template_kwargs` к настроенному endpoint **не выполнен**: автоматическая проверка безопасности отклонила передачу document-derived данных в непроверенный custom endpoint. Для продолжения нужен явный выбор/подтверждение endpoint для synthetic-only прогона.
+- **2026-11-26, после явного разрешения пользователя:** `LLM_METADATA_ENABLE_THINKING=false` вместе с `LLM_METADATA_THINKING_PARAMETER=chat_template_kwargs` дали schema-valid extraction для опубликованной synthetic редакции. CLI сохранил pending candidate с ожидаемым fingerprint. Затем локальный API smoke прошёл employee 403, specialist approval с проверенными цитатами, approved очередь, отдельный apply, before/after audit, идемпотентный replay и чтение обновлённых метаданных версии. Кандидат и application audit удалены, исходные поля редакции восстановлены. Переменные провайдера добавлены в локальный игнорируемый `.env`; ключ и URL не выводились и не коммитились. Подробности: [Qwen metadata live run](runs/metadata-live-20261126T074524Z.json).
 - Настоящее преобразование DOCX/PDF/OCR не запускалось: optional dependency Docling отсутствует в локальном `.venv`. Шесть parser contract-тестов используют подменённый converter и не являются оценкой качества OCR.
 - Подробная запись с параметрами, fingerprint fixture и ограничениями: [metadata E2E run](runs/metadata-e2e-20261126T050855Z.json).
 
 ## Следующий этап
 
-1. После подтверждения пользователя проверить `chat_template_kwargs.enable_thinking=false` на synthetic fixture, отправив его только в явно выбранный LLM endpoint; сохранить `failure_stage` и факт создания/отсутствия pending candidate.
-2. Установить optional `document-parsing` зависимости и провести реальный import DOCX, текстового PDF и русского скана; отдельно зафиксировать качество OCR, а не только факт конвертации.
-3. После успешного extraction пройти созданного кандидата через браузерный UI; проверить обновление после approve/apply, сохранение решения при повторном входе и stale-source сценарий. Добавить стабильные integration-тесты для уже выполненного API-smoke.
+1. Установить optional `document-parsing` зависимости и провести реальный import DOCX, текстового PDF и русского скана; отдельно зафиксировать качество OCR, а не только факт конвертации.
+2. Пройти следующий pending candidate через браузерный UI; проверить просмотр оригинала, редактирование evidence, обновление после approve/apply, повторный вход и stale-source сценарий. Добавить стабильные integration-тесты для выполненного API-smoke.
 
 Ограничения OCR-источника описаны отдельно в [исследовании Docling](../ingestion/docling-integration.md).

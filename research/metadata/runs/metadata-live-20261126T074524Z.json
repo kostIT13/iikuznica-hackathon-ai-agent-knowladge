@@ -1,0 +1,52 @@
+{
+  "recorded_at_utc": "2026-11-26T07:46:49Z",
+  "worktree_base_commit": "1bb930a",
+  "user_authorization": "Explicit approval for one request using only the synthetic fixture and the endpoint already configured in ignored .env",
+  "model": "qwen3.8-flash-next",
+  "dataset": "fixtures/demo/documents/agency-policy-2026-01.md",
+  "dataset_sha256": "d6bf8011ce2a0513c985a6712f22eaac3cd655cff59a2ba6922600849721fa4f",
+  "provider_endpoint": "Custom endpoint from .env; URL and key intentionally omitted",
+  "request_parameters": {
+    "response_format": "strict JSON Schema",
+    "max_completion_tokens": 3000,
+    "metadata_enable_thinking": false,
+    "metadata_thinking_parameter": "chat_template_kwargs",
+    "timeout_seconds": 30,
+    "timeout_override": "temporary for this process only"
+  },
+  "cli_extraction": {
+    "result": "success",
+    "state": "pending",
+    "candidate_id": "d12c3c7f-d91f-4c84-950f-4b3a08637c16",
+    "source_fingerprint_matched": true
+  },
+  "local_api_round_trip": {
+    "employee_forbidden": "passed (403)",
+    "specialist_pending_queue": "passed",
+    "approval_with_source_verified_evidence": "passed",
+    "approved_queue": "passed",
+    "apply_audit": "passed",
+    "apply_replay_idempotency": "passed",
+    "version_metadata_endpoint": "passed",
+    "cleanup": "candidate and application audit removed; document version restored from before snapshot"
+  },
+  "tests": {
+    "provider_configuration_subset": "4 passed",
+    "metadata_extraction_and_docling_parser": "13 passed",
+    "ruff": "passed",
+    "compileall": "passed",
+    "git_diff_check": "passed"
+  },
+  "local_configuration": "Ignored .env received LLM_METADATA_ENABLE_THINKING=false and LLM_METADATA_THINKING_PARAMETER=chat_template_kwargs. API key and endpoint were not changed or printed. These local values are not committed.",
+  "limitations": [
+    "The reviewed draft used exact evidence from the synthetic Markdown fixture; this API round-trip did not measure extraction quality or correctness on real corporate documents.",
+    "A real Docling DOCX/PDF/OCR conversion was not run because the optional dependency is absent.",
+    "No browser-driven UI smoke was run; existing frontend TypeScript check is static only.",
+    "The configured endpoint implementation remains unidentified; the Qwen/SGLang request shape worked in this run but should be treated as specific to the local configuration."
+  ],
+  "next_actions": [
+    "Install the optional document-parsing dependency and run the synthetic DOCX, searchable PDF, and Russian scan fixtures.",
+    "Run the pending candidate through browser UI review and verify stale-source behavior.",
+    "Add repeatable API integration coverage for the extraction-to-apply flow."
+  ]
+}
