@@ -14,12 +14,16 @@ from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     PreparedVersion,
     Section,
+    SectionChunk,
 )
 from ai_kuznica.ingestion.chunking.markdown import chunk_section
 from ai_kuznica.ingestion.manifest.models import (
     Manifest,
     ManifestLoader,
     VersionSpec,
+)
+from ai_kuznica.ingestion.normalization.numbered_sections import (
+    extract_numbered_sections,
 )
 from ai_kuznica.ingestion.parsers.docling import parse_docling
 from ai_kuznica.processes.domain.signatory import PreparedProcess, PreparedRule
@@ -96,6 +100,14 @@ def _prepare_processes(
         for version in document.versions
         for section in version.sections
     }
+    evidence.update(
+        (version.id, child.source_number)
+        for document in documents
+        for version in document.versions
+        for section in version.sections
+        for child in section.numbered_children
+        if child.source_number is not None
+    )
     process_ids: set[str] = set()
     rule_ids: set[str] = set()
     prepared = []
@@ -204,12 +216,24 @@ def _prepare_pages(path: Path, version_id: str) -> tuple[Section, ...]:
                 f"Page {page.number} in {version_id} has invalid text size"
             )
         excerpt = page.text[:6000]
+        numbered = extract_numbered_sections(page.text)
         sections.append(
             Section(
                 number=None,
                 page=page.number,
                 excerpt=excerpt,
                 children=chunk_section(page.text),
+                numbered_children=tuple(
+                    SectionChunk(
+                        excerpt=child.text[:6000],
+                        source_number=child.number,
+                        source_title=child.title,
+                        source_page=page.number,
+                        source_part=child.part,
+                    )
+                    for child in numbered
+                    if 1 <= len(child.text) <= 6000
+                ),
             )
         )
     if not sections:

@@ -78,14 +78,14 @@ def main() -> int:
                 "documents": len(prepared),
                 "versions": sum(len(document.versions) for document in prepared),
                 "chunks": sum(
-                    1 + len(section.children)
+                    1 + len(section.children) + len(section.numbered_children)
                     for document in prepared
                     for version in document.versions
                     for section in version.sections
                 ),
                 "parent_sections": len(citations),
                 "child_chunks": sum(
-                    len(section.children)
+                    len(section.children) + len(section.numbered_children)
                     for document in prepared
                     for version in document.versions
                     for section in version.sections

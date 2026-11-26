@@ -15,6 +15,7 @@ from ai_kuznica.documents.domain.chunks import (
     PublishedCitation,
     child_chunk_id,
     chunk_index_text,
+    numbered_section_chunk_id,
     page_chunk_id,
     section_chunk_id,
     section_identity,
@@ -88,6 +89,21 @@ def _publish_version(
         )
         for section in version.sections
     ]
+    for section, parent in zip(version.sections, citations, strict=True):
+        citations.extend(
+            PublishedCitation(
+                version.id,
+                child.source_number,
+                numbered_section_chunk_id(
+                    version.id,
+                    child.source_page or section.page or 1,
+                    child.source_number or "unknown",
+                    child.source_part or 1,
+                ),
+                child.source_page or section.page,
+            )
+            for child in section.numbered_children
+        )
 
     if previous is None:
         connection.execute(
@@ -95,7 +111,10 @@ def _publish_version(
                 id=version.id, document_id=document.id, **values
             )
         )
-        connection.execute(chunks.insert(), _chunk_rows(document, version, citations))
+        connection.execute(
+            chunks.insert(),
+            _chunk_rows(document, version, citations[: len(version.sections)]),
+        )
         return citations
 
     if previous.document_id != document.id:
@@ -121,7 +140,9 @@ def _publish_version(
     parents = [row for row in saved if row.parent_chunk_id is None]
     expected_parents = [
         (item.chunk_id, section.number, section.page, section.excerpt)
-        for item, section in zip(citations, version.sections, strict=True)
+        for item, section in zip(
+            citations[: len(version.sections)], version.sections, strict=True
+        )
     ]
     if [
         (row.id, row.section, row.page, row.excerpt) for row in parents
@@ -130,19 +151,30 @@ def _publish_version(
             f"Stored sections differ for {version.id}; create a new version ID"
         )
 
-    expected_rows = _chunk_rows(document, version, citations)
+    expected_rows = _chunk_rows(document, version, citations[: len(version.sections)])
     if previous.chunking_version < version.chunking_version:
         if (
-            previous.chunking_version != 1
+            previous.chunking_version not in (1, 2)
             or version.chunking_version != CHUNKING_VERSION
-            or len(saved) != len(parents)
+            or (previous.chunking_version == 1 and len(saved) != len(parents))
         ):
             raise ValueError(
                 f"Unsupported chunking upgrade for {version.id}: "
                 f"{previous.chunking_version} -> {version.chunking_version}"
             )
+        expected_by_id = {row["id"]: row for row in expected_rows}
+        saved_ids = {row.id for row in saved}
+        if any(
+            chunk_id not in expected_by_id and saved_by_id_row.parent_chunk_id is None
+            for chunk_id, saved_by_id_row in ((row.id, row) for row in saved)
+        ):
+            raise ValueError(
+                f"Stored sections differ for {version.id}; create a new version ID"
+            )
         child_rows = [
-            row for row in expected_rows if row["parent_chunk_id"] is not None
+            row
+            for row in expected_rows
+            if row["parent_chunk_id"] is not None and row["id"] not in saved_ids
         ]
         if child_rows:
             connection.execute(chunks.insert(), child_rows)
@@ -153,6 +185,14 @@ def _publish_version(
                     .where(chunks.c.id == row["id"])
                     .values(index_text=row["index_text"])
                 )
+        if previous.chunking_version == 2 and version.chunking_version == 3:
+            for row in expected_rows:
+                if row["parent_chunk_id"] is None:
+                    connection.execute(
+                        chunks.update()
+                        .where(chunks.c.id == row["id"])
+                        .values(index_text=row["index_text"])
+                    )
         connection.execute(
             document_versions.update()
             .where(document_versions.c.id == version.id)
@@ -233,6 +273,29 @@ def _chunk_rows(
                     "parent_chunk_id": citation.chunk_id,
                     "subsection": child.subsection,
                     "table_rows": child.table_rows,
+                    "index_text": chunk_index_text(document, section, child),
+                }
+            )
+            child_position += 1
+        for child in section.numbered_children:
+            page = child.source_page or section.page or 1
+            chunk_id = numbered_section_chunk_id(
+                version.id,
+                page,
+                child.source_number or "unknown",
+                child.source_part or 1,
+            )
+            rows.append(
+                {
+                    "id": chunk_id,
+                    "version_id": version.id,
+                    "position": len(version.sections) + child_position,
+                    "section": child.source_number,
+                    "page": page,
+                    "excerpt": child.excerpt,
+                    "parent_chunk_id": citation.chunk_id,
+                    "subsection": child.source_title,
+                    "table_rows": None,
                     "index_text": chunk_index_text(document, section, child),
                 }
             )
