@@ -94,4 +94,5 @@ answers = Table(
         name="ck_quality_answers_profiles",
     ),
     Index("ix_quality_answers_question_key", "question_key", "published_at"),
+    Index("ix_quality_answers_lifecycle", "review_due", "retired_at"),
 )

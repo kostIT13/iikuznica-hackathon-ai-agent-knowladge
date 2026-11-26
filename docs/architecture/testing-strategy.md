@@ -44,4 +44,4 @@ research/<topic>/runs/
 
 Существующий backend-набор пока сгруппирован по доменам в `tests/<domain>/`; несколько файлов смешивают быстрые проверки с database-интеграцией. Browser E2E находятся в `web/tests/`. Переносим по одному доменному срезу при первом содержательном изменении соответствующей области: классифицируем отдельные проверки, разделяем смешанные файлы, обновляем нужные CI-пути и выполняем затронутый уровень. Массовое переименование без изменения кода не делаем.
 
-Для quality lifecycle автоматические проверки размещать в `tests/integration/quality` и `web/tests/e2e`, ожидаемые outcomes — в `evals/quality`. `evals/quality/quality-lifecycle.json` — acceptance corpus, а не автоматический runner.
+Для quality lifecycle unit-проверки находятся в `tests/unit/quality`, проверки PostgreSQL adapter — в `tests/integration/quality`, а пользовательский сценарий — в `web/tests/e2e`. Ожидаемые outcomes держим в `evals/quality`; `quality-lifecycle.json` — acceptance corpus, а не автоматический runner. Зафиксированный прогон — [quality lifecycle run](../../research/quality/runs/quality-lifecycle-tests-20261126.json).
