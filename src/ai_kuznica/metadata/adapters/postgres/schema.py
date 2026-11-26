@@ -17,6 +17,8 @@ metadata_candidates = sa.Table(
     sa.Column("schema_version", sa.Integer, nullable=False),
     sa.Column("model", sa.String(200), nullable=False),
     sa.Column("draft", JSONB, nullable=False),
+    sa.Column("reviewed_draft", JSONB),
+    sa.Column("decision_note", sa.Text),
     sa.Column("state", sa.String(16), nullable=False, server_default="pending"),
     sa.Column(
         "created_at",
@@ -32,6 +34,15 @@ metadata_candidates = sa.Table(
     ),
     sa.CheckConstraint(
         "schema_version > 0", name="ck_metadata_candidates_schema_version"
+    ),
+    sa.CheckConstraint(
+        "(state = 'pending' AND decided_at IS NULL AND decided_by IS NULL "
+        "AND reviewed_draft IS NULL) OR "
+        "(state = 'approved' AND decided_at IS NOT NULL AND decided_by IS NOT NULL "
+        "AND reviewed_draft IS NOT NULL) OR "
+        "(state = 'rejected' AND decided_at IS NOT NULL AND decided_by IS NOT NULL "
+        "AND reviewed_draft IS NULL)",
+        name="ck_metadata_candidates_decision_state",
     ),
     sa.UniqueConstraint(
         "version_id",

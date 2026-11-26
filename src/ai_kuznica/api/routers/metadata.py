@@ -1,17 +1,25 @@
 from datetime import datetime
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 
 from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal, Profile
 from ai_kuznica.api.dependencies import require_principal
-from ai_kuznica.api.errors import ApiError, ErrorResponse, forbidden
+from ai_kuznica.api.errors import ApiError, ErrorResponse, forbidden, not_found
 from ai_kuznica.metadata.adapters.postgres.repository import (
     MetadataCandidateRepository,
+)
+from ai_kuznica.metadata.application.review import (
+    CandidateNotFound,
+    CandidateStale,
+    MetadataReview,
+    ReviewSourceUnavailable,
+    decide_candidate,
 )
 from ai_kuznica.metadata.domain.candidates import DocumentMetadataDraft
 
@@ -35,12 +43,46 @@ class MetadataCandidateReport(BaseModel):
     has_more: bool
 
 
+class MetadataReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    decision: Literal["approve", "reject"]
+    reviewed_draft: DocumentMetadataDraft | None = None
+    note: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("note")
+    @classmethod
+    def normalize_note(cls, value: str | None) -> str | None:
+        cleaned = value.strip() if value else None
+        return cleaned or None
+
+    @model_validator(mode="after")
+    def require_reviewed_draft_for_approval(self) -> "MetadataReviewRequest":
+        if self.decision == "approve" and self.reviewed_draft is None:
+            raise ValueError("approval requires a reviewed draft")
+        if self.decision == "reject" and self.reviewed_draft is not None:
+            raise ValueError("rejection cannot include an approved draft")
+        return self
+
+
+class MetadataReviewResponse(BaseModel):
+    candidate_id: UUID
+    state: Literal["approved", "rejected"]
+    decided_at: datetime
+    decision_note: str | None
+    reviewed_draft: DocumentMetadataDraft | None
+
+
 def create_metadata_router(
-    repository: MetadataCandidateRepository, sessions: DemoSessions | None
+    repository: MetadataCandidateRepository,
+    sessions: DemoSessions | None,
+    files_root: Path,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["metadata"])
     AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]
-    errors = {status: {"model": ErrorResponse} for status in (401, 403, 422, 503)}
+    errors = {
+        status: {"model": ErrorResponse} for status in (401, 403, 404, 409, 422, 503)
+    }
 
     @router.get("/metadata-candidates", responses=errors)
     def list_pending(
@@ -78,6 +120,65 @@ def create_metadata_router(
                 for item in matches[:limit]
             ],
             has_more=len(matches) > limit,
+        )
+
+    @router.put(
+        "/metadata-candidates/{candidate_id}/decision",
+        responses=errors,
+    )
+    def decide(
+        candidate_id: UUID,
+        request: MetadataReviewRequest,
+        principal: AuthenticatedPrincipal,
+        response: Response,
+    ) -> MetadataReviewResponse:
+        if principal.profile is not Profile.SPECIALIST:
+            raise forbidden()
+        try:
+            result = decide_candidate(
+                MetadataReview(
+                    candidate_id=candidate_id,
+                    decision=request.decision,
+                    reviewer_id=principal.session_id,
+                    reviewed_draft=request.reviewed_draft,
+                    note=request.note,
+                ),
+                repository,
+                files_root,
+            )
+        except CandidateNotFound:
+            raise not_found() from None
+        except CandidateStale:
+            raise ApiError(
+                409,
+                "CANDIDATE_STALE",
+                "Источник изменился или кандидат уже обработан.",
+            ) from None
+        except ReviewSourceUnavailable:
+            raise ApiError(
+                503,
+                "SOURCE_PROCESSING_UNAVAILABLE",
+                "Не удалось проверить оригинал документа.",
+            ) from None
+        except ValueError:
+            raise ApiError(
+                422,
+                "INVALID_EVIDENCE",
+                "Цитаты черновика должны совпадать с указанными страницами оригинала.",
+            ) from None
+        except SQLAlchemyError:
+            raise ApiError(
+                503,
+                "SERVICE_UNAVAILABLE",
+                "Решение эксперта временно не сохранено.",
+            ) from None
+        response.headers["Cache-Control"] = "no-store"
+        return MetadataReviewResponse(
+            candidate_id=result.id,
+            state=result.state,
+            decided_at=result.decided_at,
+            decision_note=result.decision_note,
+            reviewed_draft=result.reviewed_draft,
         )
 
     return router

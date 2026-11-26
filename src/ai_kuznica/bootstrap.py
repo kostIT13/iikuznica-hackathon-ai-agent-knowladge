@@ -106,7 +106,9 @@ def create_app(
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(create_search_router(search, sessions, timezone))
     app.include_router(
-        create_metadata_router(MetadataCandidateRepository(engine), sessions)
+        create_metadata_router(
+            MetadataCandidateRepository(engine), sessions, settings.document_files_root
+        )
     )
     return app
 

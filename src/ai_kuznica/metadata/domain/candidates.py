@@ -1,10 +1,22 @@
 from datetime import date
-from typing import Literal, TypeVar
+from typing import Annotated, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 T = TypeVar("T")
 DocumentStatus = Literal["draft", "active", "archived", "cancelled"]
+
+
+def _parse_iso_date(value: object) -> object:
+    if isinstance(value, str):
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() != value:
+            raise ValueError("date must use YYYY-MM-DD format")
+        return parsed
+    return value
+
+
+IsoDate = Annotated[date, BeforeValidator(_parse_iso_date)]
 
 
 class FieldCandidate[T](BaseModel):
@@ -37,8 +49,8 @@ class DocumentMetadataDraft(BaseModel):
 
     document_type: FieldCandidate[str]
     document_number: FieldCandidate[str]
-    effective_from: FieldCandidate[date]
-    effective_to: FieldCandidate[date]
+    effective_from: FieldCandidate[IsoDate]
+    effective_to: FieldCandidate[IsoDate]
     status: FieldCandidate[DocumentStatus]
     replaces: FieldCandidate[str]
 
