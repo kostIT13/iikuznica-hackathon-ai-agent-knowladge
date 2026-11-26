@@ -113,6 +113,7 @@ src/ai_kuznica/
 | `documents/domain/chunks.py`, `domain/models.py` | `documents/domain/` | Чистые типы редакций, фрагментов, цитат и конфликтов |
 | `documents/application/catalog.py` | `documents/application/` | Авторизованные сценарии карточек документов, истории, конфликтов и выдачи файла |
 | `documents/adapters/postgres/schema.py`, `registry.py`, `publication.py` | `documents/adapters/postgres/` | SQLAlchemy таблицы, чтение разрешённых данных и атомарная публикация |
+| `documents/adapters/postgres/duplicates.py`, `api/routers/document_duplicates.py`, `features/documents/` | `documents` provenance/review | Стабильный source identity и владелец хранятся отдельно от редакций; exact-hash пары становятся кандидатами с аудируемым решением без слияния документов/ACL |
 | `documents/adapters/filesystem/sources.py` | `documents/adapters/filesystem/` | Проверенное чтение локального Markdown и fingerprint источника |
 | `ingestion/manifest/models.py`, `manifest/prepare.py` | `ingestion/manifest/` | Схема/валидация YAML отделена от подготовки пакета документов и правил |
 | `ingestion/chunking/markdown.py`, `indexing/publication.py` | `ingestion/chunking/`, `ingestion/indexing/` | Отдельные стадии разбиения контента и публикации поисковой проекции |

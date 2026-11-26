@@ -47,6 +47,9 @@ class PreparedDocument:
     number: str | None
     profiles: frozenset[Profile]
     versions: tuple[PreparedVersion, ...]
+    owner_id: str | None = None
+    source_system: str | None = None
+    external_id: str | None = None
 
 
 @dataclass(frozen=True)

@@ -74,6 +74,7 @@ class ProcessGraphRepository:
                     document_versions.c.source_sha256
                     == process_stage_candidates.c.source_sha256,
                     document_versions.c.document_status == "active",
+                    documents.c.owner_id.is_not(None),
                     document_acl.c.profile == Profile.SPECIALIST.value,
                 )
             ).one_or_none()

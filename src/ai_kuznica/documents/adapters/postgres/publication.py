@@ -1,3 +1,5 @@
+from uuid import NAMESPACE_URL, uuid5
+
 from sqlalchemy import Connection, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -5,6 +7,7 @@ from ai_kuznica.documents.adapters.postgres.constants import IMPORT_LOCK_ID
 from ai_kuznica.documents.adapters.postgres.schema import (
     chunks,
     document_acl,
+    document_duplicate_candidates,
     document_versions,
     documents,
 )
@@ -28,12 +31,33 @@ def publish_documents(
     citations: list[PublishedCitation] = []
     connection.execute(select(func.pg_advisory_xact_lock(IMPORT_LOCK_ID)))
     for document in prepared:
+        _validate_source_identity(connection, document)
+        document_insert = insert(documents).values(
+            id=document.id,
+            title=document.title,
+            number=document.number,
+            owner_id=document.owner_id,
+            source_system=document.source_system,
+            external_id=document.external_id,
+        )
         connection.execute(
-            insert(documents)
-            .values(id=document.id, title=document.title, number=document.number)
-            .on_conflict_do_update(
+            document_insert.on_conflict_do_update(
                 index_elements=[documents.c.id],
-                set_={"title": document.title, "number": document.number},
+                set_={
+                    "title": document_insert.excluded.title,
+                    "number": document_insert.excluded.number,
+                    "owner_id": func.coalesce(
+                        document_insert.excluded.owner_id, documents.c.owner_id
+                    ),
+                    "source_system": func.coalesce(
+                        document_insert.excluded.source_system,
+                        documents.c.source_system,
+                    ),
+                    "external_id": func.coalesce(
+                        document_insert.excluded.external_id,
+                        documents.c.external_id,
+                    ),
+                },
             )
         )
         profiles = sorted(profile.value for profile in document.profiles)
@@ -56,7 +80,80 @@ def publish_documents(
             )
         for version in document.versions:
             citations.extend(_publish_version(connection, document, version))
+            _record_duplicate_candidates(connection, version.id)
     return citations
+
+
+def _validate_source_identity(
+    connection: Connection, document: PreparedDocument
+) -> None:
+    current = connection.execute(
+        select(documents.c.source_system, documents.c.external_id).where(
+            documents.c.id == document.id
+        )
+    ).one_or_none()
+    if (
+        current
+        and document.source_system
+        and (
+            current.source_system not in (None, document.source_system)
+            or current.external_id not in (None, document.external_id)
+        )
+    ):
+        raise ValueError(
+            f"Source identity changed for {document.id}; review the mapping explicitly"
+        )
+    if document.source_system and document.external_id:
+        owner = connection.execute(
+            select(documents.c.id).where(
+                documents.c.source_system == document.source_system,
+                documents.c.external_id == document.external_id,
+                documents.c.id != document.id,
+            )
+        ).scalar_one_or_none()
+        if owner is not None:
+            raise ValueError(
+                f"External source identity already belongs to document {owner}"
+            )
+
+
+def _record_duplicate_candidates(connection: Connection, version_id: str) -> None:
+    version = connection.execute(
+        select(document_versions.c.source_sha256).where(
+            document_versions.c.id == version_id
+        )
+    ).one_or_none()
+    if version is None or version.source_sha256 is None:
+        return
+    matches = connection.execute(
+        select(document_versions.c.id)
+        .where(
+            document_versions.c.source_sha256 == version.source_sha256,
+            document_versions.c.id != version_id,
+            document_versions.c.published.is_(True),
+        )
+        .order_by(document_versions.c.id)
+    ).scalars()
+    for match_id in matches:
+        left, right = sorted((version_id, match_id))
+        candidate_id = uuid5(
+            NAMESPACE_URL, f"urn:ai-kuznica:document-duplicate:{left}:{right}"
+        )
+        connection.execute(
+            insert(document_duplicate_candidates)
+            .values(
+                id=candidate_id,
+                left_version_id=left,
+                right_version_id=right,
+                source_sha256=version.source_sha256,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[
+                    document_duplicate_candidates.c.left_version_id,
+                    document_duplicate_candidates.c.right_version_id,
+                ]
+            )
+        )
 
 
 def _publish_version(

@@ -3,6 +3,7 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -24,6 +25,20 @@ documents = Table(
     Column("id", String(100), primary_key=True),
     Column("title", String(500), nullable=False),
     Column("number", String(100)),
+    Column("owner_id", String(200)),
+    Column("source_system", String(100)),
+    Column("external_id", String(300)),
+    CheckConstraint(
+        "(source_system IS NULL) = (external_id IS NULL)",
+        name="ck_documents_source_identity_pair",
+    ),
+    Index(
+        "uq_documents_source_identity",
+        "source_system",
+        "external_id",
+        unique=True,
+        postgresql_where=text("source_system IS NOT NULL AND external_id IS NOT NULL"),
+    ),
 )
 
 document_versions = Table(
@@ -52,6 +67,50 @@ document_versions = Table(
         "('draft', 'active', 'archived', 'cancelled')",
         name="ck_document_versions_document_status",
     ),
+)
+
+document_duplicate_candidates = Table(
+    "document_duplicate_candidates",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column(
+        "left_version_id",
+        ForeignKey("document_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column(
+        "right_version_id",
+        ForeignKey("document_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    ),
+    Column("source_sha256", String(64), nullable=False),
+    Column("state", String(20), nullable=False, server_default="pending"),
+    Column(
+        "detected_at",
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=text("clock_timestamp()"),
+    ),
+    Column("decided_at", DateTime(timezone=True)),
+    Column("decided_by", String(64)),
+    Column("decision_note", String(1000)),
+    CheckConstraint(
+        "left_version_id <> right_version_id",
+        name="ck_document_duplicate_pair_distinct",
+    ),
+    CheckConstraint(
+        "state IN ('pending', 'same_content', 'keep_separate')",
+        name="ck_document_duplicate_state",
+    ),
+    CheckConstraint(
+        "(state = 'pending' AND decided_at IS NULL AND decided_by IS NULL) OR "
+        "(state <> 'pending' AND decided_at IS NOT NULL AND decided_by IS NOT NULL)",
+        name="ck_document_duplicate_decision_audit",
+    ),
+    UniqueConstraint(
+        "left_version_id", "right_version_id", name="uq_document_duplicate_pair"
+    ),
+    Index("ix_document_duplicate_state", "state", "detected_at"),
 )
 
 document_acl = Table(

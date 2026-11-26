@@ -15,6 +15,9 @@ from ai_kuznica.agent.routing.intent import LlmIntentRouter
 from ai_kuznica.api.errors import register_api_errors
 from ai_kuznica.api.routers.chat import create_chat_router
 from ai_kuznica.api.routers.demo import create_demo_router
+from ai_kuznica.api.routers.document_duplicates import (
+    create_document_duplicates_router,
+)
 from ai_kuznica.api.routers.documents import create_documents_router
 from ai_kuznica.api.routers.feedback import create_feedback_router
 from ai_kuznica.api.routers.health import create_health_router
@@ -22,6 +25,9 @@ from ai_kuznica.api.routers.metadata import create_metadata_router
 from ai_kuznica.api.routers.process_stages import create_process_stages_router
 from ai_kuznica.api.routers.search import create_search_router
 from ai_kuznica.config import Settings
+from ai_kuznica.documents.adapters.postgres.duplicates import (
+    DuplicateCandidateRepository,
+)
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.feedback.application.journal import FeedbackJournal
 from ai_kuznica.metadata.adapters.postgres.repository import (
@@ -71,6 +77,11 @@ def create_app(
         sessions = DemoSessions(codes, PostgresSessionStore(engine))
         app.include_router(create_demo_router(sessions))
     registry = DocumentRegistry(engine)
+    app.include_router(
+        create_document_duplicates_router(
+            DuplicateCandidateRepository(engine), sessions
+        )
+    )
     process_graphs = ProcessGraphRepository(engine)
     timezone = ZoneInfo(settings.organization_timezone)
     app.include_router(

@@ -41,12 +41,18 @@ def prepare_manifest(
     )
     document_ids: set[str] = set()
     version_ids: set[str] = set()
+    source_identities: set[tuple[str, str]] = set()
     prepared: list[PreparedDocument] = []
     root = source_root.resolve()
     for document in manifest.documents:
         if document.id in document_ids:
             raise ValueError(f"Duplicate document ID: {document.id}")
         document_ids.add(document.id)
+        if document.source_system and document.external_id:
+            identity = (document.source_system, document.external_id)
+            if identity in source_identities:
+                raise ValueError(f"Duplicate external source identity: {identity[0]}")
+            source_identities.add(identity)
         if not document.allowed_profiles <= manifest.profiles:
             raise ValueError(f"Undeclared access profile for {document.id}")
 
@@ -86,6 +92,9 @@ def prepare_manifest(
                 number=document.number,
                 profiles=document.allowed_profiles,
                 versions=tuple(versions[key] for key in order),
+                owner_id=document.owner_id,
+                source_system=document.source_system,
+                external_id=document.external_id,
             )
         )
     return prepared, _prepare_processes(manifest, prepared)

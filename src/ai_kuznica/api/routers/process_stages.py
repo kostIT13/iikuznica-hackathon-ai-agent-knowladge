@@ -225,7 +225,7 @@ def create_process_stages_router(
             raise ApiError(
                 409,
                 "PROCESS_NOT_PUBLISHABLE",
-                "Нужны подтверждённый черновик и активная редакция с доступом специалиста.",
+                "Нужны подтверждённый черновик, активная редакция, владелец источника и доступ специалиста.",
             )
         response.headers["Cache-Control"] = "no-store"
         return ProcessGraphPublicationResponse(
