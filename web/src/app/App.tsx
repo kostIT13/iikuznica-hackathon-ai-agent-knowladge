@@ -7,6 +7,7 @@ import { EditionConflictReport } from "../features/sources/ui/EditionConflictRep
 import { MetadataReviewWorkspace } from "../features/metadata/ui/MetadataReviewWorkspace";
 import { ProcessStageReviewWorkspace } from "../features/processes/ui/ProcessStageReviewWorkspace";
 import { ProcessWizardWorkspace } from "../features/processes/ui/ProcessWizardWorkspace";
+import { ContractReviewWorkspace } from "../features/contract-review/ui/ContractReviewWorkspace";
 import { DuplicateReviewWorkspace } from "../features/documents/ui/DuplicateReviewWorkspace";
 import { QualityQueue } from "../features/quality/ui/QualityQueue";
 import type { Profile } from "../entities/session";
@@ -16,7 +17,7 @@ const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник",
 
 export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [view, setView] = useState<"chat" | "wizard" | "metadata" | "processes" | "duplicates" | "quality">("chat");
+  const [view, setView] = useState<"chat" | "wizard" | "contract" | "metadata" | "processes" | "duplicates" | "quality">("chat");
   const [expired, setExpired] = useState(false);
   const [activity, setActivity] = useState(0);
   const [logoutError, setLogoutError] = useState("");
@@ -56,6 +57,7 @@ export function App() {
       <main className="shell">
         <header className="page-heading">
           <h1>{view === "wizard" ? "Мастер процесса"
+            : view === "contract" ? "Проверка договора"
             : profile === "specialist" && view === "metadata" ? "Проверка метаданных"
             : profile === "specialist" && view === "processes" ? "Проверка этапов процессов"
             : profile === "specialist" && view === "duplicates" ? "Совпадения источников"
@@ -63,6 +65,8 @@ export function App() {
             : "Вопросы по документам"}</h1>
           <p className="muted">{view === "wizard"
             ? "Пройдите опубликованный процесс по этапам и сверяйте действия с регламентом."
+            : view === "contract"
+              ? "Сверьте формулировки проекта с доступными и действующими положениями регламентов."
             : profile === "specialist" && view === "metadata"
             ? "Проверяйте предложения по документам и применяйте подтверждённые данные к редакциям."
             : profile === "specialist" && view === "processes"
@@ -82,6 +86,8 @@ export function App() {
                 aria-pressed={view === "chat"} onClick={() => setView("chat")}>Вопросы</button>
               <button type="button" className={view === "wizard" ? "primary" : "secondary"}
                 aria-pressed={view === "wizard"} onClick={() => setView("wizard")}>Мастер процесса</button>
+              <button type="button" className={view === "contract" ? "primary" : "secondary"}
+                aria-pressed={view === "contract"} onClick={() => setView("contract")}>Проверка договора</button>
               {profile === "specialist" && <>
               <button type="button" className={view === "metadata" ? "primary" : "secondary"}
                 aria-pressed={view === "metadata"} onClick={() => setView("metadata")}>Проверка метаданных</button>
@@ -95,6 +101,8 @@ export function App() {
             </nav>
             {view === "wizard" ? (
               <ProcessWizardWorkspace profile={profile} onSessionExpired={onSessionExpired} />
+            ) : view === "contract" ? (
+              <ContractReviewWorkspace profile={profile} onSessionExpired={onSessionExpired} />
             ) : profile === "specialist" && view === "metadata" ? (
               <MetadataReviewWorkspace onSessionExpired={onSessionExpired} />
             ) : profile === "specialist" && view === "processes" ? (

@@ -262,6 +262,45 @@ blockquote { border-inline-start: 3px solid var(--accent); border-radius: 0 0.65
   .process-wizard > .panel-heading { flex-direction: column; }
   .process-navigation button { flex: 1; }
 }
+
+.contract-review { display: grid; gap: 1.25rem; padding: clamp(1rem, 3vw, 1.5rem); }
+.contract-review > .panel-heading, .review-report-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.contract-review > .panel-heading h2 { margin: 0.25rem 0 0.5rem; font-size: clamp(1.35rem, 2.5vw, 1.8rem); }
+.contract-review-form { display: grid; justify-items: start; gap: 0.65rem; padding: 1rem; border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface-soft); }
+.contract-review-form input[type="file"] { max-width: 100%; padding: 0.55rem; border: 1px solid var(--line-strong); border-radius: 0.5rem; background: var(--surface); }
+.contract-review-actions, .contract-report-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.review-report { display: grid; gap: 1rem; }
+.review-report-heading h3 { color: var(--navy); font-size: 1.4rem; }
+.review-scope-note { padding: 0.85rem 1rem; border-inline-start: 3px solid var(--accent); border-radius: 0.4rem; background: var(--accent-soft); line-height: 1.55; }
+.review-findings { display: grid; gap: 0.85rem; }
+.review-finding { display: grid; gap: 0.7rem; padding: clamp(0.85rem, 2vw, 1.25rem); border: 1px solid var(--line); border-radius: 0.8rem; background: var(--surface); }
+.review-finding--deviation { border-inline-start: 4px solid var(--accent); }
+.review-finding--not_verifiable { border-inline-start: 4px solid #a36a00; }
+.review-finding-heading { display: flex; align-items: flex-start; gap: 0.7rem; }
+.review-finding-heading > div { display: grid; gap: 0.55rem; }
+.review-finding-heading h4 { color: var(--navy); font-size: 1rem; line-height: 1.5; }
+.review-number { display: grid; flex: 0 0 1.8rem; width: 1.8rem; aspect-ratio: 1; place-items: center; border-radius: 50%; color: var(--navy); background: var(--surface-blue); font-weight: 700; }
+.review-status { display: inline-flex; width: fit-content; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.review-status--compliant { color: var(--success); background: #eaf6ef; }
+.review-status--deviation { color: var(--error); background: var(--accent-soft); }
+.review-status--not_verifiable { color: #785000; background: #fff5d9; }
+.review-status-explainer, .review-evidence-locator { color: var(--muted); font-size: 0.875rem; }
+.review-evidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.review-evidence { min-width: 0; padding: 0.85rem; border: 1px solid var(--line); border-radius: 0.65rem; background: var(--surface-soft); }
+.review-evidence h5 { margin: 0 0 0.65rem; color: var(--navy); font-size: 0.9rem; }
+.review-source-quote, .review-policy-evidence { display: grid; gap: 0.4rem; }
+.review-source-quote + .review-source-quote, .review-policy-evidence + .review-policy-evidence { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.review-evidence blockquote { padding-inline-start: 0.75rem; border-inline-start: 2px solid var(--line-strong); font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
+.review-policy-source { display: grid; gap: 0.3rem; margin-top: 0.35rem; font-size: 0.85rem; }
+.review-policy-source a { color: var(--accent-strong); font-weight: 650; }
+.text-button { justify-self: start; padding: 0; border: 0; color: var(--accent-strong); background: transparent; font-weight: 650; text-decoration: underline; cursor: pointer; }
+.review-limitation { padding: 0.75rem; border-radius: 0.55rem; color: #644600; background: #fff8e6; line-height: 1.5; }
+@media (max-width: 720px) {
+  .contract-review > .panel-heading, .review-report-heading { flex-direction: column; }
+  .review-evidence-grid { grid-template-columns: 1fr; }
+  .contract-report-actions { width: 100%; }
+  .contract-report-actions button { flex: 1; }
+}
 .health { margin-top: 1.5rem; color: var(--muted); }
 .health summary { width: fit-content; cursor: pointer; color: var(--navy); }
 .health-body { display: grid; justify-items: start; gap: 0.65rem; margin-top: 0.7rem; }
