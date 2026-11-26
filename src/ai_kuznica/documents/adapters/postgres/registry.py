@@ -49,6 +49,7 @@ class DocumentRegistry:
                 chunks.c.excerpt,
                 chunks.c.subsection,
                 chunks.c.table_rows,
+                chunks.c.locator_part.label("part"),
                 parent_chunk.c.excerpt.label("parent_excerpt"),
             )
             .join(chunks, chunks.c.version_id == document_versions.c.id)

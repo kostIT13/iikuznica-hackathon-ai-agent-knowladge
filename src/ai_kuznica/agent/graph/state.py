@@ -22,6 +22,7 @@ class WorkflowInput:
     as_of: date
     entity: str | None
     amount: Decimal | None
+    process_scope: str | None = None
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,10 @@ class WorkflowResult:
     summary: str | None = None
     generation_source_ids: tuple[UUID, ...] = ()
     decision_trace: tuple[RuleStep, ...] = ()
+    clarification_field: str | None = None
+    clarification_question: str | None = None
+    suggested_values: tuple[str, ...] = ()
+    answer_mode: str | None = None
 
 
 class State(TypedDict, total=False):

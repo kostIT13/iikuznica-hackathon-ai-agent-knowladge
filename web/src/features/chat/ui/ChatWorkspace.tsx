@@ -32,7 +32,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [date, setDate] = useState("");
-  const [amount, setAmount] = useState("");
+  const [clarificationValue, setClarificationValue] = useState("");
   const [selection, setSelection] = useState<SourceSelection | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<Submission | null>(null);
@@ -77,7 +77,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
       onActivity();
       if (!submission.replayClarificationId) {
         setQuestion("");
-        setAmount("");
+        setClarificationValue("");
       }
     } catch (error) {
       if (request.signal.aborted) return;
@@ -100,7 +100,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     event.preventDefault();
     const client_message_id = crypto.randomUUID();
     if (clarification && latestTurn) {
-      const value = amount.trim();
+      const value = clarificationValue.trim();
       if (value) void submit({
         text: value,
         question: { text: latestTurn.question.text, clarificationValue: value },
@@ -184,11 +184,16 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
         <form className="composer" onSubmit={onSubmit}>
           {clarification ? (
             <>
-              <label htmlFor="amount">Сумма договора, ₽</label>
+              <label htmlFor="clarification-value">{clarification.field === "amount" ? "Сумма договора, ₽" : "Подразделение или процесс"}</label>
               <input
-                id="amount" value={amount} onChange={(event) => setAmount(event.target.value)}
-                placeholder="Например, 5 млн" maxLength={500} required disabled={!!pending}
+                id="clarification-value" value={clarificationValue} onChange={(event) => setClarificationValue(event.target.value)}
+                placeholder={clarification.field === "amount" ? "Например, 5 млн" : "Например, Дирекция ИБ"}
+                maxLength={500} required disabled={!!pending}
               />
+              {!!clarification.suggested_values?.length && <div className="clarification-options" aria-label="Возможные варианты">
+                {clarification.suggested_values.map((value) => <button key={value} type="button" className="secondary"
+                  onClick={() => setClarificationValue(value)} disabled={!!pending}>{value}</button>)}
+              </div>}
             </>
           ) : (
             <>
@@ -255,6 +260,39 @@ function Answer({ result, selectedId, showSource }: {
   return (
     <div className="assistant-answer" data-status={result.status}>
       <p className="answer-text">{text}</p>
+      {!!result.sub_results?.length && (
+        <ol className="composite-results">
+          {result.sub_results.map((part, index) => (
+            <li key={`${index}-${part.question}`} data-status={part.status}>
+              <strong>{part.question}</strong>
+              <p>{part.summary || (part.status === "answered" && part.role
+                ? `Договор подписывает ${part.role}.`
+                : part.status === "needs_clarification"
+                  ? "Для этой части требуется уточнение."
+                  : part.status === "search_only"
+                    ? "Найдены выдержки из документов, но подтверждённый ответ не сформирован."
+                    : part.status === "conflicting_sources"
+                      ? "Для этой части обнаружен конфликт источников."
+                      : "Недостаточно подтверждённых оснований.")}</p>
+              {!!part.citations.length && (
+                <div className="citation-list">
+                  {part.citations.map((citation) => (
+                    <button key={citation.chunk_id} className="citation" type="button"
+                      aria-pressed={selectedId === citation.chunk_id}
+                      onClick={() => showSource(citation.chunk_id)}>
+                      <span>{citation.document_number ?? citation.document_title}</span>
+                      <span>{locatorLabel(citation.locator)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {result.escalated_for_review && (
+        <p className="muted" role="status">Передали вопрос специалисту на проверку. Проверенный ответ появится после экспертного подтверждения.</p>
+      )}
       <p className="answer-conditions">
         На {formatDate(result.as_of)}
         {conditions.legal_entity && " · " + conditions.legal_entity}

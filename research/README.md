@@ -31,6 +31,21 @@ Live evaluation запускается по расписанию или вруч
 - [Техническое исследование импорта DOCX/PDF/OCR через Docling](ingestion/docling-integration.md)
 - [Smoke-run Docling на synthetic DOCX, PDF и OCR scan](ingestion/runs/docling-fixtures-20261126T080100Z.json)
 
+## Project scope
+
+- [Структурная оценка новых регламентов и критериев хакатона](project-scope/source-material-assessment.md)
+- [Проектирование acceptance corpus](project-scope/acceptance-corpus-design.md)
+
+## Processes
+
+- [Извлечение черновиков нумерованных этапов](processes/stage-extraction.md)
+- [Архитектура process graph и deterministic stage answers](processes/process-graph-design.md)
+- [Provenance и безопасная дедупликация](processes/document-provenance-and-deduplication.md)
+
+## Scope decisions
+
+- [Отложенная корпоративная идентификация для синтетического MVP](identity/enterprise-identity-scope.md)
+
 ## Compose
 
 - [Сборка и smoke-run полного Compose-стенда](compose/runs/full-stack-20261126T085600Z.json)
@@ -41,6 +56,7 @@ Live evaluation запускается по расписанию или вруч
 - [Сквозная проверка метаданных и результаты LLM smoke](metadata/runs/metadata-e2e-20261126T050855Z.json)
 - [Совместимость Qwen structured output](metadata/runs/qwen-structured-output-compat-20261126T073421Z.json)
 - [Успешный Qwen extraction и API round-trip](metadata/runs/metadata-live-20261126T074524Z.json)
+- [Неподтверждённый browser smoke рабочего места метаданных](metadata/runs/metadata-ui-smoke-20261126T094523Z.json)
 
 ## Agent
 

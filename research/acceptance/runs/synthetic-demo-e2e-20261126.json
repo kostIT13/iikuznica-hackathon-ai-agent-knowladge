@@ -1,0 +1,54 @@
+{
+  "run_date": "2026-11-26",
+  "scope": "Full existing browser E2E suite plus targeted quality lifecycle integration on the synthetic demo corpus.",
+  "source_policy": {
+    "corpus": "fixtures/demo only",
+    "provided_hackathon_documents_used": false,
+    "provided_hackathon_documents_sent_to_llm": false,
+    "llm_api_configured_in_process_environment": false,
+    "reason": "docs/examples/evals/hackathon/acceptance.json remains draft_pending_source_metadata_and_owner_review and declares llm_calls_allowed=false"
+  },
+  "preparation": {
+    "postgres": "Docker Compose PostgreSQL started locally",
+    "migration_head": "0019",
+    "ingestion": {
+      "command": "python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml",
+      "documents": 15,
+      "versions": 18,
+      "chunks": 18,
+      "citations": 18
+    }
+  },
+  "browser_e2e": {
+    "command": "pnpm --dir web exec playwright test --reporter=line --workers=1",
+    "browser": "Microsoft Edge",
+    "projects": ["desktop", "mobile"],
+    "passed": 26,
+    "failed": 0,
+    "covered": [
+      "grounded answer with source citation",
+      "clarification and historical date behavior",
+      "edition conflict without automatic selection",
+      "specialist quality lifecycle UI"
+    ]
+  },
+  "quality_integration": {
+    "command": "python -m pytest tests/unit/quality tests/integration/quality",
+    "passed": 6,
+    "failed": 0,
+    "covered": [
+      "unanswered run capture into specialist queue",
+      "publication of a source-backed verified answer",
+      "exact repeat retrieves the reviewed answer",
+      "revision, expiry, review, retirement and dismissal audit"
+    ]
+  },
+  "repairs_during_run": [
+    "Updated feedback E2E to use the current sign-out button label.",
+    "Fixed metadata apply UI so its success message survives the update without unmounting the selected candidate."
+  ],
+  "limitations": [
+    "The provided DOCX-based acceptance corpus has not been reviewed for owners, ACLs, version IDs or effective dates; source-based questions remain gated.",
+    "Clarification coverage uses the synthetic signatory and edition-conflict journeys; DOCX-specific department ambiguity remains pending approved source metadata."
+  ]
+}

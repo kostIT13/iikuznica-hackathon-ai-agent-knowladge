@@ -1,3 +1,5 @@
+from uuid import NAMESPACE_URL, uuid5
+
 from sqlalchemy import Connection, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
@@ -5,6 +7,7 @@ from ai_kuznica.documents.adapters.postgres.constants import IMPORT_LOCK_ID
 from ai_kuznica.documents.adapters.postgres.schema import (
     chunks,
     document_acl,
+    document_duplicate_candidates,
     document_versions,
     documents,
 )
@@ -15,6 +18,7 @@ from ai_kuznica.documents.domain.chunks import (
     PublishedCitation,
     child_chunk_id,
     chunk_index_text,
+    numbered_section_chunk_id,
     page_chunk_id,
     section_chunk_id,
     section_identity,
@@ -27,12 +31,33 @@ def publish_documents(
     citations: list[PublishedCitation] = []
     connection.execute(select(func.pg_advisory_xact_lock(IMPORT_LOCK_ID)))
     for document in prepared:
+        _validate_source_identity(connection, document)
+        document_insert = insert(documents).values(
+            id=document.id,
+            title=document.title,
+            number=document.number,
+            owner_id=document.owner_id,
+            source_system=document.source_system,
+            external_id=document.external_id,
+        )
         connection.execute(
-            insert(documents)
-            .values(id=document.id, title=document.title, number=document.number)
-            .on_conflict_do_update(
+            document_insert.on_conflict_do_update(
                 index_elements=[documents.c.id],
-                set_={"title": document.title, "number": document.number},
+                set_={
+                    "title": document_insert.excluded.title,
+                    "number": document_insert.excluded.number,
+                    "owner_id": func.coalesce(
+                        document_insert.excluded.owner_id, documents.c.owner_id
+                    ),
+                    "source_system": func.coalesce(
+                        document_insert.excluded.source_system,
+                        documents.c.source_system,
+                    ),
+                    "external_id": func.coalesce(
+                        document_insert.excluded.external_id,
+                        documents.c.external_id,
+                    ),
+                },
             )
         )
         profiles = sorted(profile.value for profile in document.profiles)
@@ -55,7 +80,80 @@ def publish_documents(
             )
         for version in document.versions:
             citations.extend(_publish_version(connection, document, version))
+            _record_duplicate_candidates(connection, version.id)
     return citations
+
+
+def _validate_source_identity(
+    connection: Connection, document: PreparedDocument
+) -> None:
+    current = connection.execute(
+        select(documents.c.source_system, documents.c.external_id).where(
+            documents.c.id == document.id
+        )
+    ).one_or_none()
+    if (
+        current
+        and document.source_system
+        and (
+            current.source_system not in (None, document.source_system)
+            or current.external_id not in (None, document.external_id)
+        )
+    ):
+        raise ValueError(
+            f"Source identity changed for {document.id}; review the mapping explicitly"
+        )
+    if document.source_system and document.external_id:
+        owner = connection.execute(
+            select(documents.c.id).where(
+                documents.c.source_system == document.source_system,
+                documents.c.external_id == document.external_id,
+                documents.c.id != document.id,
+            )
+        ).scalar_one_or_none()
+        if owner is not None:
+            raise ValueError(
+                f"External source identity already belongs to document {owner}"
+            )
+
+
+def _record_duplicate_candidates(connection: Connection, version_id: str) -> None:
+    version = connection.execute(
+        select(document_versions.c.source_sha256).where(
+            document_versions.c.id == version_id
+        )
+    ).one_or_none()
+    if version is None or version.source_sha256 is None:
+        return
+    matches = connection.execute(
+        select(document_versions.c.id)
+        .where(
+            document_versions.c.source_sha256 == version.source_sha256,
+            document_versions.c.id != version_id,
+            document_versions.c.published.is_(True),
+        )
+        .order_by(document_versions.c.id)
+    ).scalars()
+    for match_id in matches:
+        left, right = sorted((version_id, match_id))
+        candidate_id = uuid5(
+            NAMESPACE_URL, f"urn:ai-kuznica:document-duplicate:{left}:{right}"
+        )
+        connection.execute(
+            insert(document_duplicate_candidates)
+            .values(
+                id=candidate_id,
+                left_version_id=left,
+                right_version_id=right,
+                source_sha256=version.source_sha256,
+            )
+            .on_conflict_do_nothing(
+                index_elements=[
+                    document_duplicate_candidates.c.left_version_id,
+                    document_duplicate_candidates.c.right_version_id,
+                ]
+            )
+        )
 
 
 def _publish_version(
@@ -88,6 +186,21 @@ def _publish_version(
         )
         for section in version.sections
     ]
+    for section, parent in zip(version.sections, citations, strict=True):
+        citations.extend(
+            PublishedCitation(
+                version.id,
+                child.source_number,
+                numbered_section_chunk_id(
+                    version.id,
+                    child.source_page or section.page or 1,
+                    child.source_number or "unknown",
+                    child.source_part or 1,
+                ),
+                child.source_page,
+            )
+            for child in section.numbered_children
+        )
 
     if previous is None:
         connection.execute(
@@ -95,7 +208,10 @@ def _publish_version(
                 id=version.id, document_id=document.id, **values
             )
         )
-        connection.execute(chunks.insert(), _chunk_rows(document, version, citations))
+        connection.execute(
+            chunks.insert(),
+            _chunk_rows(document, version, citations[: len(version.sections)]),
+        )
         return citations
 
     if previous.document_id != document.id:
@@ -113,6 +229,7 @@ def _publish_version(
             chunks.c.parent_chunk_id,
             chunks.c.subsection,
             chunks.c.table_rows,
+            chunks.c.locator_part,
             chunks.c.index_text,
         )
         .where(chunks.c.version_id == version.id)
@@ -121,7 +238,9 @@ def _publish_version(
     parents = [row for row in saved if row.parent_chunk_id is None]
     expected_parents = [
         (item.chunk_id, section.number, section.page, section.excerpt)
-        for item, section in zip(citations, version.sections, strict=True)
+        for item, section in zip(
+            citations[: len(version.sections)], version.sections, strict=True
+        )
     ]
     if [
         (row.id, row.section, row.page, row.excerpt) for row in parents
@@ -130,19 +249,30 @@ def _publish_version(
             f"Stored sections differ for {version.id}; create a new version ID"
         )
 
-    expected_rows = _chunk_rows(document, version, citations)
+    expected_rows = _chunk_rows(document, version, citations[: len(version.sections)])
     if previous.chunking_version < version.chunking_version:
         if (
-            previous.chunking_version != 1
+            previous.chunking_version not in (1, 2)
             or version.chunking_version != CHUNKING_VERSION
-            or len(saved) != len(parents)
+            or (previous.chunking_version == 1 and len(saved) != len(parents))
         ):
             raise ValueError(
                 f"Unsupported chunking upgrade for {version.id}: "
                 f"{previous.chunking_version} -> {version.chunking_version}"
             )
+        expected_by_id = {row["id"]: row for row in expected_rows}
+        saved_ids = {row.id for row in saved}
+        if any(
+            chunk_id not in expected_by_id and saved_by_id_row.parent_chunk_id is None
+            for chunk_id, saved_by_id_row in ((row.id, row) for row in saved)
+        ):
+            raise ValueError(
+                f"Stored sections differ for {version.id}; create a new version ID"
+            )
         child_rows = [
-            row for row in expected_rows if row["parent_chunk_id"] is not None
+            row
+            for row in expected_rows
+            if row["parent_chunk_id"] is not None and row["id"] not in saved_ids
         ]
         if child_rows:
             connection.execute(chunks.insert(), child_rows)
@@ -153,6 +283,14 @@ def _publish_version(
                     .where(chunks.c.id == row["id"])
                     .values(index_text=row["index_text"])
                 )
+        if previous.chunking_version == 2 and version.chunking_version == 3:
+            for row in expected_rows:
+                if row["parent_chunk_id"] is None:
+                    connection.execute(
+                        chunks.update()
+                        .where(chunks.c.id == row["id"])
+                        .values(index_text=row["index_text"])
+                    )
         connection.execute(
             document_versions.update()
             .where(document_versions.c.id == version.id)
@@ -180,6 +318,12 @@ def _publish_version(
         ):
             raise ValueError(
                 f"Stored sections differ for {version.id}; create a new version ID"
+            )
+        for row in expected_rows:
+            connection.execute(
+                chunks.update()
+                .where(chunks.c.id == row["id"])
+                .values(locator_part=row["locator_part"])
             )
     else:
         raise ValueError(
@@ -216,6 +360,7 @@ def _chunk_rows(
                 "parent_chunk_id": None,
                 "subsection": None,
                 "table_rows": None,
+                "locator_part": None,
                 "index_text": chunk_index_text(document, section),
             }
         )
@@ -233,6 +378,31 @@ def _chunk_rows(
                     "parent_chunk_id": citation.chunk_id,
                     "subsection": child.subsection,
                     "table_rows": child.table_rows,
+                    "locator_part": None,
+                    "index_text": chunk_index_text(document, section, child),
+                }
+            )
+            child_position += 1
+        for child in section.numbered_children:
+            page = child.source_page or section.page or 1
+            chunk_id = numbered_section_chunk_id(
+                version.id,
+                page,
+                child.source_number or "unknown",
+                child.source_part or 1,
+            )
+            rows.append(
+                {
+                    "id": chunk_id,
+                    "version_id": version.id,
+                    "position": len(version.sections) + child_position,
+                    "section": child.source_number,
+                    "page": child.source_page,
+                    "excerpt": child.excerpt,
+                    "parent_chunk_id": citation.chunk_id,
+                    "subsection": child.source_title,
+                    "table_rows": None,
+                    "locator_part": child.source_part,
                     "index_text": chunk_index_text(document, section, child),
                 }
             )

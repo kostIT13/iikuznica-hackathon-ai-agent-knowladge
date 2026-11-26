@@ -1,0 +1,56 @@
+{
+  "description": "Synthetic regression examples for verified-answer lifecycle. These are acceptance scenarios, not source-based corporate answers.",
+  "review_period_days": 90,
+  "cases": [
+    {
+      "id": "published-answer-available-before-review",
+      "given": {"published_at": "2026-01-01", "review_due": "2026-04-01", "retired_at": null, "citation_active": true, "profile_allowed": true, "query_matches_exactly": true},
+      "as_of": "2026-03-31",
+      "expected": "verified_answer"
+    },
+    {
+      "id": "review-deadline-excludes-answer",
+      "given": {"review_due": "2026-04-01", "retired_at": null, "citation_active": true, "profile_allowed": true, "query_matches_exactly": true},
+      "as_of": "2026-04-01",
+      "expected": "normal_retrieval_or_safe_refusal"
+    },
+    {
+      "id": "retired-answer-never-matches",
+      "given": {"review_due": "2026-12-31", "retired_at": "2026-03-01T10:00:00Z", "citation_active": true, "profile_allowed": true, "query_matches_exactly": true},
+      "as_of": "2026-03-02",
+      "expected": "normal_retrieval_or_safe_refusal"
+    },
+    {
+      "id": "expired-citation-excludes-answer",
+      "given": {"review_due": "2026-12-31", "retired_at": null, "citation_active": false, "profile_allowed": true, "query_matches_exactly": true},
+      "as_of": "2026-03-02",
+      "expected": "normal_retrieval_or_safe_refusal"
+    },
+    {
+      "id": "revision-supersedes-previous-and-keeps-history",
+      "action": "publish_revision",
+      "given": {"current_revision": 1, "current_answer_active": true, "all_citations_active_and_visible": true},
+      "expected": {"new_revision": 2, "previous_revision_available_for_audit": true, "previous_revision_used_for_answers": false}
+    },
+    {
+      "id": "review-renews-only-with-active-evidence",
+      "action": "specialist_review",
+      "given": {"retired_at": null, "all_citations_active_and_visible": true},
+      "as_of": "2026-03-02",
+      "expected": {"review_due": "2026-05-31", "audit_reviewer_required": true}
+    },
+    {
+      "id": "review-rejected-after-source-expiry",
+      "action": "specialist_review",
+      "given": {"retired_at": null, "all_citations_active_and_visible": false},
+      "as_of": "2026-03-02",
+      "expected": "conflict_and_no_deadline_extension"
+    },
+    {
+      "id": "dismissal-requires-reason-and-audit",
+      "action": "dismiss_quality_issue",
+      "given": {"issue_state": "open", "reason": "not a knowledge gap"},
+      "expected": {"issue_state": "dismissed", "closed_by_required": true, "closed_at_required": true, "reason_required": true}
+    }
+  ]
+}

@@ -6,8 +6,8 @@ import httpx
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 
-from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
+from ai_kuznica.access.ports.sessions import PrincipalResolver
 from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ApiError, ErrorResponse
 from ai_kuznica.api.schemas.citations import CitationResponse, render_citation
@@ -22,7 +22,7 @@ class SearchResponse(BaseModel):
 
 
 def create_search_router(
-    search: DocumentSearch, sessions: DemoSessions | None, timezone: ZoneInfo
+    search: DocumentSearch, sessions: PrincipalResolver | None, timezone: ZoneInfo
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["search"])
     AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]

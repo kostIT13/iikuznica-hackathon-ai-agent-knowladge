@@ -1,0 +1,1 @@
+"""Quality queue domain types."""

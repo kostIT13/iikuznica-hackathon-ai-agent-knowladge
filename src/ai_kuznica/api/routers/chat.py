@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
-from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
+from ai_kuznica.access.ports.sessions import PrincipalResolver
 from ai_kuznica.agent.application.chat import (
     Chat,
     ClarificationAnswer,
@@ -62,7 +62,7 @@ class ClarificationRequest(ChatRequest):
 
 
 def create_chat_router(
-    chat: Chat, sessions: DemoSessions | None, timezone: ZoneInfo
+    chat: Chat, sessions: PrincipalResolver | None, timezone: ZoneInfo
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["chat"])
     AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]
@@ -119,8 +119,11 @@ def _render(run: CompletedRun, today: date) -> dict:
         "run_id": str(result.run_id),
         "conversation_id": str(result.conversation_id),
         "status": result.status,
+        "escalated_for_review": result.escalated_for_review,
         "as_of": result.as_of.isoformat(),
-        "generation_mode": "api"
+        "generation_mode": result.answer_mode
+        if result.answer_mode
+        else "api"
         if result.summary
         else "template"
         if result.role
@@ -131,6 +134,24 @@ def _render(run: CompletedRun, today: date) -> dict:
             for citation in run.citations
         ],
     }
+    if result.sub_results:
+        citations_by_id = {str(item.chunk_id): item for item in run.citations}
+        rendered["sub_results"] = [
+            {
+                "question": part.question,
+                "status": part.status,
+                "summary": part.summary,
+                "role": part.role,
+                "citations": [
+                    render_citation(citations_by_id[str(chunk_id)], today).model_dump(
+                        mode="json", exclude_unset=True
+                    )
+                    for chunk_id in part.citation_ids
+                    if str(chunk_id) in citations_by_id
+                ],
+            }
+            for part in result.sub_results
+        ]
     if result.summary:
         rendered["answer"] = {"summary": result.summary}
     elif result.role:
@@ -145,8 +166,10 @@ def _render(run: CompletedRun, today: date) -> dict:
     if result.clarification_id:
         rendered["clarification"] = {
             "id": str(result.clarification_id),
-            "field": "amount",
-            "question": "На какую сумму заключается договор в рублях?",
+            "field": result.clarification_field or "amount",
+            "question": result.clarification_question
+            or "На какую сумму заключается договор в рублях?",
+            "suggested_values": result.suggested_values,
         }
     return rendered
 

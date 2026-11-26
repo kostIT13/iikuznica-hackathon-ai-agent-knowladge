@@ -4,7 +4,8 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from ai_kuznica.access.domain.models import Profile
 
-CHUNKING_VERSION = 2
+CHUNKING_VERSION = 3
+LEGACY_CHILD_CHUNKING_VERSION = 2
 
 
 @dataclass(frozen=True)
@@ -12,6 +13,10 @@ class SectionChunk:
     excerpt: str
     subsection: str | None = None
     table_rows: str | None = None
+    source_number: str | None = None
+    source_title: str | None = None
+    source_page: int | None = None
+    source_part: int | None = None
 
 
 @dataclass(frozen=True)
@@ -20,6 +25,7 @@ class Section:
     excerpt: str
     children: tuple[SectionChunk, ...] = ()
     page: int | None = None
+    numbered_children: tuple[SectionChunk, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -41,6 +47,9 @@ class PreparedDocument:
     number: str | None
     profiles: frozenset[Profile]
     versions: tuple[PreparedVersion, ...]
+    owner_id: str | None = None
+    source_system: str | None = None
+    external_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -70,7 +79,18 @@ def section_identity(section: Section) -> str:
 def child_chunk_id(version_id: str, section: str, position: int) -> UUID:
     return uuid5(
         NAMESPACE_URL,
-        f"urn:ai-kuznica:chunk:v{CHUNKING_VERSION}:{version_id}:{section}:{position}",
+        f"urn:ai-kuznica:chunk:v{LEGACY_CHILD_CHUNKING_VERSION}:"
+        f"{version_id}:{section}:{position}",
+    )
+
+
+def numbered_section_chunk_id(
+    version_id: str, page: int, section: str, part: int
+) -> UUID:
+    return uuid5(
+        NAMESPACE_URL,
+        f"urn:ai-kuznica:chunk:v{CHUNKING_VERSION}:{version_id}:"
+        f"page:{page}:section:{section}:part:{part}",
     )
 
 
@@ -86,6 +106,10 @@ def chunk_index_text(
         context.append(f"Пункт: {section.number}.")
     if section.page is not None:
         context.append(f"Страница: {section.page}.")
+    if child and child.source_number is not None:
+        context.append(f"Пункт источника: {child.source_number}.")
+        if child.source_title:
+            context.append(f"Заголовок пункта: {child.source_title}.")
     if child and child.subsection:
         context.append(f"Подраздел: {child.subsection}.")
     if child and child.table_rows:

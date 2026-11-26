@@ -8,8 +8,8 @@ from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
+from ai_kuznica.access.ports.sessions import PrincipalResolver
 from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ErrorResponse, not_found
 from ai_kuznica.api.schemas.citations import (
@@ -100,7 +100,7 @@ def _render_conflict(conflict: EditionConflict) -> ConflictResponse:
 
 def create_documents_router(
     registry: DocumentRegistry,
-    sessions: DemoSessions | None,
+    sessions: PrincipalResolver | None,
     source_root: Path,
     timezone: ZoneInfo,
 ) -> APIRouter:

@@ -6,6 +6,7 @@ from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     child_chunk_id,
     chunk_index_text,
+    numbered_section_chunk_id,
     page_chunk_id,
     section_chunk_id,
     section_identity,
@@ -23,7 +24,22 @@ def embed_publication(
         for version in document.versions:
             child_position = 0
             for section in version.sections:
-                if section.children:
+                if section.numbered_children:
+                    for child in section.numbered_children:
+                        chunk_id = numbered_section_chunk_id(
+                            version.id,
+                            child.source_page or section.page or 1,
+                            child.source_number or "unknown",
+                            child.source_part or 1,
+                        )
+                        sections.append(
+                            (
+                                chunk_id,
+                                version.id,
+                                chunk_index_text(document, section, child),
+                            )
+                        )
+                elif section.children:
                     for child in section.children:
                         sections.append(
                             (
@@ -73,10 +89,24 @@ def index_publication(
         index.upsert(entries[start : start + 32])
 
     obsolete_parent_ids = [
-        section_chunk_id(version.id, section_identity(section))
+        (
+            page_chunk_id(version.id, section.page)
+            if section.page is not None
+            else section_chunk_id(version.id, section_identity(section))
+        )
         for document in documents
         for version in document.versions
         for section in version.sections
-        if section.children and section.page is None
+        if section.children or section.numbered_children
     ]
-    index.delete(obsolete_parent_ids)
+    obsolete_child_ids = []
+    for document in documents:
+        for version in document.versions:
+            position = 0
+            for section in version.sections:
+                for _ in section.children:
+                    obsolete_child_ids.append(
+                        child_chunk_id(version.id, section_identity(section), position)
+                    )
+                    position += 1
+    index.delete(obsolete_parent_ids + obsolete_child_ids)

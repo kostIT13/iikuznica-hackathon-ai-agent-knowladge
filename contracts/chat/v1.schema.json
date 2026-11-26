@@ -126,6 +126,7 @@
             "amount",
             "contract_type",
             "legal_entity",
+            "process_scope",
             "stage"
           ]
         },
@@ -214,6 +215,12 @@
                   "minLength": 1,
                   "maxLength": 200
                 },
+                "part": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 1 },
+                    { "type": "null" }
+                  ]
+                },
                 "subsection": {
                   "anyOf": [
                     { "type": "string", "maxLength": 500 },
@@ -242,6 +249,18 @@
                 "page": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "section": {
+                  "anyOf": [
+                    { "type": "string", "maxLength": 200 },
+                    { "type": "null" }
+                  ]
+                },
+                "part": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 1 },
+                    { "type": "null" }
+                  ]
                 }
               }
             }
@@ -337,6 +356,18 @@
         "decision_trace": ["role"]
       }
     },
+    "SubResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "status", "citations"],
+      "properties": {
+        "question": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "status": { "enum": ["answered", "needs_clarification", "insufficient_evidence", "conflicting_sources", "search_only"] },
+        "summary": { "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 4000 }, { "type": "null" }] },
+        "role": { "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 250 }, { "type": "null" }] },
+        "citations": { "type": "array", "items": { "$ref": "#/$defs/Citation" } }
+      }
+    },
     "Result": {
       "type": "object",
       "additionalProperties": false,
@@ -387,6 +418,12 @@
           "items": {
             "$ref": "#/$defs/Citation"
           }
+        },
+        "sub_results": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/SubResult" }
         },
         "clarification": {
           "$ref": "#/$defs/Clarification"

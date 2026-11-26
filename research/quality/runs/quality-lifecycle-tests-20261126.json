@@ -1,0 +1,54 @@
+{
+  "run_date": "2026-11-26",
+  "scope": "Quality verified-answer lifecycle only; complete specs/case.md acceptance remains pending.",
+  "migration": {
+    "command": "python -m alembic upgrade head",
+    "result": "passed",
+    "head": "0019",
+    "schema_check": {
+      "command": "python -m alembic check",
+      "result": "failed due to pre-existing metadata drift outside quality lifecycle",
+      "unmatched_indexes": [
+        "ix_metadata_candidates_pending",
+        "ix_process_stage_candidates_version_created",
+        "ix_signatory_matrix_candidates_version_created"
+      ],
+      "quality_lifecycle_index": "matched after adding ix_quality_answers_lifecycle to metadata"
+    }
+  },
+  "backend": {
+    "unit": {
+      "command": "python -m pytest tests/unit/quality",
+      "passed": 2,
+      "failed": 0
+    },
+    "integration": {
+      "command": "python -m pytest tests/integration/quality",
+      "database": "local Docker Compose PostgreSQL",
+      "passed": 3,
+      "failed": 0,
+      "scenarios": [
+        "answer is available before review date and excluded on the review date",
+        "revision supersedes previous answer while retaining its audit history",
+        "review extension rechecks citation ACL and current dates",
+        "retired answer is excluded from retrieval",
+        "issue dismissal records reviewer, timestamp and reason"
+      ]
+    }
+  },
+  "browser_e2e": {
+    "command": "pnpm --dir web exec playwright test tests/e2e/quality-lifecycle.spec.ts --reporter=line --workers=1 --timeout=20000",
+    "browser": "installed Microsoft Edge",
+    "projects": {
+      "desktop": "passed",
+      "mobile": "passed"
+    },
+    "api": "Playwright route mocks; application API behavior is covered separately by PostgreSQL integration tests"
+  },
+  "limitations": [
+    "The full acceptance journey for specs/case.md was not run.",
+    "LLM provider calls were not used.",
+    "The first sandbox attempts lacked localhost access and a Playwright-managed Chromium binary; the final run used Edge and passed.",
+    "Alembic schema check remains blocked by three unrelated pre-existing indexes missing from SQLAlchemy metadata."
+  ]
+}

@@ -10,7 +10,7 @@
 
 ## Архитектурные правила
 
-1. **Границы — по бизнес-доменам.** Backend-домены: `access`, `documents`, `ingestion`, `retrieval`, `processes`, `agent`, `feedback`. `api` — входной транспорт, `providers` и `infrastructure` — адаптеры внешнего мира.
+1. **Границы — по бизнес-доменам.** Backend-домены: `access`, `documents`, `ingestion`, `retrieval`, `processes`, `agent`, `feedback`, `quality`. `api` — входной транспорт, `providers` и `infrastructure` — адаптеры внешнего мира.
 2. **Зависимости направлены внутрь.** HTTP-роутер вызывает application/use-case слой. Сценарий использует доменные правила и порты. Адаптеры PostgreSQL, Qdrant и LLM реализуют порты. Домен не импортирует FastAPI, SQLAlchemy, Qdrant или SDK провайдера.
 3. **`bootstrap.py` — composition root.** Здесь создаются настройки, подключения, репозитории, клиенты, граф и приложение; домены не создают глобальные подключения сами.
 4. **LangGraph координирует шаги, но не владеет правилами.** Состояние и узлы графа живут в `agent`; выбор подписанта, применимость редакции, проверка цитаты и политика доступа остаются тестируемыми функциями/сервисами соответствующего домена.
@@ -61,6 +61,14 @@ src/ai_kuznica/
     application/               # resolve signatory, edition, process owner
     ports/                      # rules repository
     adapters/postgres/         # persistence and query mapping
+    extraction/
+      domain/                  # row provenance and unapproved rule/process drafts
+      application/             # source-bound extraction and proposal use cases
+      ports/                   # candidate-store contract
+      adapters/markdown/       # numbered paragraphs and table parsing
+      adapters/postgres/       # candidate storage separate from active rules
+    application/review_stages.py # specialist decision, source quote verification and audit
+    review/                     # shared reviewer UI/workflows and controlled publication
   agent/
     application/               # chat use case и orchestration facade
     graph/                      # StateGraph, state, nodes, edges
@@ -73,6 +81,11 @@ src/ai_kuznica/
     application/               # submit rating, list journal
     ports/                      # feedback persistence contract
     adapters/postgres/
+  quality/
+    domain/                    # escalated issue and verified answer lifecycle
+    application/               # capture unanswered questions, specialist review
+    ports/                     # issue/answer store contracts
+    adapters/postgres/         # queue, audit, curated knowledge persistence
   providers/
     llm/                        # provider-neutral protocol + Chat Completions adapter
   infrastructure/
@@ -94,7 +107,7 @@ src/ai_kuznica/
 | `agent/application/chat.py` (перенесён из `chat.py`) | `agent/application/` | Координация одного chat turn, idempotency и resume |
 | `agent/persistence/schema.py` (перенесён из `schema.py`) | `agent/persistence/` | Таблицы прогонов и технических ошибок |
 | `feedback/application/journal.py`, `feedback/contracts.py` (перенесены из `agent/feedback.py`) | `feedback/application/`, `feedback/` | Отдельный feature для оценок и журнала обратной связи |
-| `access/domain/models.py`, `ports/sessions.py`, `application/sessions.py` | `access/domain/`, `ports/`, `application/` | Профиль/Principal, контракт хранилища и жизненный цикл демо-сессии разделены |
+| `access/domain/models.py`, `ports/sessions.py`, `application/sessions.py` | `access/domain/`, `ports/`, `application/` | Principal содержит профиль и session ID; порт resolver позволяет API не зависеть от реализации демо-сессии |
 | `access/adapters/postgres/schema.py`, `sessions.py` | `access/adapters/postgres/` | Таблица сессий и SQL-хранилище |
 | `retrieval/application/search.py` (перенесён из `service.py`) | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
 | `retrieval/domain/models.py`, `application/results.py`, `ports/encoder.py` | `retrieval/domain/`, `retrieval/application/`, `retrieval/ports/` | Независимые типы embedding, результат use case и encoder contract |
@@ -105,6 +118,7 @@ src/ai_kuznica/
 | `documents/domain/chunks.py`, `domain/models.py` | `documents/domain/` | Чистые типы редакций, фрагментов, цитат и конфликтов |
 | `documents/application/catalog.py` | `documents/application/` | Авторизованные сценарии карточек документов, истории, конфликтов и выдачи файла |
 | `documents/adapters/postgres/schema.py`, `registry.py`, `publication.py` | `documents/adapters/postgres/` | SQLAlchemy таблицы, чтение разрешённых данных и атомарная публикация |
+| `documents/adapters/postgres/duplicates.py`, `api/routers/document_duplicates.py`, `features/documents/` | `documents` provenance/review | Стабильный source identity и владелец хранятся отдельно от редакций; exact-hash пары становятся кандидатами с аудируемым решением без слияния документов/ACL |
 | `documents/adapters/filesystem/sources.py` | `documents/adapters/filesystem/` | Проверенное чтение локального Markdown и fingerprint источника |
 | `ingestion/manifest/models.py`, `manifest/prepare.py` | `ingestion/manifest/` | Схема/валидация YAML отделена от подготовки пакета документов и правил |
 | `ingestion/chunking/markdown.py`, `indexing/publication.py` | `ingestion/chunking/`, `ingestion/indexing/` | Отдельные стадии разбиения контента и публикации поисковой проекции |
@@ -112,6 +126,8 @@ src/ai_kuznica/
 | `processes/domain/signatory.py` | `processes/domain/` | Чистые правила выбора подписанта, result types и подготовленные правила |
 | `processes/application/signatory.py`, `ports/signatory.py` | `processes/application/`, `ports/` | Use case решения и контракт загрузки применимых правил |
 | `processes/adapters/postgres/schema.py`, `publication.py`, `signatory.py` | `processes/adapters/postgres/` | Таблицы, публикация правил и SQL-загрузка для signatory use case |
+| `processes/extraction/domain/`, `application/`, `ports/`, `adapters/` | `processes/extraction/` | Source-bound предложения для signing matrices и numbered process stages. `signatory_matrix_candidates` и `process_stage_candidates` остаются отдельно от активных правил до expert-review/publish use case; source quotes валидируются до записи |
+| `processes/domain/stages.py`, `application/stages.py`, `ports/stages.py`, `adapters/postgres/stage_graph*.py` | `processes/` process graph | Отдельный опубликованный graph хранится по редакции/fingerprint; PostgreSQL adapter обеспечивает публикацию после экспертного approval, ACL/date-filtered чтение и точные ссылки на исходные чанки. Application use case разрешает этап детерминированно и возвращает уточнение при неоднозначности; LangGraph передаёт остальные случаи в grounded retrieval |
 | `providers/llm/settings.py`, `contracts.py`, `client.py` | `providers/llm/` | Настройки подключения, типизированные результаты/ошибки и OpenAI-compatible structured completion adapter; `open_llm_client` управляет общим HTTP client lifecycle |
 | `ingestion/parsers/docling.py` | `ingestion/parsers/` | Optional DOCX/PDF adapter с OCR, table extraction, лимитами, page locators и fail-closed поведением при частичной конвертации |
 
@@ -158,12 +174,14 @@ web/src/
 - Qdrant и embedding модель скрыты за retrieval ports. Доменный `Candidate` содержит стабильный chunk ID и ranking metadata; текст и доступ подтверждаются через canonical store до ответа пользователю.
 - LLM API вызывается через provider adapter. Ключи и URL не попадают в доменные объекты, журналы и trace attributes.
 - MCP добавлять как отдельный transport adapter поверх стабильных application use cases. MCP tool не вызывает graph internals, SQL или Qdrant напрямую; пользовательская identity и ACL применяются теми же сервисами, что и HTTP.
+- Bearer и cookie — два transport способа передать один непрозрачный server-side demo session token.
 - LangGraph, FastAPI и MCP остаются заменяемыми адаптерами вокруг прикладных сценариев, а не центром всей бизнес-логики.
 
 ## Тестирование и критерии завершения подмодуля
 
-- `tests/<domain>/` — backend-проверки сгруппированы по владельцу: `agent`, `api`, `documents`, `ingestion`, `providers`, `retrieval`. Внутри каждой группы unit и integration подкаталоги добавляются, когда объём и lifecycle сценариев оправдывают ещё один уровень.
-- `web/tests/` — browser acceptance по пользовательским сценариям; unit/component тесты размещать рядом с feature при появлении.
+- Целевой порядок каталогов: сначала уровень (`unit`, `integration`, `e2e`), затем домен/модуль; reusable fixtures отделены от корпусов приложения. Правила классификации, markers и постепенный перенос существующих файлов описаны в [стратегии тестирования](testing-strategy.md).
+- `web/tests/e2e/` содержит browser journeys; unit/component тесты размещаются в `web/tests/unit/<feature>/`.
+- Существующий набор остаётся на исторических путях до переноса по одному срезу вместе с работающей CI-конфигурацией. Смешанный по уровню файл сначала разделяется.
 - Импорт новых внутренних модулей должен идти через явный public contract домена. Не добавлять широкие `__init__.py` re-export chains.
 - Для каждого среза: затронутые тесты, статические проверки, импорт приложения, сценарий отказа, если меняется интеграция. Полный набор запускается на логической вехе, а не для механического переименования каждого файла.
 - Рефакторинг не меняет API, SSE события, поведение прав, цитат, fallback и миграций без отдельной продуктовой причины.
@@ -178,7 +196,7 @@ web/src/
 6. **API — первый структурный срез выполнен.** Роутеры сгруппированы в `api/routers/`; зависимость principal вынесена в `api/dependencies.py`; схема и рендер цитат живут в `api/schemas/citations.py`, чтобы chat/search не импортировали роутер документов. Ошибки HTTP остаются централизованными в `api/errors.py`, маршруты подключаются в composition root.
 7. **Providers — первый структурный срез выполнен.** Настройки, ошибки/результаты и Chat Completions adapter разделены на `providers/llm/settings.py`, `contracts.py`, `client.py`. Генерация и intent routing используют общий `open_llm_client` для lifecycle HTTP connection pool; schema validation, payload, timeout и fallback остаются прежними. SDK и provider-specific ветвления не добавлялись.
 8. **Web features — первый структурный срез выполнен.** Endpoint-клиенты перенесены к своим feature owners, shared API оставлен transport-only; общие типы вынесены в `entities/`; chat/sources/session UI и model code разделены по подпакетам; feedback выделен из chat. Проверка TypeScript проходит, URL и поведение запросов сохранены.
-9. **Тестовые границы и документация — первый структурный срез выполнен.** Backend tests сгруппированы по доменам и техническим владельцам; скриптовые пути, вычисляемые относительно `__file__`, обновлены; browser acceptance остаётся в `web/tests/`. Актуальная структура, ограничения и критерии следующих проверок отражены в этом документе.
+9. **Тестовые границы и документация — первый структурный срез выполнен; структура по типу принята как целевая.** Существующие backend tests сгруппированы по доменам, browser acceptance — в `web/tests/`; переезд в `unit/`, `integration/`, `e2e/` выполняется постепенно при изменении соответствующего модуля. Классификация и правила fixtures/evals записаны в [testing strategy](testing-strategy.md).
 
 Структурный переход завершён в пределах существующих модулей. Следующие подпакеты и переносы создаются вместе с новыми use cases или отдельными ответственностями, а не заранее ради пустого целевого дерева.
 

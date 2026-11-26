@@ -1,0 +1,46 @@
+{
+  "run_id": "observability-http-metrics-20261127",
+  "date": "2026-11-27",
+  "scope": "Observability step 30.3: bounded-cardinality Prometheus HTTP metrics",
+  "branch": "develop",
+  "data": "Synthetic HTTP requests only; no contract or policy content was used.",
+  "dependency": "prometheus-client 0.26.0",
+  "checks": [
+    {
+      "module": "api-and-unit",
+      "command": "uv run pytest tests/api/test_metrics.py tests/api/test_observability.py tests/unit/observability tests/api/test_health.py -q",
+      "result": "passed",
+      "count": 10,
+      "coverage": [
+        "Prometheus exposition content type and no-store response",
+        "request count and latency series use route templates",
+        "path/query values and request IDs do not appear as metric labels",
+        "metrics endpoint does not count itself",
+        "unrecognized HTTP methods are normalized to OTHER",
+        "request correlation and existing readiness probes remain green"
+      ]
+    },
+    {
+      "module": "lint",
+      "command": "uv run ruff check src/ai_kuznica/observability src/ai_kuznica/api/routers/metrics.py src/ai_kuznica/bootstrap.py tests/api/test_metrics.py tests/api/test_observability.py tests/unit/observability",
+      "result": "passed"
+    },
+    {
+      "module": "diff-hygiene",
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "metrics": [
+    "kuznica_http_requests_total{method,route,status_class}",
+    "kuznica_http_request_duration_seconds{method,route,status_class}"
+  ],
+  "cardinality_controls": [
+    "route uses the framework route template, never the concrete path",
+    "HTTP methods outside a fixed allowlist map to OTHER",
+    "status is grouped by class (2xx/4xx/5xx)",
+    "request ID and user/document identifiers are not labels",
+    "scrape endpoint is excluded from request metrics"
+  ],
+  "operational_note": "Expose /metrics only on a private network or behind a restricted ingress."
+}

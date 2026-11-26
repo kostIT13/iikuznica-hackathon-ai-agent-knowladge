@@ -14,12 +14,16 @@ from ai_kuznica.documents.domain.chunks import (
     PreparedDocument,
     PreparedVersion,
     Section,
+    SectionChunk,
 )
 from ai_kuznica.ingestion.chunking.markdown import chunk_section
 from ai_kuznica.ingestion.manifest.models import (
     Manifest,
     ManifestLoader,
     VersionSpec,
+)
+from ai_kuznica.ingestion.normalization.numbered_sections import (
+    extract_numbered_sections,
 )
 from ai_kuznica.ingestion.parsers.docling import parse_docling
 from ai_kuznica.processes.domain.signatory import PreparedProcess, PreparedRule
@@ -37,12 +41,18 @@ def prepare_manifest(
     )
     document_ids: set[str] = set()
     version_ids: set[str] = set()
+    source_identities: set[tuple[str, str]] = set()
     prepared: list[PreparedDocument] = []
     root = source_root.resolve()
     for document in manifest.documents:
         if document.id in document_ids:
             raise ValueError(f"Duplicate document ID: {document.id}")
         document_ids.add(document.id)
+        if document.source_system and document.external_id:
+            identity = (document.source_system, document.external_id)
+            if identity in source_identities:
+                raise ValueError(f"Duplicate external source identity: {identity[0]}")
+            source_identities.add(identity)
         if not document.allowed_profiles <= manifest.profiles:
             raise ValueError(f"Undeclared access profile for {document.id}")
 
@@ -82,6 +92,9 @@ def prepare_manifest(
                 number=document.number,
                 profiles=document.allowed_profiles,
                 versions=tuple(versions[key] for key in order),
+                owner_id=document.owner_id,
+                source_system=document.source_system,
+                external_id=document.external_id,
             )
         )
     return prepared, _prepare_processes(manifest, prepared)
@@ -96,6 +109,14 @@ def _prepare_processes(
         for version in document.versions
         for section in version.sections
     }
+    evidence.update(
+        (version.id, child.source_number)
+        for document in documents
+        for version in document.versions
+        for section in version.sections
+        for child in section.numbered_children
+        if child.source_number is not None
+    )
     process_ids: set[str] = set()
     rule_ids: set[str] = set()
     prepared = []
@@ -196,6 +217,7 @@ def _prepare_version(
 
 def _prepare_pages(path: Path, version_id: str) -> tuple[Section, ...]:
     sections = []
+    has_reliable_page_numbers = path.suffix.lower() == ".pdf"
     for page in parse_docling(path):
         if page.number < 1:
             raise ValueError(f"Invalid page number in {version_id}")
@@ -204,12 +226,24 @@ def _prepare_pages(path: Path, version_id: str) -> tuple[Section, ...]:
                 f"Page {page.number} in {version_id} has invalid text size"
             )
         excerpt = page.text[:6000]
+        numbered = extract_numbered_sections(page.text)
         sections.append(
             Section(
                 number=None,
                 page=page.number,
                 excerpt=excerpt,
                 children=chunk_section(page.text),
+                numbered_children=tuple(
+                    SectionChunk(
+                        excerpt=child.text[:6000],
+                        source_number=child.number,
+                        source_title=child.title,
+                        source_page=page.number if has_reliable_page_numbers else None,
+                        source_part=child.part,
+                    )
+                    for child in numbered
+                    if 1 <= len(child.text) <= 6000
+                ),
             )
         )
     if not sections:

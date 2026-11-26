@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.status import HTTP_204_NO_CONTENT
 
 from ai_kuznica.access.application.sessions import SESSION_LIFETIME, DemoSessions
 from ai_kuznica.access.domain.models import Profile
@@ -40,5 +41,26 @@ def create_demo_router(sessions: DemoSessions) -> APIRouter:
             samesite="strict",
         )
         return SessionResponse(profile=profile)
+
+    @router.post("/logout", status_code=HTTP_204_NO_CONTENT)
+    def sign_out(request: Request, response: Response) -> Response:
+        token = request.cookies.get(COOKIE_NAME)
+        authorization = request.headers.get("authorization")
+        if authorization is not None:
+            scheme, separator, bearer_token = authorization.partition(" ")
+            token = (
+                bearer_token.strip()
+                if scheme.casefold() == "bearer" and separator
+                else None
+            )
+        session = sessions.principal_for(token)
+        if session is not None:
+            sessions.revoke(session.session_id)
+        response.delete_cookie(
+            COOKIE_NAME, path="/api/v1", httponly=True, samesite="strict"
+        )
+        response.headers["Cache-Control"] = "no-store"
+        response.status_code = HTTP_204_NO_CONTENT
+        return response
 
     return router

@@ -20,16 +20,21 @@ export default defineConfig({
     { name: "mobile", use: { viewport: { width: 390, height: 844 } } },
   ],
   webServer: [
-    {
-      command: "uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 --port 8000",
-      cwd: repository,
-      url: "http://127.0.0.1:8000/health/live",
-      env: {
-        DEMO_EMPLOYEE_CODE: "e2e-employee",
-        DEMO_SPECIALIST_CODE: "e2e-specialist",
-      },
-      reuseExistingServer: !process.env.CI,
-    },
+    ...(process.env.PLAYWRIGHT_MOCK_API === "1"
+      ? []
+      : [
+          {
+            command:
+              "uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 --port 8000",
+            cwd: repository,
+            url: "http://127.0.0.1:8000/health/live",
+            env: {
+              DEMO_EMPLOYEE_CODE: "e2e-employee",
+              DEMO_SPECIALIST_CODE: "e2e-specialist",
+            },
+            reuseExistingServer: !process.env.CI,
+          },
+        ]),
     {
       command: `pnpm dev --host 127.0.0.1 --port ${Number(webPort)} --strictPort`,
       url: webURL,

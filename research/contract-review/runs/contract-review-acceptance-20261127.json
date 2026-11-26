@@ -1,0 +1,61 @@
+{
+  "run_id": "contract-review-acceptance-20261127",
+  "date": "2026-11-27",
+  "scope": "Step 29.7 modular acceptance for contract review",
+  "branch": "develop",
+  "data": "Synthetic fixtures only; no real contracts or policy documents were used.",
+  "checks": [
+    {
+      "module": "unit",
+      "command": "uv run pytest tests/unit/contract_review -q",
+      "result": "passed",
+      "count": 13
+    },
+    {
+      "module": "integration",
+      "command": "uv run pytest tests/integration/contract_review -q",
+      "result": "passed",
+      "count": 3,
+      "coverage": [
+        "specialist grounded match and evidence",
+        "profile ACL and expired policy version do not leak",
+        "unauthenticated request is rejected"
+      ]
+    },
+    {
+      "module": "e2e",
+      "command": "PLAYWRIGHT_MOCK_API=1 PLAYWRIGHT_CHANNEL=msedge PLAYWRIGHT_WEB_PORT=5191 pnpm --dir web exec playwright test tests/e2e/contract-review.spec.ts",
+      "result": "passed",
+      "count": 2,
+      "projects": ["desktop", "mobile"],
+      "coverage": [
+        "synthetic contract upload and review date header",
+        "finding statuses, limitations and evidence citations",
+        "source link and JSON export",
+        "report is absent after reload"
+      ]
+    },
+    {
+      "module": "lint",
+      "command": "uv run ruff check tests/unit/contract_review tests/integration/contract_review",
+      "result": "passed"
+    },
+    {
+      "module": "frontend-build",
+      "command": "pnpm --dir web build",
+      "result": "passed"
+    },
+    {
+      "module": "diff-hygiene",
+      "command": "git diff --check",
+      "result": "passed"
+    }
+  ],
+  "python_test_total": 16,
+  "browser_test_total": 2,
+  "notes": [
+    "The first E2E attempt exposed a strict locator matching multiple headings; the locator was narrowed to the first exact heading and the final desktop/mobile run passed.",
+    "The initial sandboxed uv invocation could not write its interpreter cache; rerunning with permitted local cache access passed.",
+    "External LLM calls were not made. The browser API was mocked; integration tests use in-process fakes for auth and search."
+  ]
+}

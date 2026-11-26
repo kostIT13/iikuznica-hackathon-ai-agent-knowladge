@@ -1,0 +1,66 @@
+{
+  "run_id": "observability-langfuse-safe-tracing-20261127",
+  "date": "2026-11-27",
+  "scope": "Observability step 30.4: sanitized LangGraph and LLM-provider spans with Langfuse OSS",
+  "branch": "develop",
+  "data": "All tests use synthetic values; no provider or Langfuse network calls were made.",
+  "dependency": "langfuse 5.2.0; LangSmith removed as a direct dependency",
+  "checks": [
+    {
+      "module": "observability-and-agent-unit",
+      "command": "uv run pytest tests/unit/observability tests/api/test_observability.py tests/agent -q",
+      "result": "passed",
+      "passed": 59,
+      "skipped": 1,
+      "coverage": [
+        "tracing remains disabled unless explicitly configured",
+        "request ID maps to a deterministic hashed W3C trace ID",
+        "LangGraph nodes and LLM generation/review/routing calls create named observations",
+        "input/output payloads are omitted from observation creation",
+        "only exception type is recorded, original exception is preserved",
+        "agent routing, retrieval, and grounded answer behavior remains unchanged"
+      ]
+    },
+    {
+      "module": "lint",
+      "command": "uv run ruff check src/ai_kuznica/observability src/ai_kuznica/agent/graph/workflow.py src/ai_kuznica/agent/generation/answer.py src/ai_kuznica/agent/routing/intent.py tests/unit/observability tests/api/test_observability.py",
+      "result": "passed"
+    },
+    {
+      "module": "dependency-resolution",
+      "command": "uv lock; uv sync --extra retrieval --extra document-parsing; uv tree --depth 1",
+      "result": "passed",
+      "notes": [
+        "Langfuse is a direct dependency.",
+        "LangSmith remains in the resolved graph only as a transitive LangGraph dependency."
+      ]
+    }
+  ],
+  "privacy_controls": {
+    "tracing_default": "disabled",
+    "required_opt_in": [
+      "LANGFUSE_TRACING_ENABLED=true",
+      "LANGFUSE_BASE_URL",
+      "LANGFUSE_PUBLIC_KEY",
+      "LANGFUSE_SECRET_KEY"
+    ],
+    "captured": [
+      "operation name",
+      "component and outcome",
+      "exception type",
+      "hashed request correlation ID"
+    ],
+    "excluded": [
+      "trace input/output",
+      "question and document text",
+      "citations and excerpts",
+      "credentials",
+      "exception messages and stack traces"
+    ],
+    "external_calls": false
+  },
+  "limitations": [
+    "The self-hosted Langfuse service is not deployed in Docker Compose yet; this is planned for 30.5.",
+    "Trace behavior is currently verified using an in-process fake SDK client, not a live Langfuse instance."
+  ]
+}

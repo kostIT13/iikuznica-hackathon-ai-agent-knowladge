@@ -1,0 +1,76 @@
+{
+  "run_id": "observability-local-stack-20261127",
+  "date": "2026-11-27",
+  "scope": "step-30.5-local-observability-acceptance",
+  "environment": "local Docker Desktop; synthetic data only",
+  "changes_under_review": [
+    "docker-compose.observability.yml",
+    "observability/prometheus/prometheus.yml",
+    "observability/prometheus/alert-rules.yml",
+    "observability/grafana/provisioning/datasources/prometheus.yml",
+    "observability/grafana/provisioning/dashboards/dashboards.yml",
+    "observability/grafana/provisioning/dashboards/ai-kuznica-overview.json",
+    "scripts/setup_observability.py",
+    "docs/observability/local-stack.md"
+  ],
+  "checks": [
+    {
+      "name": "docker_compose_config",
+      "result": "passed",
+      "detail": "docker compose -f docker-compose.yml -f docker-compose.observability.yml config --quiet"
+    },
+    {
+      "name": "langfuse_dependencies_and_web_worker",
+      "result": "passed",
+      "detail": "PostgreSQL, ClickHouse, Redis, MinIO, Langfuse web, and Langfuse worker reported healthy."
+    },
+    {
+      "name": "service_health_endpoints",
+      "result": "passed",
+      "detail": "Langfuse public health, Prometheus /-/healthy, and Grafana /api/health returned HTTP 200."
+    },
+    {
+      "name": "prometheus_provisioning",
+      "result": "passed",
+      "detail": "Prometheus status config and rules API returned success; two alert rules are provisioned."
+    },
+    {
+      "name": "grafana_provisioning",
+      "result": "passed",
+      "detail": "Grafana API returned the AI Kuznica overview dashboard and Prometheus datasource."
+    },
+    {
+      "name": "synthetic_langfuse_trace",
+      "result": "passed",
+      "detail": "One synthetic observation was flushed by the SDK and found by name through the Langfuse Observations API v2. No corpus, prompt, document, citation, or real user data was used."
+    },
+    {
+      "name": "application_metrics_scrape_and_alert_firing",
+      "result": "not_run",
+      "detail": "The application API was not started. This run does not claim that Prometheus scraped live application metrics or that either threshold alert entered firing state."
+    },
+    {
+      "name": "automated_test_suite",
+      "result": "not_run",
+      "detail": "This operational smoke run used live local service health and provisioning checks; no test suite was run."
+    }
+  ],
+  "local_secrets": {
+    "generated_or_preserved_in": ".env (gitignored)",
+    "secret_values_recorded": false
+  },
+  "runtime_services_left_running": [
+    "langfuse-web",
+    "langfuse-worker",
+    "langfuse-postgres",
+    "langfuse-clickhouse",
+    "langfuse-redis",
+    "langfuse-minio",
+    "prometheus",
+    "grafana"
+  ],
+  "limitations": [
+    "Single-host local stack; no HA, backup, production ingress, alertmanager notifications, or retention policy configured.",
+    "Prometheus target for the API remains unverified until the API container is started with the overlay."
+  ]
+}

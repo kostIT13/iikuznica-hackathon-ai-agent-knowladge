@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: AI Kuznica
+    orgId: 1
+    folder: AI Kuznica
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /etc/grafana/provisioning/dashboards

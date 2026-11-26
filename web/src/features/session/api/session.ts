@@ -11,3 +11,11 @@ export async function startSession(code: string, signal: AbortSignal): Promise<P
   const { profile } = await response.json();
   return profile;
 }
+
+export async function endSession(signal?: AbortSignal): Promise<void> {
+  await requireSuccess(await fetch("/api/v1/demo/logout", {
+    method: "POST",
+    credentials: "same-origin",
+    signal,
+  }));
+}

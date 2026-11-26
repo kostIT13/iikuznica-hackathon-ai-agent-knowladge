@@ -4,8 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict
 
-from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
+from ai_kuznica.access.ports.sessions import PrincipalResolver
 from ai_kuznica.agent.application.chat import Chat
 from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ErrorResponse
@@ -20,7 +20,7 @@ class Rating(BaseModel):
 
 
 def create_feedback_router(
-    chat: Chat, journal: FeedbackJournal, sessions: DemoSessions | None
+    chat: Chat, journal: FeedbackJournal, sessions: PrincipalResolver | None
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["feedback"])
     AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]

@@ -33,7 +33,15 @@ class DemoSessions:
             return None
         session_id = _digest(token)
         profile = self._store.active_profile(session_id)
-        return Principal(session_id, profile) if profile is not None else None
+        if profile is None:
+            return None
+        return Principal(
+            session_id=session_id,
+            profile=profile,
+        )
+
+    def revoke(self, session_id: str) -> None:
+        self._store.revoke_session(session_id)
 
 
 def _digest(token: str) -> str:
