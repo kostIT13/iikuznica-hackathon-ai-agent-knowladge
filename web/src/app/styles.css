@@ -75,6 +75,7 @@ body {
 }
 
 .shell { padding-block: clamp(2.25rem, 6vw, 5rem) 3.5rem; }
+.app-tabs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1rem; }
 
 .page-heading { margin-bottom: 1.65rem; }
 
@@ -97,6 +98,36 @@ h1 {
 }
 
 .panel h2 { font-size: 1.05rem; letter-spacing: 0.015em; }
+
+.metadata-workspace { padding: clamp(1rem, 3vw, 1.5rem); }
+.metadata-heading, .metadata-document-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.metadata-heading { flex-wrap: wrap; margin-bottom: 1.2rem; }
+.metadata-heading h2 { margin: 0.2rem 0 0.4rem; font-size: clamp(1.3rem, 2.3vw, 1.8rem); }
+.eyebrow { color: var(--accent); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.metadata-queues, .metadata-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.metadata-error { display: flex; align-items: center; flex-wrap: wrap; gap: 0.8rem; margin: 1rem 0; }
+.metadata-empty { padding: 1.5rem 0; }
+.metadata-layout { display: grid; grid-template-columns: minmax(13rem, 0.7fr) minmax(0, 1.7fr); gap: 1rem; align-items: start; }
+.metadata-candidate-list { display: grid; gap: 0.55rem; max-height: 70vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.metadata-candidate-card { display: grid; justify-items: start; width: 100%; min-height: 0; gap: 0.35rem; padding: 0.8rem; border-color: var(--line); background: #191715; color: var(--text); text-align: left; overflow-wrap: anywhere; }
+.metadata-candidate-card span, .metadata-candidate-card small { color: var(--muted); }
+.metadata-candidate-card[aria-pressed="true"] { border-color: var(--accent); background: #31261f; }
+.metadata-pagination { display: flex; gap: 0.45rem; }
+.metadata-detail { display: grid; gap: 1rem; min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 0.8rem; background: #191715; }
+.metadata-document-heading { align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 0.8rem; }
+.metadata-document-heading h3 { overflow-wrap: anywhere; font-size: 1.15rem; }
+.metadata-editor { display: grid; gap: 0.8rem; }
+.metadata-field { display: grid; gap: 0.65rem; padding: 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; }
+.metadata-field-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.4rem; }
+.metadata-field h4 { margin: 0; font-size: 0.95rem; }
+.metadata-confidence { color: var(--muted); font-size: 0.8rem; }
+.metadata-field > label, .metadata-evidence label, .metadata-note { display: grid; gap: 0.35rem; color: var(--muted); font-size: 0.88rem; }
+.metadata-field input, .metadata-field select, .metadata-field textarea, .metadata-note textarea { width: 100%; }
+.metadata-field select { min-height: 2.5rem; border: 1px solid #695548; border-radius: 0.5rem; padding: 0.45rem 0.65rem; color: var(--text); background: #171514; }
+.metadata-evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.28fr); gap: 0.65rem; }
+.metadata-evidence textarea { min-height: 4rem; }
+.metadata-note { gap: 0.45rem; }
+.metadata-success { color: #c2e2c6; }
 
 .login { max-width: 30rem; padding: clamp(1.25rem, 4vw, 2rem); }
 
@@ -314,6 +345,8 @@ blockquote {
 
 @media (max-width: 850px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
+  .metadata-layout { grid-template-columns: minmax(0, 1fr); }
+  .metadata-candidate-list { max-height: 18rem; }
   .source-panel { position: static; }
 }
 
@@ -321,4 +354,6 @@ blockquote {
   .topbar-inner, .shell { width: calc(100% - 1.5rem); }
   .profile { display: none; }
   .composer-actions > button { margin-left: auto; }
+  .metadata-evidence { grid-template-columns: minmax(0, 1fr); }
+  .metadata-heading, .metadata-document-heading { align-items: stretch; }
 }

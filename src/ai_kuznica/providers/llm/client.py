@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from time import perf_counter
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -44,33 +45,45 @@ class LlmClient:
         user_input: str,
         output_type: type[T],
         max_completion_tokens: int = 600,
+        enable_thinking: bool | None = None,
+        thinking_parameter: Literal[
+            "enable_thinking", "chat_template_kwargs"
+        ] = "enable_thinking",
     ) -> StructuredCompletion[T]:
         base_url = self._settings.base_url
         endpoint = base_url.copy_with(
             path=f"{base_url.path.rstrip('/')}/chat/completions"
         )
         started = perf_counter()
+        payload = {
+            "model": self._settings.model,
+            "messages": [
+                {"role": "system", "content": instructions},
+                {"role": "user", "content": user_input},
+            ],
+            "max_completion_tokens": max_completion_tokens,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": output_type.__name__,
+                    "strict": True,
+                    "schema": output_type.model_json_schema(),
+                },
+            },
+        }
+        if enable_thinking is not None:
+            if thinking_parameter == "chat_template_kwargs":
+                payload["chat_template_kwargs"] = {
+                    "enable_thinking": enable_thinking
+                }
+            else:
+                payload["enable_thinking"] = enable_thinking
         try:
             async with asyncio.timeout(self._settings.timeout_seconds):
                 response = await self._http.post(
                     endpoint,
                     headers={"Authorization": f"Bearer {self._settings.api_key}"},
-                    json={
-                        "model": self._settings.model,
-                        "messages": [
-                            {"role": "system", "content": instructions},
-                            {"role": "user", "content": user_input},
-                        ],
-                        "max_completion_tokens": max_completion_tokens,
-                        "response_format": {
-                            "type": "json_schema",
-                            "json_schema": {
-                                "name": output_type.__name__,
-                                "strict": True,
-                                "schema": output_type.model_json_schema(),
-                            },
-                        },
-                    },
+                    json=payload,
                     timeout=self._settings.timeout_seconds,
                     follow_redirects=False,
                 )

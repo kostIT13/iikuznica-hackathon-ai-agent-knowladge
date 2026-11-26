@@ -1,0 +1,54 @@
+{
+  "run_id": "compose-full-stack-20261126T085600Z",
+  "date": "2026-11-26",
+  "purpose": "Build and smoke-check the complete local Docker Compose stack",
+  "data_scope": "Local synthetic/demo corpus; no LLM request was issued",
+  "services": {
+    "postgres": "healthy",
+    "qdrant": "running (no healthcheck configured)",
+    "api": "healthy",
+    "web": "healthy"
+  },
+  "api_image": {
+    "base": "python:3.12-slim",
+    "retrieval": "enabled",
+    "torch": "2.15.0+cpu",
+    "cuda_available": false,
+    "final_size": "2.18GB",
+    "uv_cache_excluded": true
+  },
+  "checks": {
+    "compose_config": "passed",
+    "api_image_build": "passed",
+    "web_image_build": "passed",
+    "alembic_upgrade_head_in_api_container": "passed",
+    "api_docs_http": 200,
+    "web_root_http": 200,
+    "proxied_health_live_http": 200,
+    "api_health_ready_http": 200,
+    "proxied_metadata_without_session_http": 401
+  },
+  "demo_import": {
+    "documents": 15,
+    "versions": 18,
+    "chunks": 18,
+    "indexed_chunks": null
+  },
+  "architecture": {
+    "api_database_url": "postgres service DNS inside Compose network",
+    "api_qdrant_url": "qdrant service DNS inside Compose network",
+    "web_proxy_upstream": "api:8000 inside Compose network",
+    "published_ports": {
+      "web": "127.0.0.1:5173",
+      "api": "127.0.0.1:8000",
+      "postgres": "127.0.0.1:5432",
+      "qdrant": "127.0.0.1:6333"
+    },
+    "llm_credentials": "optional .env runtime env_file; .env excluded from build context"
+  },
+  "limitations": [
+    "The default Linux API image uses CPU-only PyTorch; CUDA/GPU image support is not configured.",
+    "The API image includes retrieval dependencies but not the optional Docling parsing extra.",
+    "Interactive browser automation was unavailable; UI, health proxy, and API proxy were checked over HTTP."
+  ]
+}

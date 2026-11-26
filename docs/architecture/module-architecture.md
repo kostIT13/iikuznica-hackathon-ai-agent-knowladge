@@ -113,6 +113,7 @@ src/ai_kuznica/
 | `processes/application/signatory.py`, `ports/signatory.py` | `processes/application/`, `ports/` | Use case решения и контракт загрузки применимых правил |
 | `processes/adapters/postgres/schema.py`, `publication.py`, `signatory.py` | `processes/adapters/postgres/` | Таблицы, публикация правил и SQL-загрузка для signatory use case |
 | `providers/llm/settings.py`, `contracts.py`, `client.py` | `providers/llm/` | Настройки подключения, типизированные результаты/ошибки и OpenAI-compatible structured completion adapter; `open_llm_client` управляет общим HTTP client lifecycle |
+| `ingestion/parsers/docling.py` | `ingestion/parsers/` | Optional DOCX/PDF adapter с OCR, table extraction, лимитами, page locators и fail-closed поведением при частичной конвертации |
 
 Файл можно оставить на текущем месте, если переезд создаст только косметический churn. Карта служит целевым назначением для изменений и последующих небольших рефакторингов.
 

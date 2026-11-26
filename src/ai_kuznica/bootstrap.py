@@ -18,10 +18,14 @@ from ai_kuznica.api.routers.demo import create_demo_router
 from ai_kuznica.api.routers.documents import create_documents_router
 from ai_kuznica.api.routers.feedback import create_feedback_router
 from ai_kuznica.api.routers.health import create_health_router
+from ai_kuznica.api.routers.metadata import create_metadata_router
 from ai_kuznica.api.routers.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.feedback.application.journal import FeedbackJournal
+from ai_kuznica.metadata.adapters.postgres.repository import (
+    MetadataCandidateRepository,
+)
 from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
 from ai_kuznica.providers.llm.settings import LlmSettings
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
@@ -101,6 +105,11 @@ def create_app(
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
     app.include_router(create_search_router(search, sessions, timezone))
+    app.include_router(
+        create_metadata_router(
+            MetadataCandidateRepository(engine), sessions, settings.document_files_root
+        )
+    )
     return app
 
 

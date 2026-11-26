@@ -16,9 +16,10 @@ class SectionChunk:
 
 @dataclass(frozen=True)
 class Section:
-    number: str
+    number: str | None
     excerpt: str
     children: tuple[SectionChunk, ...] = ()
+    page: int | None = None
 
 
 @dataclass(frozen=True)
@@ -45,12 +46,25 @@ class PreparedDocument:
 @dataclass(frozen=True)
 class PublishedCitation:
     version_id: str
-    section: str
+    section: str | None
     chunk_id: UUID
+    page: int | None = None
 
 
 def section_chunk_id(version_id: str, section: str) -> UUID:
     return uuid5(NAMESPACE_URL, f"urn:ai-kuznica:chunk:{version_id}:{section}")
+
+
+def page_chunk_id(version_id: str, page: int) -> UUID:
+    return uuid5(NAMESPACE_URL, f"urn:ai-kuznica:chunk:{version_id}:page:{page}")
+
+
+def section_identity(section: Section) -> str:
+    if section.number is not None:
+        return section.number
+    if section.page is not None:
+        return f"page-{section.page}"
+    raise ValueError("A section must have either a number or a page locator")
 
 
 def child_chunk_id(version_id: str, section: str, position: int) -> UUID:
@@ -68,7 +82,10 @@ def chunk_index_text(
     context = [f"Документ: {document.title}."]
     if document.number:
         context.append(f"Номер: {document.number}.")
-    context.append(f"Пункт: {section.number}.")
+    if section.number is not None:
+        context.append(f"Пункт: {section.number}.")
+    if section.page is not None:
+        context.append(f"Страница: {section.page}.")
     if child and child.subsection:
         context.append(f"Подраздел: {child.subsection}.")
     if child and child.table_rows:

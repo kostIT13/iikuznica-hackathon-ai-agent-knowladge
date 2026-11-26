@@ -38,7 +38,9 @@ class DocumentRegistry:
                 chunks.c.id.label("chunk_id"),
                 documents.c.id.label("document_id"),
                 documents.c.title.label("document_title"),
-                documents.c.number.label("document_number"),
+                func.coalesce(
+                    document_versions.c.document_number, documents.c.number
+                ).label("document_number"),
                 document_versions.c.id.label("version_id"),
                 document_versions.c.effective_from,
                 document_versions.c.effective_to,
@@ -75,6 +77,11 @@ class DocumentRegistry:
                 document_versions.c.id.label("version_id"),
                 document_versions.c.effective_from,
                 document_versions.c.effective_to,
+                document_versions.c.document_type,
+                func.coalesce(
+                    document_versions.c.document_number, documents.c.number
+                ).label("document_number"),
+                document_versions.c.document_status,
                 document_versions.c.source_path,
                 preview.scalar_subquery().label("preview_chunk_id"),
             )
@@ -111,7 +118,9 @@ class DocumentRegistry:
             document_versions.c.effective_from,
             document_versions.c.effective_to,
             documents.c.title,
-            documents.c.number,
+            func.coalesce(
+                document_versions.c.document_number, documents.c.number
+            ).label("number"),
         ).cte("visible_editions")
         first, second = visible.alias("first_edition"), visible.alias("second_edition")
         overlap_from = func.greatest(first.c.effective_from, second.c.effective_from)
@@ -240,7 +249,14 @@ class DocumentRegistry:
             .where(
                 document_versions.c.id.in_(versions),
                 func.regexp_replace(
-                    func.lower(documents.c.number), "[^[:alnum:]]", "", "g"
+                    func.lower(
+                        func.coalesce(
+                            document_versions.c.document_number, documents.c.number
+                        )
+                    ),
+                    "[^[:alnum:]]",
+                    "",
+                    "g",
                 ).in_(numbers),
             )
         )

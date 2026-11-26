@@ -1,0 +1,64 @@
+{
+  "started_at_utc": "2026-11-26T07:34:21Z",
+  "worktree_base_commit": "89068bc",
+  "model": "qwen3.8-flash-next",
+  "endpoint": "Custom LLM_BASE_URL from ignored .env; endpoint and credentials intentionally omitted",
+  "dataset": "Synthetic-only probes; no proprietary document was used",
+  "probes": [
+    {
+      "name": "minimal strict JSON Schema",
+      "result": "success",
+      "elapsed_ms": 752,
+      "completion_tokens": 62
+    },
+    {
+      "name": "full metadata schema with a short synthetic sentence",
+      "max_completion_tokens": 3000,
+      "result": "invalid_response",
+      "failure_stage": "finish_reason_length"
+    },
+    {
+      "name": "full metadata extraction on the demo Markdown fixture with top-level enable_thinking=false",
+      "max_completion_tokens": 3000,
+      "temporary_timeout_seconds": 30,
+      "result": "invalid_response",
+      "failure_stage": "finish_reason_length",
+      "candidate_persisted": false
+    },
+    {
+      "name": "chat_template_kwargs.enable_thinking=false against configured custom endpoint",
+      "result": "not_run",
+      "reason": "Automatic approval review rejected sending document-derived data to an unverified custom LLM endpoint. No alternate or indirect call was attempted."
+    }
+  ],
+  "implementation": {
+    "cli_error": "Now reports sanitized LlmError kind, HTTP status, and failure_stage; response content and credentials are not included.",
+    "metadata_provider_options": [
+      "LLM_METADATA_ENABLE_THINKING",
+      "LLM_METADATA_THINKING_PARAMETER=enable_thinking|chat_template_kwargs"
+    ],
+    "default_behavior": "No provider-specific thinking field is sent unless LLM_METADATA_ENABLE_THINKING is explicitly set."
+  },
+  "documentation_evidence": [
+    {
+      "source": "Alibaba Cloud Model Studio Chat Completions documentation",
+      "url": "https://help.aliyun.com/en/model-studio/qwen-api-via-openai-chat-completions",
+      "finding": "Qwen 3.8 enables thinking by default; max_completion_tokens caps reasoning plus answer; enable_thinking is a provider extension."
+    },
+    {
+      "source": "SGLang Qwen3.8-Flash-Next guide",
+      "url": "https://github.com/sgl-project/sglang/blob/main/docs/cookbook/autoregressive/Qwen/Qwen3.8-Flash-Next.mdx",
+      "finding": "For this model, SGLang uses chat_template_kwargs.enable_thinking to switch thinking per request."
+    }
+  ],
+  "inference": "The custom endpoint may ignore the top-level enable_thinking extension and use a server-specific chat template option. Its implementation is unknown, so the suspected cause is not confirmed.",
+  "checks": {
+    "pytest_settings_subset": "4 passed",
+    "ruff": "passed",
+    "compileall": "passed",
+    "git_diff_check": "passed",
+    "async_mocktransport_wire_tests": "not completed in this Windows sandbox; the test process did not report the first async-client test"
+  },
+  "superseded_by": "metadata-live-20261126T074524Z.json",
+  "resolution": "After explicit user authorization, chat_template_kwargs.enable_thinking=false produced a valid metadata candidate and completed the local API round-trip."
+}

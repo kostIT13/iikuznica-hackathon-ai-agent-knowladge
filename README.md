@@ -11,21 +11,15 @@
 ~~~sh
 uv sync --locked
 pnpm --dir web install --frozen-lockfile
-docker compose up -d --wait
-uv run --locked alembic upgrade head
+docker compose up -d --build --wait
+docker compose exec -T api alembic upgrade head
 ~~~
 
-Запустите API и React в отдельных терминалах.
+Команда Compose собирает web и API images и поднимает PostgreSQL, Qdrant, FastAPI и Nginx. Backend получает `DATABASE_URL` и `QDRANT_URL` с адресами сервисов Compose, а остальные настройки, включая LLM API, — из `.env` (файл необязателен; ключи в image не копируются). API-контейнер устанавливает retrieval extra с [CPU-only PyTorch](https://download.pytorch.org/whl/cpu) для гибридного поиска; веса BGE‑M3 загружаются отдельно, если задан `BGE_M3_MODEL`.
 
-~~~sh
-uv run --locked uvicorn ai_kuznica.bootstrap:app --reload
-~~~
+Откройте [интерфейс](http://localhost:5173). Nginx внутри Compose проксирует `/api` и `/health` в FastAPI. API-документация доступна на [порту 8000](http://127.0.0.1:8000/docs). Маршрут `/health/live` проверяет процесс API; `/health/ready` проверяет PostgreSQL, Qdrant и состояние прогрева BGE‑M3 при включённом гибридном поиске.
 
-~~~sh
-pnpm --dir web dev
-~~~
-
-Откройте [интерфейс](http://localhost:5173) и проверьте состояние стенда. API доступен на [порту 8000](http://127.0.0.1:8000/docs). Маршрут `/health/live` проверяет процесс API. `/health/ready` проверяет PostgreSQL, Qdrant и состояние прогрева BGE‑M3 при включённом гибридном поиске. Vite проксирует `/api` и `/health` к API.
+Для HMR-разработки интерфейса можно отдельно выполнить `pnpm --dir web dev`; Vite проксирует `/api` и `/health` на опубликованный host-порт API `127.0.0.1:8000`.
 
 По умолчанию PostgreSQL использует локальный порт `5432`, Qdrant — `6333`. При работе с другим стендом задайте `DATABASE_URL` для SQLAlchemy в формате `postgresql+psycopg://…` и `QDRANT_URL` через переменные процесса. Команда `docker compose down` останавливает сервисы, сохраняя данные в именованных томах.
 
@@ -34,12 +28,18 @@ pnpm --dir web dev
 После миграции загрузите синтетический корпус.
 
 ~~~sh
-uv run --locked python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml
+docker compose exec -T api python -m ai_kuznica.ingestion /app/fixtures/demo/manifest.yaml
 ~~~
 
 Команда выведет JSON с количеством документов, редакций и фрагментов и ID цитат для проверки API. Повторный импорт сохраняет эти ID. Права доступа обновляются для документов из манифеста. Изменение текста под прежним ID редакции отклоняется целиком. Для правки текста создайте новую редакцию.
 
+Для CLI-импорта DOCX и PDF на хосте установите дополнительную группу `uv sync --locked --extra document-parsing`. Эта optional dependency не входит в API image. Парсер сохраняет ссылки на страницы, обрабатывает таблицы и включает OCR для сканированных PDF. Ограничение источника — 25 МБ и 200 страниц; обработка одной версии ограничена 120 секундами. Markdown импортируется без Docling и сохраняет прежние заголовки и ID цитат.
+
+После применения миграций и настройки `LLM_BASE_URL`, `LLM_MODEL` и `LLM_API_KEY` можно создать черновик извлечённых метаданных для опубликованной редакции: `uv run --locked --env-file .env kuznica-metadata VERSION_ID`. Текст оригинала отправляется в настроенный LLM API. Повтор той же редакции с той же конфигурацией возвращает сохранённый pending-кандидат. Специалист может просмотреть черновики через `GET /api/v1/metadata-candidates`, подтвердить/отклонить через `PUT /api/v1/metadata-candidates/{candidate_id}/decision`, затем отдельным `POST /api/v1/metadata-candidates/{candidate_id}/apply` явно применить подтверждённые поля с аудитом.
+
 После миграции `0007` повторный импорт с `--index` обновляет старые опубликованные редакции до структурного представления, сохраняя ID родительских пунктов. Обновление Qdrant не запускается без `--index`; гибридный поиск начнёт использовать дочерние фрагменты после переиндексации.
+
+Скопируйте `.env.example` в `.env` и замените демонстрационные коды и LLM placeholders перед локальным запуском. Не добавляйте заполненный `.env` в Git.
 
 Для локального стенда с синтетическими документами задайте в окружении API два разных кода `DEMO_EMPLOYEE_CODE` и `DEMO_SPECIALIST_CODE`. Маршрут `POST /api/v1/demo/session` принимает JSON с полем `code` и выдаёт cookie на восемь часов. При открытии `GET /api/v1/citations/{chunk_id}` и ссылки на оригинал сервер проверяет сессию, публикацию версии и доступ по профилю. Схема ответа описана в [контракте API](docs/api/chat-v1.md).
 

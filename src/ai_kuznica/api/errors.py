@@ -31,6 +31,10 @@ def auth_required() -> ApiError:
     return ApiError(401, "AUTH_REQUIRED", "Требуется действующая сессия.")
 
 
+def forbidden() -> ApiError:
+    return ApiError(403, "FORBIDDEN", "Недостаточно прав для этой операции.")
+
+
 def register_api_errors(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def handle_error(_: Request, error: ApiError) -> JSONResponse:

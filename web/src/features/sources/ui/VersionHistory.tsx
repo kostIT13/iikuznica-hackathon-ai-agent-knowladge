@@ -59,6 +59,15 @@ export function VersionHistory({ documentId, citation, asOf, onSessionExpired, o
                 <span className="tag" data-version={version.version_status}>{VERSION_LABEL[version.version_status]}</span>
               </div>
               <p className="muted">{formatPeriod(version.effective_from, version.effective_to)}</p>
+              {(version.document_number || version.document_type || version.document_status) && (
+                <p className="muted">
+                  {[
+                    version.document_number && "Номер: " + version.document_number,
+                    version.document_type && "Тип: " + version.document_type,
+                    version.document_status && "Статус документа: " + DOCUMENT_STATUS_LABEL[version.document_status],
+                  ].filter(Boolean).join(" · ")}
+                </p>
+              )}
               <button
                 type="button" className="secondary"
                 aria-pressed={selected?.version_id === version.version_id}
@@ -83,6 +92,13 @@ export function VersionHistory({ documentId, citation, asOf, onSessionExpired, o
     </>
   );
 }
+
+const DOCUMENT_STATUS_LABEL: Record<NonNullable<DocumentVersion["document_status"]>, string> = {
+  draft: "проект",
+  active: "действует",
+  archived: "архивный",
+  cancelled: "отменён",
+};
 
 function VersionPreview({ version, documentId, original, onSessionExpired }: {
   version: DocumentVersion;

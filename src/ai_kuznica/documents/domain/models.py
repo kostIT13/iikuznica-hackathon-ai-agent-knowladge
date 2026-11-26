@@ -31,6 +31,9 @@ class DocumentVersion:
     version_id: str
     effective_from: date
     effective_to: date | None
+    document_type: str | None
+    document_number: str | None
+    document_status: str | None
     source_path: str
     preview_chunk_id: UUID | None
 
