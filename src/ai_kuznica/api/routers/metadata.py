@@ -35,7 +35,11 @@ class MetadataCandidateResponse(BaseModel):
     schema_version: int
     model: str
     draft: DocumentMetadataDraft
+    reviewed_draft: DocumentMetadataDraft | None
+    decision_note: str | None
+    decided_at: datetime | None
     created_at: datetime
+    state: Literal["pending", "approved"]
 
 
 class MetadataCandidateReport(BaseModel):
@@ -100,11 +104,12 @@ def create_metadata_router(
         response: Response,
         offset: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
         limit: Annotated[int, Query(ge=1, le=50)] = 20,
+        state: Annotated[Literal["pending", "approved"], Query()] = "pending",
     ) -> MetadataCandidateReport:
         if principal.profile is not Profile.SPECIALIST:
             raise forbidden()
         try:
-            matches = repository.pending_for_specialist(offset, limit)
+            matches = repository.for_specialist(offset, limit, state)
         except SQLAlchemyError:
             raise ApiError(
                 503,
@@ -125,7 +130,11 @@ def create_metadata_router(
                     schema_version=item.schema_version,
                     model=item.model,
                     draft=item.draft,
+                    reviewed_draft=item.reviewed_draft,
+                    decision_note=item.decision_note,
+                    decided_at=item.decided_at,
                     created_at=item.created_at,
+                    state=item.state,
                 )
                 for item in matches[:limit]
             ],

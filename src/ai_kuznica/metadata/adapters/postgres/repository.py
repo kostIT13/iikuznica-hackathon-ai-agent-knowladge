@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, exists, func, select, update
@@ -40,6 +41,9 @@ class MetadataCandidate:
     document_id: str | None = None
     document_title: str | None = None
     document_number: str | None = None
+    reviewed_draft: DocumentMetadataDraft | None = None
+    decision_note: str | None = None
+    decided_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -141,8 +145,8 @@ class MetadataCandidateRepository:
             ).one()
         return _candidate_from_row(row)
 
-    def pending_for_specialist(
-        self, offset: int, limit: int
+    def for_specialist(
+        self, offset: int, limit: int, state: Literal["pending", "approved"]
     ) -> list[MetadataCandidate]:
         query = (
             select(
@@ -164,7 +168,7 @@ class MetadataCandidateRepository:
                 document_versions.c.published.is_(True),
                 document_versions.c.source_sha256
                 == metadata_candidates.c.source_sha256,
-                metadata_candidates.c.state == "pending",
+                metadata_candidates.c.state == state,
             )
             .order_by(metadata_candidates.c.created_at, metadata_candidates.c.id)
             .offset(offset)
@@ -455,6 +459,13 @@ def _candidate_from_row(row) -> MetadataCandidate:
         document_id=row.document_id if "document_id" in keys else None,
         document_title=row.document_title if "document_title" in keys else None,
         document_number=row.document_number if "document_number" in keys else None,
+        reviewed_draft=(
+            DocumentMetadataDraft.model_validate_json(json.dumps(row.reviewed_draft))
+            if row.reviewed_draft is not None
+            else None
+        ),
+        decision_note=row.decision_note,
+        decided_at=row.decided_at,
     )
 
 

@@ -13,11 +13,11 @@
 | `GET /api/v1/citations/{chunk_id}` | `200 application/json` | `Citation` с дословным текстом и локатором. |
 | `GET /api/v1/documents/{document_id}/versions` | `200 application/json` | Массив опубликованных редакций с датами, статусом, ссылкой на файл, типом файла и `preview_chunk_id`. |
 | `GET /api/v1/documents/edition-conflicts` | `200 application/json` | Страница пересечений разрешённых редакций одного документа. |
-| `GET /api/v1/metadata-candidates` | `200 application/json` | Pending-кандидаты метаданных для профиля `specialist`; поддерживает `offset` и `limit` от 1 до 50. |
+| `GET /api/v1/metadata-candidates` | `200 application/json` | Кандидаты метаданных для профиля `specialist`; поддерживает `state=pending|approved`, `offset` и `limit` от 1 до 50. |
 | `PUT /api/v1/metadata-candidates/{candidate_id}/decision` | `200 application/json` | Решение специалиста `approve` или `reject`; approval содержит проверенный/исправленный `reviewed_draft`. |
 | `POST /api/v1/metadata-candidates/{candidate_id}/apply` | `200 application/json` | Идемпотентно применяет подтверждённые значения к версии и возвращает before/after аудит. |
 
-`GET /api/v1/metadata-candidates` возвращает `{candidates, has_more}`. Каждая запись содержит ID кандидата, редакции и документа, SHA-256 оригинала, prompt/schema версии, модель, время создания и `draft`. Все поля draft — предложения. Маршрут требует профиль `specialist`; сотрудник с профилем `employee` получает `403 FORBIDDEN`. Для генерации pending-кандидата после миграции 0008 запустите `kuznica-metadata VERSION_ID`; содержимое оригинала передаётся конфигурированному LLM API.
+`GET /api/v1/metadata-candidates` возвращает `{candidates, has_more}`; `state` по умолчанию равен `pending`. Значение `approved` показывает подтверждённые, ещё не применённые записи. Каждая запись содержит ID кандидата, редакции и документа, SHA-256 оригинала, prompt/schema версии, модель, время создания, исходный `draft` и `reviewed_draft`, если он подтверждён. Все поля исходного draft — предложения. Маршрут требует профиль `specialist`; сотрудник с профилем `employee` получает `403 FORBIDDEN`. Для генерации pending-кандидата после миграции 0008 запустите `kuznica-metadata VERSION_ID`; содержимое оригинала передаётся конфигурированному LLM API.
 
 После применения новых полей `GET /api/v1/documents/{document_id}/versions` дополнительно возвращает `document_type`, version-specific `document_number` и `document_status`. Для старых записей `document_number` берётся из legacy поля документа.
 
