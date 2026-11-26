@@ -33,6 +33,7 @@ Live evaluation запускается по расписанию или вруч
 ## Metadata
 
 - [Извлечение кандидатов метаданных](metadata/document-metadata-extraction.md)
+- [Сквозная проверка метаданных и результаты LLM smoke](metadata/runs/metadata-e2e-20261126T050855Z.json)
 
 ## Agent
 

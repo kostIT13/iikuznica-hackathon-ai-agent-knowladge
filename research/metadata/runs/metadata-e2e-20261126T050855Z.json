@@ -1,0 +1,83 @@
+{
+  "started_at_utc": "2026-11-26T05:08:55Z",
+  "commit": "ff3dfb5",
+  "dataset": "fixtures/demo/documents/agency-policy-2026-01.md",
+  "dataset_sha256": "d6bf8011ce2a0513c985a6712f22eaac3cd655cff59a2ba6922600849721fa4f",
+  "model": "Configured LLM API model; identifier intentionally omitted from committed research",
+  "provider_configuration": "Loaded from ignored .env; endpoint and credentials are not recorded",
+  "migrations": {
+    "head": "0010",
+    "status": "applied to local PostgreSQL"
+  },
+  "demo_import": {
+    "documents": 15,
+    "versions": 18,
+    "chunks": 18
+  },
+  "checks": {
+    "pytest": {
+      "command": "pytest tests/metadata tests/ingestion/test_docling_parser.py",
+      "passed": 13,
+      "failed": 0
+    },
+    "ruff": "passed for src/ai_kuznica/metadata",
+    "typescript": "tsc --noEmit -p web/tsconfig.json passed",
+    "git_diff_check": "passed",
+    "metadata_api_smoke": {
+      "employee_forbidden": "passed (403)",
+      "specialist_pending_queue": "passed",
+      "evidence_checked_approval": "passed",
+      "approved_queue": "passed",
+      "apply_and_audit": "passed",
+      "apply_idempotency": "passed",
+      "version_metadata_response": "passed",
+      "cleanup": "synthetic candidates removed and version metadata restored from before snapshots"
+    }
+  },
+  "llm_smoke_attempts": [
+    {
+      "max_completion_tokens": 900,
+      "timeout_seconds": 8,
+      "result": "invalid_response",
+      "failure_stage": "finish_reason_length",
+      "candidate_persisted": false
+    },
+    {
+      "max_completion_tokens": 1800,
+      "timeout_seconds": 8,
+      "result": "timeout",
+      "candidate_persisted": false
+    },
+    {
+      "max_completion_tokens": 1800,
+      "timeout_seconds": 30,
+      "result": "invalid_response",
+      "failure_stage": "finish_reason_length",
+      "candidate_persisted": false
+    },
+    {
+      "max_completion_tokens": 3000,
+      "timeout_seconds": 30,
+      "result": "invalid_response",
+      "failure_stage": "not exposed by CLI",
+      "candidate_persisted": false
+    }
+  ],
+  "docling_smoke": {
+    "result": "not_run",
+    "reason": "The optional document-parsing dependency is not installed in the active virtual environment",
+    "synthetic_parser_contract_tests": "6 passed; converter mocked, no OCR quality claim"
+  },
+  "limitations": [
+    "The configured provider/model did not return a schema-valid extraction within the attempted completion budgets.",
+    "The 3000-token budget is a mitigation based on observed truncation, not a proven successful setting.",
+    "The web UI received TypeScript validation but no browser-driven manual review in this run.",
+    "No real OCR quality measurement was performed."
+  ],
+  "next_actions": [
+    "Check provider/model support for strict JSON Schema and expose safe failure_stage diagnostics in the CLI.",
+    "Repeat extraction on the synthetic Markdown fixture after provider compatibility is established.",
+    "Install the optional Docling extra and run the DOCX, text-PDF, and Russian scan fixtures.",
+    "Complete browser UI smoke and preserve API-smoke coverage as repeatable integration tests."
+  ]
+}
