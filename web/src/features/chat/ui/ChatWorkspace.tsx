@@ -260,6 +260,9 @@ function Answer({ result, selectedId, showSource }: {
   return (
     <div className="assistant-answer" data-status={result.status}>
       <p className="answer-text">{text}</p>
+      {result.escalated_for_review && (
+        <p className="muted" role="status">Передали вопрос специалисту на проверку. Проверенный ответ появится после экспертного подтверждения.</p>
+      )}
       <p className="answer-conditions">
         На {formatDate(result.as_of)}
         {conditions.legal_entity && " · " + conditions.legal_entity}

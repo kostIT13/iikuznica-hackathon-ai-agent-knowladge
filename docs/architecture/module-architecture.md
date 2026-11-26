@@ -10,7 +10,7 @@
 
 ## Архитектурные правила
 
-1. **Границы — по бизнес-доменам.** Backend-домены: `access`, `documents`, `ingestion`, `retrieval`, `processes`, `agent`, `feedback`. `api` — входной транспорт, `providers` и `infrastructure` — адаптеры внешнего мира.
+1. **Границы — по бизнес-доменам.** Backend-домены: `access`, `documents`, `ingestion`, `retrieval`, `processes`, `agent`, `feedback`, `quality`. `api` — входной транспорт, `providers` и `infrastructure` — адаптеры внешнего мира.
 2. **Зависимости направлены внутрь.** HTTP-роутер вызывает application/use-case слой. Сценарий использует доменные правила и порты. Адаптеры PostgreSQL, Qdrant и LLM реализуют порты. Домен не импортирует FastAPI, SQLAlchemy, Qdrant или SDK провайдера.
 3. **`bootstrap.py` — composition root.** Здесь создаются настройки, подключения, репозитории, клиенты, граф и приложение; домены не создают глобальные подключения сами.
 4. **LangGraph координирует шаги, но не владеет правилами.** Состояние и узлы графа живут в `agent`; выбор подписанта, применимость редакции, проверка цитаты и политика доступа остаются тестируемыми функциями/сервисами соответствующего домена.
@@ -81,6 +81,11 @@ src/ai_kuznica/
     application/               # submit rating, list journal
     ports/                      # feedback persistence contract
     adapters/postgres/
+  quality/
+    domain/                    # escalated issue and verified answer lifecycle
+    application/               # capture unanswered questions, specialist review
+    ports/                     # issue/answer store contracts
+    adapters/postgres/         # queue, audit, curated knowledge persistence
   providers/
     llm/                        # provider-neutral protocol + Chat Completions adapter
   infrastructure/

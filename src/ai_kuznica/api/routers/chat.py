@@ -119,6 +119,7 @@ def _render(run: CompletedRun, today: date) -> dict:
         "run_id": str(result.run_id),
         "conversation_id": str(result.conversation_id),
         "status": result.status,
+        "escalated_for_review": result.escalated_for_review,
         "as_of": result.as_of.isoformat(),
         "generation_mode": result.answer_mode
         if result.answer_mode

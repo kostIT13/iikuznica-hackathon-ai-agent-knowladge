@@ -1,0 +1,1 @@
+"""PostgreSQL quality queue adapter."""

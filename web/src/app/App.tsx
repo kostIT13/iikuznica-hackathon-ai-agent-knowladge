@@ -7,6 +7,7 @@ import { EditionConflictReport } from "../features/sources/ui/EditionConflictRep
 import { MetadataReviewWorkspace } from "../features/metadata/ui/MetadataReviewWorkspace";
 import { ProcessStageReviewWorkspace } from "../features/processes/ui/ProcessStageReviewWorkspace";
 import { DuplicateReviewWorkspace } from "../features/documents/ui/DuplicateReviewWorkspace";
+import { QualityQueue } from "../features/quality/ui/QualityQueue";
 import type { Profile } from "../entities/session";
 import { ServiceHealth } from "./ServiceHealth";
 
@@ -14,7 +15,7 @@ const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник",
 
 export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [view, setView] = useState<"chat" | "metadata" | "processes" | "duplicates">("chat");
+  const [view, setView] = useState<"chat" | "metadata" | "processes" | "duplicates" | "quality">("chat");
   const [expired, setExpired] = useState(false);
   const [activity, setActivity] = useState(0);
   const [logoutError, setLogoutError] = useState("");
@@ -56,6 +57,7 @@ export function App() {
           <h1>{profile === "specialist" && view === "metadata" ? "Проверка метаданных"
             : profile === "specialist" && view === "processes" ? "Проверка этапов процессов"
             : profile === "specialist" && view === "duplicates" ? "Совпадения источников"
+            : profile === "specialist" && view === "quality" ? "Очередь вопросов без ответа"
             : "Вопросы по документам"}</h1>
           <p className="muted">{profile === "specialist" && view === "metadata"
             ? "Проверяйте предложения по документам и применяйте подтверждённые данные к редакциям."
@@ -63,6 +65,8 @@ export function App() {
               ? "Проверьте факты и цитаты этапов до отдельной публикации."
               : profile === "specialist" && view === "duplicates"
                 ? "Проверяйте одинаковое содержимое с учётом владельца, происхождения и ACL."
+                : profile === "specialist" && view === "quality"
+                  ? "Просматривайте вопросы, которым нужны дополнительные основания или экспертная проверка."
               : "Узнайте, кто подписывает агентский договор на нужную дату."}</p>
         </header>
         {expired && <p className="problem" role="alert">Сессия истекла. Войдите снова.</p>}
@@ -78,6 +82,8 @@ export function App() {
                 aria-pressed={view === "processes"} onClick={() => setView("processes")}>Этапы процессов</button>
               <button type="button" className={view === "duplicates" ? "primary" : "secondary"}
                 aria-pressed={view === "duplicates"} onClick={() => setView("duplicates")}>Источники и совпадения</button>
+              <button type="button" className={view === "quality" ? "primary" : "secondary"}
+                aria-pressed={view === "quality"} onClick={() => setView("quality")}>Очередь вопросов</button>
             </nav>}
             {profile === "specialist" && view === "metadata" ? (
               <MetadataReviewWorkspace onSessionExpired={onSessionExpired} />
@@ -85,6 +91,8 @@ export function App() {
               <ProcessStageReviewWorkspace onSessionExpired={onSessionExpired} />
             ) : profile === "specialist" && view === "duplicates" ? (
               <DuplicateReviewWorkspace onSessionExpired={onSessionExpired} />
+            ) : profile === "specialist" && view === "quality" ? (
+              <QualityQueue onSessionExpired={onSessionExpired} />
             ) : <>
               <EditionConflictReport onSessionExpired={onSessionExpired} />
               <FeedbackJournal revision={activity} onSessionExpired={onSessionExpired} />

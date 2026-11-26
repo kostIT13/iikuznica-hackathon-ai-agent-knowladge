@@ -23,6 +23,7 @@ from ai_kuznica.api.routers.feedback import create_feedback_router
 from ai_kuznica.api.routers.health import create_health_router
 from ai_kuznica.api.routers.metadata import create_metadata_router
 from ai_kuznica.api.routers.process_stages import create_process_stages_router
+from ai_kuznica.api.routers.quality import create_quality_router
 from ai_kuznica.api.routers.search import create_search_router
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.postgres.duplicates import (
@@ -39,6 +40,8 @@ from ai_kuznica.processes.extraction.adapters.postgres.stage_repository import (
     PostgresProcessStageCandidateStore,
 )
 from ai_kuznica.providers.llm.settings import LlmSettings
+from ai_kuznica.quality.adapters.postgres.issues import PostgresQualityIssueStore
+from ai_kuznica.quality.application.capture import CaptureQualityIssue
 from ai_kuznica.retrieval.adapters.embeddings.bge_m3 import BgeM3Encoder
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder
 from ai_kuznica.retrieval.adapters.qdrant.index import QdrantIndex
@@ -119,9 +122,13 @@ def create_app(
             PostgresSignatoryRuleStore(),
             process_graphs,
         ),
+        CaptureQualityIssue(PostgresQualityIssueStore(engine)),
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_feedback_router(chat, FeedbackJournal(engine), sessions))
+    app.include_router(
+        create_quality_router(PostgresQualityIssueStore(engine), sessions)
+    )
     app.include_router(create_search_router(search, sessions, timezone))
     app.include_router(
         create_metadata_router(

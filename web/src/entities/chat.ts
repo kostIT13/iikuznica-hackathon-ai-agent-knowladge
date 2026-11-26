@@ -14,6 +14,7 @@ type Ids = { run_id: string; conversation_id: string };
 
 export type Result = Ids & {
   as_of: string;
+  escalated_for_review?: boolean;
   generation_mode: "api" | "template" | "none";
   applied_conditions: {
     contract_type?: string;

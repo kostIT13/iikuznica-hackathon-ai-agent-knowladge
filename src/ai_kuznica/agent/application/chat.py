@@ -23,6 +23,7 @@ from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
 from ai_kuznica.processes.domain.signatory import RuleStep
+from ai_kuznica.quality.application.capture import CaptureQualityIssue
 from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
 
@@ -68,6 +69,7 @@ class RunResult(BaseModel):
     clarification_question: str | None = None
     suggested_values: list[str] = Field(default_factory=list)
     answer_mode: Literal["api", "template"] | None = None
+    escalated_for_review: bool = False
 
 
 @dataclass(frozen=True)
@@ -79,11 +81,16 @@ class CompletedRun:
 
 class Chat:
     def __init__(
-        self, engine: Engine, registry: DocumentRegistry, workflow: ChatWorkflow
+        self,
+        engine: Engine,
+        registry: DocumentRegistry,
+        workflow: ChatWorkflow,
+        quality_issues: CaptureQualityIssue | None = None,
     ) -> None:
         self._engine = engine
         self._registry = registry
         self._workflow = workflow
+        self._quality_issues = quality_issues
 
     def submit(
         self,
@@ -224,6 +231,19 @@ class Chat:
                     question=question,
                 )
             )
+            if self._quality_issues is not None:
+                result.escalated_for_review = self._quality_issues.after_run(
+                    connection,
+                    owner=owner.session_id,
+                    result=result,
+                    question=question,
+                )
+                if result.escalated_for_review:
+                    connection.execute(
+                        update(runs)
+                        .where(runs.c.id == result.run_id)
+                        .values(result=result.model_dump(mode="json"))
+                    )
             connection.execute(
                 delete(failures).where(
                     failures.c.owner == owner.session_id,

@@ -16,9 +16,10 @@ from ai_kuznica.processes.extraction.adapters.postgres.schema import (  # noqa: 
 from ai_kuznica.processes.extraction.adapters.postgres.stage_schema import (  # noqa: F401
     process_stage_candidates,
 )
+from ai_kuznica.quality.adapters.postgres.schema import metadata as quality_metadata
 
 database_url = Settings.from_env().database_url
-target_metadata = [access_metadata, domain_metadata, agent_metadata]
+target_metadata = [access_metadata, domain_metadata, agent_metadata, quality_metadata]
 
 
 def run_migrations_offline() -> None:
