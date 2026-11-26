@@ -14,7 +14,12 @@ class Answer(BaseModel):
     role: str
 
 
-def request_answer(handler: httpx.MockTransport, timeout_seconds: float = 1):
+def request_answer(
+    handler: httpx.MockTransport,
+    timeout_seconds: float = 1,
+    enable_thinking: bool | None = None,
+    thinking_parameter: str = "enable_thinking",
+):
     async def request():
         settings = LlmSettings(
             httpx.URL("https://provider.example/v1"),
@@ -27,6 +32,8 @@ def request_answer(handler: httpx.MockTransport, timeout_seconds: float = 1):
                 instructions="Check a synthetic rule",
                 user_input="demo",
                 output_type=Answer,
+                enable_thinking=enable_thinking,
+                thinking_parameter=thinking_parameter,
             )
 
     return asyncio.run(request())
@@ -38,6 +45,7 @@ def test_requests_strict_schema_and_parses_usage() -> None:
         assert request.headers["Authorization"] == "Bearer test-key"
         payload = json.loads(request.content)
         assert payload["model"] == "demo-model"
+        assert "enable_thinking" not in payload
         assert payload["messages"][1] == {"role": "user", "content": "demo"}
         schema = payload["response_format"]["json_schema"]
         assert schema["strict"] is True
@@ -147,6 +155,101 @@ def test_claim_review_setting_rejects_invalid_boolean(
 
     with pytest.raises(ValueError, match="LLM_CLAIM_REVIEW_ENABLED must be a boolean"):
         LlmSettings.from_env()
+
+
+def test_metadata_thinking_setting_is_optional_and_can_disable_thinking(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_METADATA_ENABLE_THINKING", "false")
+
+    settings = LlmSettings.from_env()
+    assert settings.metadata_enable_thinking is False
+
+
+def test_metadata_thinking_setting_rejects_invalid_boolean(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_METADATA_ENABLE_THINKING", "sometimes")
+
+    with pytest.raises(
+        ValueError, match="LLM_METADATA_ENABLE_THINKING must be a boolean"
+    ):
+        LlmSettings.from_env()
+
+
+def test_metadata_thinking_parameter_supports_chat_template_kwargs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_METADATA_THINKING_PARAMETER", "chat_template_kwargs")
+
+    assert LlmSettings.from_env().metadata_thinking_parameter == "chat_template_kwargs"
+
+
+def test_metadata_thinking_parameter_rejects_unknown_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LLM_BASE_URL", "https://provider.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "demo-model")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_METADATA_THINKING_PARAMETER", "unknown")
+
+    with pytest.raises(ValueError, match="LLM_METADATA_THINKING_PARAMETER must be"):
+        LlmSettings.from_env()
+
+
+def test_client_adds_explicit_thinking_setting_only_when_requested() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload["enable_thinking"] is False
+        return httpx.Response(
+            200,
+            json={
+                "model": "demo-model",
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": '{"role":"director"}'},
+                    }
+                ],
+            },
+        )
+
+    assert request_answer(httpx.MockTransport(respond), enable_thinking=False).output.role == "director"
+
+
+def test_client_supports_chat_template_thinking_option() -> None:
+    def respond(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+        assert "enable_thinking" not in payload
+        return httpx.Response(
+            200,
+            json={
+                "model": "demo-model",
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": '{"role":"director"}'},
+                    }
+                ],
+            },
+        )
+
+    result = request_answer(
+        httpx.MockTransport(respond),
+        enable_thinking=False,
+        thinking_parameter="chat_template_kwargs",
+    )
+    assert result.output.role == "director"
 
 
 def test_intent_routing_setting_rejects_invalid_boolean(

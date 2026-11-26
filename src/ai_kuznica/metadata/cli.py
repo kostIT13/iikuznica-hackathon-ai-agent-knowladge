@@ -40,7 +40,14 @@ def main() -> int:
                 llm_settings,
             )
         )
-    except (ValueError, OSError, LlmError, httpx.HTTPError) as error:
+    except LlmError as error:
+        details = [error.kind]
+        if error.status_code is not None:
+            details.append(f"HTTP {error.status_code}")
+        if error.failure_stage is not None:
+            details.append(f"stage={error.failure_stage}")
+        parser.exit(1, f"Metadata proposal failed: {'; '.join(details)}\n")
+    except (ValueError, OSError, httpx.HTTPError) as error:
         parser.exit(1, f"Metadata proposal failed: {error}\n")
     except SQLAlchemyError:
         parser.exit(1, "PostgreSQL metadata proposal storage failed.\n")

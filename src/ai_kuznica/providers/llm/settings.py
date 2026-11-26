@@ -1,6 +1,7 @@
 import math
 import os
 from dataclasses import dataclass, field
+from typing import Literal, cast
 
 import httpx
 
@@ -16,6 +17,10 @@ class LlmSettings:
     claim_review_enabled: bool = False
     claim_review_timeout_seconds: float = 8.0
     intent_routing_enabled: bool = False
+    metadata_enable_thinking: bool | None = None
+    metadata_thinking_parameter: Literal[
+        "enable_thinking", "chat_template_kwargs"
+    ] = "enable_thinking"
 
     @classmethod
     def optional_from_env(cls) -> "LlmSettings | None":
@@ -57,6 +62,8 @@ class LlmSettings:
             review_enabled,
             review_timeout,
             intent_routing_enabled,
+            _optional_boolean("LLM_METADATA_ENABLE_THINKING"),
+            _metadata_thinking_parameter(),
         )
 
 
@@ -71,7 +78,29 @@ def _positive_float(name: str, default: float) -> float:
 
 
 def _boolean(name: str) -> bool:
-    value = os.getenv(name, "false").strip().lower()
+    return _parse_boolean(name, os.getenv(name, "false"))
+
+
+def _optional_boolean(name: str) -> bool | None:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return None
+    return _parse_boolean(name, value)
+
+
+def _metadata_thinking_parameter() -> Literal[
+    "enable_thinking", "chat_template_kwargs"
+]:
+    value = os.getenv("LLM_METADATA_THINKING_PARAMETER", "enable_thinking").strip()
+    if value not in {"enable_thinking", "chat_template_kwargs"}:
+        raise ValueError(
+            "LLM_METADATA_THINKING_PARAMETER must be enable_thinking or chat_template_kwargs"
+        )
+    return cast(Literal["enable_thinking", "chat_template_kwargs"], value)
+
+
+def _parse_boolean(name: str, value: str) -> bool:
+    value = value.strip().lower()
     if value not in {"true", "false", "1", "0", "yes", "no", "on", "off"}:
         raise ValueError(f"{name} must be a boolean")
     return value in {"true", "1", "yes", "on"}

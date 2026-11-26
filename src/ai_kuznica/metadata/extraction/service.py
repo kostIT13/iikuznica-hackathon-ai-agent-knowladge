@@ -64,6 +64,8 @@ async def extract_metadata(
             user_input=payload,
             output_type=DocumentMetadataDraft,
             max_completion_tokens=3000,
+            enable_thinking=settings.metadata_enable_thinking,
+            thinking_parameter=settings.metadata_thinking_parameter,
         )
     draft = validate_evidence_pages(
         result.output, tuple((page.number, page.text) for page in pages)
