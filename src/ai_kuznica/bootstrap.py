@@ -23,6 +23,7 @@ from ai_kuznica.api.routers.feedback import create_feedback_router
 from ai_kuznica.api.routers.health import create_health_router
 from ai_kuznica.api.routers.metadata import create_metadata_router
 from ai_kuznica.api.routers.process_stages import create_process_stages_router
+from ai_kuznica.api.routers.process_wizard import create_process_wizard_router
 from ai_kuznica.api.routers.quality import create_quality_router
 from ai_kuznica.api.routers.search import create_search_router
 from ai_kuznica.config import Settings
@@ -148,6 +149,11 @@ def create_app(
             process_graphs,
             sessions,
             settings.document_files_root,
+        )
+    )
+    app.include_router(
+        create_process_wizard_router(
+            engine, process_graphs, registry, sessions, timezone
         )
     )
     return app
