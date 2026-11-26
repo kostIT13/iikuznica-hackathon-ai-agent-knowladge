@@ -1,17 +1,56 @@
-# Python-generated files
+# Secrets and local environment configuration
+.env
+.env.*
+!.env.example
+
+# Python, virtual environments, and tooling caches
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.uv-cache/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
 build/
 dist/
 wheels/
-*.egg-info
+pip-wheel-metadata/
 
-# Virtual environments
-.venv
-.pytest_cache/
-.ruff_cache/
-.env
+# Node.js, Vite, and package manager artifacts
 node_modules/
+.pnpm-store/
+.vite/
 *.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Test and coverage outputs
+coverage/
 playwright-report/
 test-results/
+blob-report/
+
+# Local databases, logs, and generated runtime files
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+*.swo
+*~
