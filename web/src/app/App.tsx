@@ -4,6 +4,7 @@ import { FeedbackJournal } from "../features/feedback/ui/FeedbackJournal";
 import { DemoLogin } from "../features/session/ui/DemoLogin";
 import { EditionConflictReport } from "../features/sources/ui/EditionConflictReport";
 import { MetadataReviewWorkspace } from "../features/metadata/ui/MetadataReviewWorkspace";
+import { ProcessStageReviewWorkspace } from "../features/processes/ui/ProcessStageReviewWorkspace";
 import type { Profile } from "../entities/session";
 import { ServiceHealth } from "./ServiceHealth";
 
@@ -11,7 +12,7 @@ const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник",
 
 export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [view, setView] = useState<"chat" | "metadata">("chat");
+  const [view, setView] = useState<"chat" | "metadata" | "processes">("chat");
   const [expired, setExpired] = useState(false);
   const [activity, setActivity] = useState(0);
   const onActivity = useCallback(() => setActivity((previous) => previous + 1), []);
@@ -39,10 +40,14 @@ export function App() {
       </header>
       <main className="shell">
         <header className="page-heading">
-          <h1>{profile === "specialist" && view === "metadata" ? "Проверка метаданных" : "Вопросы по документам"}</h1>
+          <h1>{profile === "specialist" && view === "metadata" ? "Проверка метаданных"
+            : profile === "specialist" && view === "processes" ? "Проверка этапов процессов"
+            : "Вопросы по документам"}</h1>
           <p className="muted">{profile === "specialist" && view === "metadata"
             ? "Проверяйте предложения по документам и применяйте подтверждённые данные к редакциям."
-            : "Узнайте, кто подписывает агентский договор на нужную дату."}</p>
+            : profile === "specialist" && view === "processes"
+              ? "Проверьте факты и цитаты этапов до отдельной публикации."
+              : "Узнайте, кто подписывает агентский договор на нужную дату."}</p>
         </header>
         {expired && <p className="problem" role="alert">Сессия истекла. Войдите снова.</p>}
         {profile ? (
@@ -52,9 +57,13 @@ export function App() {
                 aria-pressed={view === "chat"} onClick={() => setView("chat")}>Вопросы</button>
               <button type="button" className={view === "metadata" ? "primary" : "secondary"}
                 aria-pressed={view === "metadata"} onClick={() => setView("metadata")}>Проверка метаданных</button>
+              <button type="button" className={view === "processes" ? "primary" : "secondary"}
+                aria-pressed={view === "processes"} onClick={() => setView("processes")}>Этапы процессов</button>
             </nav>}
             {profile === "specialist" && view === "metadata" ? (
               <MetadataReviewWorkspace onSessionExpired={onSessionExpired} />
+            ) : profile === "specialist" && view === "processes" ? (
+              <ProcessStageReviewWorkspace onSessionExpired={onSessionExpired} />
             ) : <>
               <EditionConflictReport onSessionExpired={onSessionExpired} />
               <FeedbackJournal revision={activity} onSessionExpired={onSessionExpired} />

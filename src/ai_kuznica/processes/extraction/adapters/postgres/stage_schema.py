@@ -19,6 +19,9 @@ process_stage_candidates = sa.Table(
     sa.Column("schema_version", sa.Integer, nullable=False),
     sa.Column("model", sa.String(200), nullable=False),
     sa.Column("drafts", JSONB, nullable=False),
+    sa.Column("reviewed_drafts", JSONB),
+    sa.Column("decision_note", sa.Text),
+    sa.Column("state", sa.String(16), nullable=False, server_default="pending"),
     sa.Column("parse_issues", JSONB, nullable=False),
     sa.Column(
         "created_at",
@@ -26,7 +29,22 @@ process_stage_candidates = sa.Table(
         nullable=False,
         server_default=sa.func.clock_timestamp(),
     ),
+    sa.Column("decided_at", sa.DateTime(timezone=True)),
+    sa.Column("decided_by", sa.String(64)),
     sa.CheckConstraint("schema_version > 0", name="ck_process_stage_schema"),
+    sa.CheckConstraint(
+        "state IN ('pending', 'approved', 'rejected')",
+        name="ck_process_stage_state",
+    ),
+    sa.CheckConstraint(
+        "(state = 'pending' AND decided_at IS NULL AND decided_by IS NULL "
+        "AND reviewed_drafts IS NULL) OR "
+        "(state = 'approved' AND decided_at IS NOT NULL AND decided_by IS NOT NULL "
+        "AND reviewed_drafts IS NOT NULL) OR "
+        "(state = 'rejected' AND decided_at IS NOT NULL AND decided_by IS NOT NULL "
+        "AND reviewed_drafts IS NULL)",
+        name="ck_process_stage_decision_state",
+    ),
     sa.UniqueConstraint(
         "version_id",
         "source_sha256",

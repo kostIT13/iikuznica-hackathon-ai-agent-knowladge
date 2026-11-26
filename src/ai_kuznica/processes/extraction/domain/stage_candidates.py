@@ -19,3 +19,10 @@ class ProcessStageCandidate:
     drafts: ProcessStageDrafts
     parse_issues: tuple[ProcessParagraphIssue, ...]
     created_at: datetime
+    state: str = "pending"
+    reviewed_drafts: ProcessStageDrafts | None = None
+    decision_note: str | None = None
+    decided_at: datetime | None = None
+    decided_by: str | None = None
+    document_id: str | None = None
+    document_title: str | None = None

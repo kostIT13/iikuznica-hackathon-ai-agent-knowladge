@@ -126,6 +126,10 @@ h1 {
 .metadata-field select { min-height: 2.5rem; border: 1px solid #695548; border-radius: 0.5rem; padding: 0.45rem 0.65rem; color: var(--text); background: #171514; }
 .metadata-evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.28fr); gap: 0.65rem; }
 .metadata-evidence textarea { min-height: 4rem; }
+.metadata-add-fact { display: grid; gap: 0.55rem; padding-top: 0.5rem; }
+.metadata-add-fact summary { cursor: pointer; color: var(--accent); }
+.metadata-add-fact label { display: grid; gap: 0.3rem; color: var(--muted); font-size: 0.85rem; }
+.metadata-add-fact input, .metadata-add-fact textarea { width: 100%; }
 .metadata-note { gap: 0.45rem; }
 .metadata-success { color: #c2e2c6; }
 

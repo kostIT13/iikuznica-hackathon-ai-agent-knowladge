@@ -37,6 +37,8 @@ docker compose exec -T api python -m ai_kuznica.ingestion /app/fixtures/demo/man
 
 После применения миграций и настройки `LLM_BASE_URL`, `LLM_MODEL` и `LLM_API_KEY` можно создать черновик извлечённых метаданных для опубликованной редакции: `uv run --locked --env-file .env kuznica-metadata VERSION_ID`. Текст оригинала отправляется в настроенный LLM API. Повтор той же редакции с той же конфигурацией возвращает сохранённый pending-кандидат. Специалист может просмотреть черновики через `GET /api/v1/metadata-candidates`, подтвердить/отклонить через `PUT /api/v1/metadata-candidates/{candidate_id}/decision`, затем отдельным `POST /api/v1/metadata-candidates/{candidate_id}/apply` явно применить подтверждённые поля с аудитом.
 
+Черновики этапов процесса можно создать командой `uv run --locked --env-file .env kuznica-process-stage-draft VERSION_ID --allow-external-source`. Передавайте этот флаг только после одобрения передачи текста источника настроенному LLM API. Кандидаты остаются отдельно от активного графа; специалист проверяет их в разделе «Этапы процессов» или через `GET /api/v1/process-stage-candidates` и `PUT /api/v1/process-stage-candidates/{candidate_id}/decision`. Подтверждение фиксирует reviewed draft и аудит, но не публикует его в ответы.
+
 После миграции `0007` повторный импорт с `--index` обновляет старые опубликованные редакции до структурного представления, сохраняя ID родительских пунктов. Обновление Qdrant не запускается без `--index`; гибридный поиск начнёт использовать дочерние фрагменты после переиндексации.
 
 Скопируйте `.env.example` в `.env` и замените демонстрационные коды и LLM placeholders перед локальным запуском. Не добавляйте заполненный `.env` в Git.

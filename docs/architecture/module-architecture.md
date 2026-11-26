@@ -67,7 +67,8 @@ src/ai_kuznica/
       ports/                   # candidate-store contract
       adapters/markdown/       # numbered paragraphs and table parsing
       adapters/postgres/       # candidate storage separate from active rules
-    review/                     # planned: expert workflows and controlled publication
+    application/review_stages.py # specialist decision, source quote verification and audit
+    review/                     # shared reviewer UI/workflows and controlled publication
   agent/
     application/               # chat use case и orchestration facade
     graph/                      # StateGraph, state, nodes, edges
