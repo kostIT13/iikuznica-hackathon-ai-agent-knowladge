@@ -83,6 +83,7 @@ def _create_converter() -> Converter:
         from docling.datamodel.pipeline_options import (
             ConvertPipelineOptions,
             PdfPipelineOptions,
+            RapidOcrOptions,
         )
         from docling.document_converter import (
             DocumentConverter,
@@ -103,6 +104,7 @@ def _create_converter() -> Converter:
             InputFormat.PDF: PdfFormatOption(
                 pipeline_options=PdfPipelineOptions(
                     do_ocr=True,
+                    ocr_options=RapidOcrOptions(lang=["iso:ru"]),
                     do_table_structure=True,
                     document_timeout=120,
                 )

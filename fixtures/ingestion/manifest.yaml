@@ -1,0 +1,28 @@
+format_version: 1
+profiles:
+  - employee
+documents:
+  - id: synthetic-docx
+    title: Синтетический регламент согласования DOCX
+    allowed_profiles:
+      - employee
+    versions:
+      - id: synthetic-docx-v1
+        file: documents/sample-policy.docx
+        effective_from: 2026-01-01
+  - id: synthetic-text-pdf
+    title: Синтетический регламент с текстовым слоем PDF
+    allowed_profiles:
+      - employee
+    versions:
+      - id: synthetic-text-pdf-v1
+        file: documents/sample-text.pdf
+        effective_from: 2026-01-01
+  - id: synthetic-scan-pdf
+    title: Синтетический скан приказа PDF
+    allowed_profiles:
+      - employee
+    versions:
+      - id: synthetic-scan-pdf-v1
+        file: documents/sample-scan.pdf
+        effective_from: 2026-01-01
