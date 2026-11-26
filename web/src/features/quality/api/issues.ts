@@ -13,6 +13,47 @@ export type QualityIssue = {
 };
 
 export type QualityIssueReport = { issues: QualityIssue[]; has_more: boolean };
+export type VerifiedAnswer = {
+  id: string;
+  issue_id: string;
+  revision_number: number;
+  question: string;
+  answer: string;
+  profiles: Profile[];
+  review_due: string;
+};
+
+export async function getVerifiedAnswers(signal: AbortSignal): Promise<VerifiedAnswer[]> {
+  const response = await requireSuccess(await fetch("/api/v1/quality/answers", {
+    signal, cache: "no-store",
+  }));
+  return response.json() as Promise<VerifiedAnswer[]>;
+}
+
+export async function retireVerifiedAnswer(answerId: string, reason: string): Promise<void> {
+  await requireSuccess(await fetch(`/api/v1/quality/answers/${encodeURIComponent(answerId)}/retire`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }),
+  }));
+}
+
+export async function reviewVerifiedAnswer(answerId: string): Promise<void> {
+  await requireSuccess(await fetch(`/api/v1/quality/answers/${encodeURIComponent(answerId)}/review`, {
+    method: "PUT", cache: "no-store",
+  }));
+}
+
+export async function reviseVerifiedAnswer(answerId: string, answer: string): Promise<void> {
+  await requireSuccess(await fetch(`/api/v1/quality/answers/${encodeURIComponent(answerId)}/revise`, {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answer }),
+  }));
+}
+
+export async function dismissQualityIssue(issueId: string, reason: string): Promise<void> {
+  await requireSuccess(await fetch(`/api/v1/quality/issues/${encodeURIComponent(issueId)}/dismiss`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason }),
+  }));
+}
 
 export async function getQualityIssues(
   offset: number,

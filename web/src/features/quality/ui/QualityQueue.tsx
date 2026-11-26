@@ -4,11 +4,17 @@ import type { Profile } from "../../../entities/session";
 import { ApiError, errorText } from "../../../shared/api/http";
 import { getCitation } from "../../sources/api/citations";
 import {
+  dismissQualityIssue,
   findQualityEvidence,
   getQualityIssues,
+  getVerifiedAnswers,
   publishQualityAnswer,
+  reviewVerifiedAnswer,
+  reviseVerifiedAnswer,
+  retireVerifiedAnswer,
   type QualityIssue,
   type QualityIssueReport,
+  type VerifiedAnswer,
 } from "../api/issues";
 
 const PAGE_SIZE = 20;
@@ -69,6 +75,10 @@ export function QualityQueue({ onSessionExpired }: { onSessionExpired: () => voi
                 setAttempt((value) => value + 1);
               }}
               onSessionExpired={onSessionExpired}
+              onDismissed={() => {
+                setSuccess("Вопрос закрыт с комментарием в журнале.");
+                setAttempt((value) => value + 1);
+              }}
             />
           ))}
         </ul>
@@ -79,14 +89,16 @@ export function QualityQueue({ onSessionExpired }: { onSessionExpired: () => voi
           <button type="button" className="secondary" disabled={!report.has_more} onClick={() => setOffset((value) => value + PAGE_SIZE)}>Далее</button>
         </nav>
       )}
+      <VerifiedAnswerList onSessionExpired={onSessionExpired} />
     </section>
   );
 }
 
-function IssueCard({ issue, onPublished, onSessionExpired }: {
+function IssueCard({ issue, onPublished, onSessionExpired, onDismissed }: {
   issue: QualityIssue;
   onPublished: () => void;
   onSessionExpired: () => void;
+  onDismissed: () => void;
 }) {
   const [query, setQuery] = useState(issue.question);
   const [answer, setAnswer] = useState("");
@@ -95,6 +107,7 @@ function IssueCard({ issue, onPublished, onSessionExpired }: {
   const [profiles, setProfiles] = useState<Profile[]>(["employee"]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [closureReason, setClosureReason] = useState("");
 
   useEffect(() => {
     if (!issue.source_chunk_ids.length) return;
@@ -144,6 +157,20 @@ function IssueCard({ issue, onPublished, onSessionExpired }: {
     }
   }
 
+  async function dismiss() {
+    setBusy(true);
+    setError("");
+    try {
+      await dismissQualityIssue(issue.id, closureReason);
+      onDismissed();
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
+      else setError(errorText(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function toggleProfile(profile: Profile) {
     setProfiles((current) => current.includes(profile)
       ? current.filter((item) => item !== profile)
@@ -167,6 +194,13 @@ function IssueCard({ issue, onPublished, onSessionExpired }: {
         </label>
         <button type="submit" className="secondary" disabled={busy}>Найти цитаты</button>
       </form>
+      <details>
+        <summary>Закрыть вопрос без публикации ответа</summary>
+        <label>Причина закрытия
+          <textarea minLength={5} maxLength={1000} rows={2} value={closureReason} onChange={(event) => setClosureReason(event.target.value)} />
+        </label>
+        <button type="button" className="secondary" disabled={busy || closureReason.trim().length < 5} onClick={() => void dismiss()}>Закрыть с причиной</button>
+      </details>
       {citations.length > 0 && (
         <fieldset className="quality-evidence-list">
           <legend>Выберите цитаты, подтверждающие ответ</legend>
@@ -201,6 +235,91 @@ function IssueCard({ issue, onPublished, onSessionExpired }: {
         </button>
       </form>
     </li>
+  );
+}
+
+function VerifiedAnswerList({ onSessionExpired }: { onSessionExpired: () => void }) {
+  const [items, setItems] = useState<VerifiedAnswer[] | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [reason, setReason] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState("");
+
+  useEffect(() => {
+    const request = new AbortController();
+    setItems(null);
+    getVerifiedAnswers(request.signal).then((result) => {
+      if (!request.signal.aborted) { setItems(result); setError(""); }
+    }, (failure: unknown) => {
+      if (request.signal.aborted) return;
+      if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
+      else setError(errorText(failure));
+    });
+    return () => request.abort();
+  }, [attempt, onSessionExpired]);
+
+  async function retire(item: VerifiedAnswer) {
+    setBusy(item.id);
+    setError("");
+    try {
+      await retireVerifiedAnswer(item.id, reason[item.id] ?? "");
+      setAttempt((value) => value + 1);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
+      else setError(errorText(failure));
+    } finally { setBusy(""); }
+  }
+
+  async function review(item: VerifiedAnswer) {
+    setBusy(item.id);
+    setError("");
+    try {
+      await reviewVerifiedAnswer(item.id);
+      setAttempt((value) => value + 1);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
+      else setError(errorText(failure));
+    } finally { setBusy(""); }
+  }
+
+  async function revise(item: VerifiedAnswer) {
+    setBusy(item.id);
+    setError("");
+    try {
+      await reviseVerifiedAnswer(item.id, drafts[item.id] ?? item.answer);
+      setAttempt((value) => value + 1);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
+      else setError(errorText(failure));
+    } finally { setBusy(""); }
+  }
+
+  return (
+    <section className="quality-verified" aria-labelledby="verified-answers-title">
+      <h3 id="verified-answers-title">Опубликованные ответы</h3>
+      <p className="muted">Ответ перестаёт использоваться после даты пересмотра (90 дней) или снятия с публикации. Эксперт может продлить срок после проверки действующих цитат; если цитата станет недействующей раньше, поиск исключит ответ автоматически.</p>
+      {error && <p className="problem" role="alert">{error}</p>}
+      {!items ? <p className="muted" role="status">Загружаем ответы…</p> : items.length === 0 ? <p className="muted">Нет ответов, ожидающих пересмотра.</p> : (
+        <ul className="version-list">
+          {items.map((item) => (
+            <li className="version-card" key={item.id}>
+              <strong>{item.question} · редакция {item.revision_number}</strong>
+              <label>Текст следующей редакции
+                <textarea minLength={5} maxLength={5000} rows={4} value={drafts[item.id] ?? item.answer} onChange={(event) => setDrafts((current) => ({ ...current, [item.id]: event.target.value }))} />
+              </label>
+              <button type="button" className="secondary" disabled={busy === item.id || (drafts[item.id] ?? item.answer).trim().length < 5} onClick={() => void revise(item)}>{busy === item.id ? "Публикуем…" : "Опубликовать новую редакцию"}</button>
+              <p className="muted">Пересмотреть до: {item.review_due} · Доступ: {item.profiles.join(", ")}</p>
+              <button type="button" className="secondary" disabled={busy === item.id} onClick={() => void review(item)}>{busy === item.id ? "Проверяем…" : "Проверить и продлить на 90 дней"}</button>
+              <label>Причина снятия с публикации
+                <textarea minLength={5} maxLength={1000} rows={2} value={reason[item.id] ?? ""} onChange={(event) => setReason((current) => ({ ...current, [item.id]: event.target.value }))} />
+              </label>
+              <button type="button" className="secondary" disabled={busy === item.id || (reason[item.id] ?? "").trim().length < 5} onClick={() => void retire(item)}>{busy === item.id ? "Снимаем…" : "Снять с публикации"}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

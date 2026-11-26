@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import Connection, Engine, select
+from sqlalchemy import Connection, Engine, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.quality.adapters.postgres.schema import issues
@@ -66,3 +66,19 @@ class PostgresQualityIssueStore:
                 )
                 for row in connection.execute(statement).mappings()
             ]
+
+    def dismiss(self, issue_id: UUID, reviewer_id: str, reason: str) -> None:
+        with self._engine.begin() as connection:
+            issue = connection.execute(
+                select(issues.c.state).where(issues.c.id == issue_id).with_for_update()
+            ).scalar_one_or_none()
+            if issue is None:
+                raise LookupError("Quality issue not found")
+            if issue != "open":
+                raise ValueError("Quality issue is no longer open")
+            connection.execute(
+                update(issues).where(issues.c.id == issue_id).values(
+                    state="dismissed", closed_at=func.clock_timestamp(),
+                    closed_by=reviewer_id, closure_reason=reason.strip(),
+                )
+            )

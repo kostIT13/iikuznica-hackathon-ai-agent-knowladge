@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from hashlib import sha256
 from typing import Literal
 from uuid import UUID
@@ -31,11 +31,14 @@ class QualityIssue:
 class VerifiedAnswer:
     id: UUID
     issue_id: UUID
+    revision_number: int
     question: str
     answer: str
     citation_ids: tuple[UUID, ...]
     profiles: tuple[Profile, ...]
     published_at: datetime
+    review_due: date
+    retired_at: datetime | None = None
 
 
 @dataclass(frozen=True)
