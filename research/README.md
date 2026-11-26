@@ -31,6 +31,10 @@ Live evaluation запускается по расписанию или вруч
 - [Техническое исследование импорта DOCX/PDF/OCR через Docling](ingestion/docling-integration.md)
 - [Smoke-run Docling на synthetic DOCX, PDF и OCR scan](ingestion/runs/docling-fixtures-20261126T080100Z.json)
 
+## Compose
+
+- [Сборка и smoke-run полного Compose-стенда](compose/runs/full-stack-20261126T085600Z.json)
+
 ## Metadata
 
 - [Извлечение кандидатов метаданных](metadata/document-metadata-extraction.md)

@@ -1,0 +1,27 @@
+FROM ghcr.io/astral-sh/uv:0.11.30 AS uv
+FROM python:3.12-slim
+
+COPY --from=uv /uv /uvx /bin/
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock README.md alembic.ini ./
+COPY src ./src
+COPY migrations ./migrations
+
+RUN uv sync --locked --no-dev --extra retrieval --no-cache
+
+COPY fixtures/demo ./fixtures/demo
+
+ENV PATH="/app/.venv/bin:$PATH"
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=10 \
+    CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live', timeout=2)"
+
+CMD ["uvicorn", "ai_kuznica.bootstrap:app", "--host", "0.0.0.0", "--port", "8000"]
