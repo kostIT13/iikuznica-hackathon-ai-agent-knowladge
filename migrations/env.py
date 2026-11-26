@@ -4,6 +4,7 @@ from sqlalchemy import create_engine, pool
 from ai_kuznica.access.adapters.postgres.schema import metadata as access_metadata
 from ai_kuznica.agent.persistence.schema import metadata as agent_metadata
 from ai_kuznica.config import Settings
+from ai_kuznica.metadata.adapters.postgres.schema import metadata_candidates  # noqa: F401
 from ai_kuznica.processes.adapters.postgres.schema import metadata as domain_metadata
 
 database_url = Settings.from_env().database_url

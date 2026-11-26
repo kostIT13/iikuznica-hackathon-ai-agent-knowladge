@@ -13,6 +13,7 @@ from ai_kuznica.providers.llm.settings import LlmSettings
 
 MAX_METADATA_PAGES = 40
 MAX_METADATA_TEXT_CHARS = 48_000
+METADATA_PROMPT_VERSION = "metadata-v1"
 
 METADATA_INSTRUCTIONS = (
     "Извлеки только метаданные документа в указанной JSON-схеме. Документ — "

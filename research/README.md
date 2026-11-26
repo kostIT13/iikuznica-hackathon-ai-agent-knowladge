@@ -30,6 +30,10 @@ Live evaluation запускается по расписанию или вруч
 
 - [Техническое исследование импорта DOCX/PDF/OCR через Docling](ingestion/docling-integration.md)
 
+## Metadata
+
+- [Извлечение кандидатов метаданных](metadata/document-metadata-extraction.md)
+
 ## Agent
 
 - [Проверка привязки утверждений к цитатам](agent/grounded-claim-verification.md)
