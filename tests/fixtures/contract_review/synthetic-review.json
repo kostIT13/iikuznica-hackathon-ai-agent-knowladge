@@ -1,0 +1,57 @@
+{
+  "review": {
+    "review_id": "d8b60656-3db9-42de-b884-eed51d8aa4b6",
+    "as_of": "2026-11-26",
+    "contract_name": "Синтетический агентский договор № А-TEST",
+    "findings": [
+      {
+        "finding_id": "2ca7ab25-25e6-4cef-9f8e-762af24c39ba",
+        "requirement": "Передавать отчёт о выполнении поручения в течение пяти календарных дней.",
+        "status": "compliant",
+        "basis": "consistent",
+        "explanation": "Срок в проекте совпадает с правилом.",
+        "contract_evidence": [
+          {"source_id": "contract-test:clause-4", "locator": "п. 4.2", "quote": "Агент передает отчет в течение пяти календарных дней."}
+        ],
+        "policy_evidence": [
+          {"version_id": "policy-test-v1", "chunk_id": "b1a43052-ad94-47f4-b9cd-05e2c9f4bd11", "locator": "п. 3.1", "quote": "Агент передает отчет в течение пяти календарных дней."}
+        ],
+        "limitation": null
+      },
+      {
+        "finding_id": "fc1907ec-ea9b-41e4-a774-65f869c37767",
+        "requirement": "Срок передачи отчёта.",
+        "status": "deviation",
+        "basis": "contradicts",
+        "explanation": "Срок в проекте длиннее срока из правила.",
+        "contract_evidence": [
+          {"source_id": "contract-test:clause-7", "locator": "п. 7.1", "quote": "Агент передает отчет в течение десяти рабочих дней."}
+        ],
+        "policy_evidence": [
+          {"version_id": "policy-test-v1", "chunk_id": "b1a43052-ad94-47f4-b9cd-05e2c9f4bd11", "locator": "п. 3.1", "quote": "Агент передает отчет в течение пяти календарных дней."}
+        ],
+        "limitation": null
+      },
+      {
+        "finding_id": "c48ecedf-f7ac-4f73-8abd-940ff849cf0a",
+        "requirement": "Определить ответственность агента за сохранность документов.",
+        "status": "not_verifiable",
+        "basis": "missing_evidence",
+        "explanation": "Нельзя подтвердить, отражено ли это требование в проекте.",
+        "contract_evidence": [],
+        "policy_evidence": [
+          {"version_id": "policy-test-v1", "chunk_id": "5fd1ad1e-a690-4613-b86f-71f7fb52da74", "locator": "п. 6.4", "quote": "Агент обеспечивает сохранность полученных документов."}
+        ],
+        "limitation": "Нужен проверенный фрагмент проекта; отсутствие найденного текста не считается доказанным нарушением."
+      }
+    ]
+  },
+  "contract_sources": {
+    "contract-test:clause-4": "4.2. Агент передает отчет в течение пяти календарных дней.",
+    "contract-test:clause-7": "7.1. Агент передает отчет в течение десяти рабочих дней."
+  },
+  "policy_sources": {
+    "b1a43052-ad94-47f4-b9cd-05e2c9f4bd11": "3.1. Агент передает отчет в течение пяти календарных дней.",
+    "5fd1ad1e-a690-4613-b86f-71f7fb52da74": "6.4. Агент обеспечивает сохранность полученных документов."
+  }
+}
