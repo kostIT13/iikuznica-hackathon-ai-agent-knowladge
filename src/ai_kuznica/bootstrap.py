@@ -23,6 +23,7 @@ from ai_kuznica.api.routers.documents import create_documents_router
 from ai_kuznica.api.routers.feedback import create_feedback_router
 from ai_kuznica.api.routers.health import create_health_router
 from ai_kuznica.api.routers.metadata import create_metadata_router
+from ai_kuznica.api.routers.metrics import create_metrics_router
 from ai_kuznica.api.routers.process_stages import create_process_stages_router
 from ai_kuznica.api.routers.process_wizard import create_process_wizard_router
 from ai_kuznica.api.routers.quality import create_quality_router
@@ -82,6 +83,7 @@ def create_app(
     app.add_middleware(RequestObservabilityMiddleware)
     register_api_errors(app)
     app.include_router(create_health_router(engine, settings.qdrant_url, encoder))
+    app.include_router(create_metrics_router())
     sessions = None
     if settings.demo_employee_code or settings.demo_specialist_code:
         codes = DemoCodes(settings.demo_employee_code, settings.demo_specialist_code)

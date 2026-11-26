@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from ai_kuznica.observability.metrics import observe_http_request
 from ai_kuznica.observability.request_context import request_id_context
 
 logger = logging.getLogger("ai_kuznica.http")
@@ -41,10 +42,14 @@ class RequestObservabilityMiddleware:
         try:
             await self.app(scope, receive, send_with_request_id)
         except Exception:
-            self._log(scope, request_id, status_code, started, exc_info=True)
+            elapsed = time.perf_counter() - started
+            self._log(scope, request_id, status_code, elapsed, exc_info=True)
+            self._observe(scope, status_code, elapsed)
             raise
         else:
-            self._log(scope, request_id, status_code, started)
+            elapsed = time.perf_counter() - started
+            self._log(scope, request_id, status_code, elapsed)
+            self._observe(scope, status_code, elapsed)
         finally:
             request_id_context.reset(token)
 
@@ -53,7 +58,7 @@ class RequestObservabilityMiddleware:
         scope: Scope,
         request_id: str,
         status_code: int,
-        started: float,
+        elapsed: float,
         *,
         exc_info: bool = False,
     ) -> None:
@@ -66,7 +71,16 @@ class RequestObservabilityMiddleware:
                 "method": scope.get("method", ""),
                 "route": route_template,
                 "status_code": status_code,
-                "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                "duration_ms": round(elapsed * 1000, 2),
             },
             exc_info=exc_info,
         )
+
+    @staticmethod
+    def _observe(scope: Scope, status_code: int, elapsed: float) -> None:
+        route = scope.get("route")
+        route_template = getattr(route, "path", "unmatched")
+        if route_template != "/metrics":
+            observe_http_request(
+                scope.get("method", ""), route_template, status_code, elapsed
+            )
