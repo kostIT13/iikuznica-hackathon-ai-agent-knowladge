@@ -11,21 +11,23 @@
 ~~~sh
 uv sync --locked
 pnpm --dir web install --frozen-lockfile
-docker compose up -d --wait
+docker compose up -d --build --wait
 uv run --locked alembic upgrade head
 ~~~
 
-Запустите API и React в отдельных терминалах.
+Запустите API отдельно. Он должен слушать все интерфейсы, чтобы web-контейнер мог проксировать запросы через `host.docker.internal`. В недоверенной сети ограничьте доступ к порту `8000` брандмауэром.
 
 ~~~sh
-uv run --locked uvicorn ai_kuznica.bootstrap:app --reload
+uv run --locked uvicorn ai_kuznica.bootstrap:app --reload --host 0.0.0.0
 ~~~
 
 ~~~sh
 pnpm --dir web dev
 ~~~
 
-Откройте [интерфейс](http://localhost:5173) и проверьте состояние стенда. API доступен на [порту 8000](http://127.0.0.1:8000/docs). Маршрут `/health/live` проверяет процесс API. `/health/ready` проверяет PostgreSQL, Qdrant и состояние прогрева BGE‑M3 при включённом гибридном поиске. Vite проксирует `/api` и `/health` к API.
+Команда `pnpm --dir web dev` нужна только для HMR-разработки интерфейса; в обычном режиме Compose собирает React-приложение и раздаёт его через Nginx.
+
+Откройте [интерфейс](http://localhost:5173) и проверьте состояние стенда. Web-контейнер проксирует `/api` и `/health` к API на хосте. API также доступен на [порту 8000](http://127.0.0.1:8000/docs). Маршрут `/health/live` проверяет процесс API. `/health/ready` проверяет PostgreSQL, Qdrant и состояние прогрева BGE‑M3 при включённом гибридном поиске. В режиме HMR эти пути проксирует Vite.
 
 По умолчанию PostgreSQL использует локальный порт `5432`, Qdrant — `6333`. При работе с другим стендом задайте `DATABASE_URL` для SQLAlchemy в формате `postgresql+psycopg://…` и `QDRANT_URL` через переменные процесса. Команда `docker compose down` останавливает сервисы, сохраняя данные в именованных томах.
 
