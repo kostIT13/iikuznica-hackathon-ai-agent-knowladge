@@ -17,6 +17,8 @@
 | `PUT /api/v1/metadata-candidates/{candidate_id}/decision` | `200 application/json` | Решение специалиста `approve` или `reject`; approval содержит проверенный/исправленный `reviewed_draft`. |
 | `POST /api/v1/metadata-candidates/{candidate_id}/apply` | `200 application/json` | Идемпотентно применяет подтверждённые значения к версии и возвращает before/after аудит. |
 
+Все защищённые маршруты принимают авторизацию через HttpOnly cookie `kuznica_session` либо `Authorization: Bearer <session_token>`. Сейчас оба способа используют один непрозрачный токен демо-сессии с серверной проверкой срока действия; JWT/ID token провайдера нельзя использовать как Bearer напрямую. При наличии Authorization header он имеет приоритет: некорректный или истёкший Bearer не переключается незаметно на cookie. `POST /api/v1/demo/logout` отзывает текущий токен и удаляет cookie. Персональный OIDC/SAML login ещё не включён.
+
 `GET /api/v1/metadata-candidates` возвращает `{candidates, has_more}`; `state` по умолчанию равен `pending`. Значение `approved` показывает подтверждённые, ещё не применённые записи. Каждая запись содержит ID кандидата, редакции и документа, SHA-256 оригинала, prompt/schema версии, модель, время создания, исходный `draft` и `reviewed_draft`, если он подтверждён. Все поля исходного draft — предложения. Маршрут требует профиль `specialist`; сотрудник с профилем `employee` получает `403 FORBIDDEN`. Для генерации pending-кандидата после миграции 0008 запустите `kuznica-metadata VERSION_ID`; содержимое оригинала передаётся конфигурированному LLM API.
 
 ### Черновики этапов процесса

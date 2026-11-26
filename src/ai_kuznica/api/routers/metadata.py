@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.exc import SQLAlchemyError
 
-from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal, Profile
+from ai_kuznica.access.ports.sessions import PrincipalResolver
 from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ApiError, ErrorResponse, forbidden, not_found
 from ai_kuznica.metadata.adapters.postgres.repository import (
@@ -89,7 +89,7 @@ class MetadataApplicationResponse(BaseModel):
 
 def create_metadata_router(
     repository: MetadataCandidateRepository,
-    sessions: DemoSessions | None,
+    sessions: PrincipalResolver | None,
     files_root: Path,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["metadata"])

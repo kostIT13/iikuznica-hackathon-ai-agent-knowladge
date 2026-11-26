@@ -42,3 +42,9 @@ class PostgresSessionStore:
                 )
             )
         return Profile(profile) if profile is not None else None
+
+    def revoke_session(self, token_hash: str) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(
+                delete(sessions).where(sessions.c.token_hash == token_hash)
+            )

@@ -42,6 +42,10 @@ Live evaluation запускается по расписанию или вруч
 - [Архитектура process graph и deterministic stage answers](processes/process-graph-design.md)
 - [Provenance и безопасная дедупликация](processes/document-provenance-and-deduplication.md)
 
+## Identity
+
+- [Подготовка к корпоративной идентификации и OIDC adapter](identity/sso-integration-readiness.md)
+
 ## Compose
 
 - [Сборка и smoke-run полного Compose-стенда](compose/runs/full-stack-20261126T085600Z.json)

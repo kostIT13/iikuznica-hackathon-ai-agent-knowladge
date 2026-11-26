@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ChatWorkspace } from "../features/chat/ui/ChatWorkspace";
 import { FeedbackJournal } from "../features/feedback/ui/FeedbackJournal";
 import { DemoLogin } from "../features/session/ui/DemoLogin";
+import { endSession } from "../features/session/api/session";
 import { EditionConflictReport } from "../features/sources/ui/EditionConflictReport";
 import { MetadataReviewWorkspace } from "../features/metadata/ui/MetadataReviewWorkspace";
 import { ProcessStageReviewWorkspace } from "../features/processes/ui/ProcessStageReviewWorkspace";
@@ -16,11 +17,22 @@ export function App() {
   const [view, setView] = useState<"chat" | "metadata" | "processes" | "duplicates">("chat");
   const [expired, setExpired] = useState(false);
   const [activity, setActivity] = useState(0);
+  const [logoutError, setLogoutError] = useState("");
   const onActivity = useCallback(() => setActivity((previous) => previous + 1), []);
   const onSessionExpired = useCallback(() => {
     setProfile(null);
     setView("chat");
     setExpired(true);
+  }, []);
+  const signOut = useCallback(async () => {
+    try {
+      await endSession();
+      setProfile(null);
+      setView("chat");
+      setLogoutError("");
+    } catch {
+      setLogoutError("Не удалось завершить сессию. Повторите попытку.");
+    }
   }, []);
 
   return (
@@ -33,8 +45,8 @@ export function App() {
           </div>
           {profile && <div className="account">
             <span className="profile">{PROFILE_NAMES[profile]}</span>
-            <button type="button" className="secondary" onClick={() => { setProfile(null); setView("chat"); }}>
-              Сменить профиль
+            <button type="button" className="secondary" onClick={() => void signOut()}>
+              Выйти
             </button>
           </div>}
         </div>
@@ -54,6 +66,7 @@ export function App() {
               : "Узнайте, кто подписывает агентский договор на нужную дату."}</p>
         </header>
         {expired && <p className="problem" role="alert">Сессия истекла. Войдите снова.</p>}
+        {logoutError && <p className="problem" role="alert">{logoutError}</p>}
         {profile ? (
           <>
             {profile === "specialist" && <nav className="app-tabs" aria-label="Разделы приложения">

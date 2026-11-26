@@ -10,8 +10,8 @@ from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
-from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal
+from ai_kuznica.access.ports.sessions import PrincipalResolver
 from ai_kuznica.agent.application.chat import (
     Chat,
     ClarificationAnswer,
@@ -62,7 +62,7 @@ class ClarificationRequest(ChatRequest):
 
 
 def create_chat_router(
-    chat: Chat, sessions: DemoSessions | None, timezone: ZoneInfo
+    chat: Chat, sessions: PrincipalResolver | None, timezone: ZoneInfo
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["chat"])
     AuthenticatedPrincipal = Annotated[Principal, Depends(require_principal(sessions))]
