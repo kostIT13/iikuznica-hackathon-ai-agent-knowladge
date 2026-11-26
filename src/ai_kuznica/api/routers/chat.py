@@ -134,6 +134,24 @@ def _render(run: CompletedRun, today: date) -> dict:
             for citation in run.citations
         ],
     }
+    if result.sub_results:
+        citations_by_id = {str(item.chunk_id): item for item in run.citations}
+        rendered["sub_results"] = [
+            {
+                "question": part.question,
+                "status": part.status,
+                "summary": part.summary,
+                "role": part.role,
+                "citations": [
+                    render_citation(citations_by_id[str(chunk_id)], today).model_dump(
+                        mode="json", exclude_unset=True
+                    )
+                    for chunk_id in part.citation_ids
+                    if str(chunk_id) in citations_by_id
+                ],
+            }
+            for part in result.sub_results
+        ]
     if result.summary:
         rendered["answer"] = {"summary": result.summary}
     elif result.role:

@@ -260,6 +260,36 @@ function Answer({ result, selectedId, showSource }: {
   return (
     <div className="assistant-answer" data-status={result.status}>
       <p className="answer-text">{text}</p>
+      {!!result.sub_results?.length && (
+        <ol className="composite-results">
+          {result.sub_results.map((part, index) => (
+            <li key={`${index}-${part.question}`} data-status={part.status}>
+              <strong>{part.question}</strong>
+              <p>{part.summary || (part.status === "answered" && part.role
+                ? `Договор подписывает ${part.role}.`
+                : part.status === "needs_clarification"
+                  ? "Для этой части требуется уточнение."
+                  : part.status === "search_only"
+                    ? "Найдены выдержки из документов, но подтверждённый ответ не сформирован."
+                    : part.status === "conflicting_sources"
+                      ? "Для этой части обнаружен конфликт источников."
+                      : "Недостаточно подтверждённых оснований.")}</p>
+              {!!part.citations.length && (
+                <div className="citation-list">
+                  {part.citations.map((citation) => (
+                    <button key={citation.chunk_id} className="citation" type="button"
+                      aria-pressed={selectedId === citation.chunk_id}
+                      onClick={() => showSource(citation.chunk_id)}>
+                      <span>{citation.document_number ?? citation.document_title}</span>
+                      <span>{locatorLabel(citation.locator)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
       {result.escalated_for_review && (
         <p className="muted" role="status">Передали вопрос специалисту на проверку. Проверенный ответ появится после экспертного подтверждения.</p>
       )}

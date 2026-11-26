@@ -24,6 +24,13 @@ export type Result = Ids & {
     stage?: string;
   };
   citations: Citation[];
+  sub_results?: Array<{
+    question: string;
+    status: "answered" | "needs_clarification" | "insufficient_evidence" | "conflicting_sources" | "search_only";
+    summary?: string | null;
+    role?: string | null;
+    citations: Citation[];
+  }>;
 } & (
   | { status: "answered"; answer: { summary: string; role?: string; decision_trace?: RuleStep[] } }
   | { status: "needs_clarification"; clarification: { id: string; field: "amount" | "process_scope" | "stage"; question: string; suggested_values?: string[] } }

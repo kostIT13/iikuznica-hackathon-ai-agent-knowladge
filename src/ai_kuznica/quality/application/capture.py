@@ -24,6 +24,16 @@ class CaptureQualityIssue:
         question: str | None,
     ) -> bool:
         reason = result.status
+        unresolved_part = next(
+            (
+                part.status
+                for part in result.sub_results
+                if part.status in ("insufficient_evidence", "conflicting_sources")
+            ),
+            None,
+        )
+        if unresolved_part is not None:
+            reason = unresolved_part
         if (
             reason not in ("insufficient_evidence", "conflicting_sources")
             or not question

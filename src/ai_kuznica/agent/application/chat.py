@@ -11,9 +11,11 @@ from sqlalchemy import Connection, Engine, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.domain.models import Principal
+from ai_kuznica.agent.composite.decompose import decompose_question
 from ai_kuznica.agent.graph.state import RunStatus, Stage, WorkflowInput, WorkflowResult
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.persistence.schema import failures, runs
+from ai_kuznica.agent.routing.signatory_input import INTENT as SIGNATORY_INTENT
 from ai_kuznica.agent.routing.signatory_input import (
     amount_from_question,
     clarification_amount,
@@ -53,6 +55,14 @@ class ClarificationAnswer(BaseModel):
     value: str
 
 
+class SubResult(BaseModel):
+    question: str
+    status: RunStatus
+    summary: str | None = None
+    role: str | None = None
+    citation_ids: list[UUID] = Field(default_factory=list)
+
+
 class RunResult(BaseModel):
     run_id: UUID
     conversation_id: UUID
@@ -71,6 +81,7 @@ class RunResult(BaseModel):
     suggested_values: list[str] = Field(default_factory=list)
     answer_mode: Literal["api", "template"] | None = None
     escalated_for_review: bool = False
+    sub_results: list[SubResult] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -196,11 +207,60 @@ class Chat:
                     )
                     stages = ("routing", "retrieving", "checking_versions")
                 else:
-                    decision, stages = self._workflow.run(
-                        WorkflowInput(text, on_date, entity, amount, process_scope),
-                        connection,
-                        owner.profile,
-                    )
+                    parts = decompose_question(text)
+                    if len(parts) == 1:
+                        decision, stages = self._workflow.run(
+                            WorkflowInput(text, on_date, entity, amount, process_scope),
+                            connection,
+                            owner.profile,
+                        )
+                        sub_results = []
+                    else:
+                        outcomes = []
+                        all_stages: list[Stage] = []
+                        for part in parts:
+                            part_entity = question_entity(part)
+                            if (
+                                part_entity is None
+                                and entity
+                                and SIGNATORY_INTENT.search(part)
+                            ):
+                                part_entity = entity
+                            part_amount = amount if part_entity else None
+                            search_text = part
+                            if entity and not part_entity:
+                                context = f"Контекст: агентский договор, {entity}"
+                                if amount is not None:
+                                    context += f", сумма {amount} рублей"
+                                search_text = f"{part}. {context}"
+                            part_decision, part_stages = self._workflow.run(
+                                WorkflowInput(
+                                    search_text,
+                                    on_date,
+                                    part_entity,
+                                    part_amount,
+                                    process_scope,
+                                ),
+                                connection,
+                                owner.profile,
+                            )
+                            outcomes.append((part, part_decision))
+                            all_stages.extend(part_stages)
+                        decision = self._combine_parts(outcomes)
+                        stages = tuple(dict.fromkeys(all_stages))
+                        sub_results = [
+                            SubResult(
+                                question=part,
+                                status=part_result.status,
+                                summary=part_result.summary,
+                                role=part_result.role,
+                                citation_ids=[
+                                    citation.chunk_id
+                                    for citation in part_result.citations
+                                ],
+                            )
+                            for part, part_result in outcomes
+                        ]
             except (EmbeddingUnavailable, httpx.HTTPError):
                 entry = insert(failures).values(
                     owner=owner.session_id,
@@ -240,6 +300,7 @@ class Chat:
                 clarification_question=decision.clarification_question,
                 suggested_values=list(decision.suggested_values),
                 answer_mode=decision.answer_mode,
+                sub_results=sub_results if verified is None else [],
             )
             connection.execute(
                 runs.insert().values(
@@ -271,7 +332,54 @@ class Chat:
                     failures.c.client_message_id == client_message_id,
                 )
             )
-            return CompletedRun(result, decision.citations, stages=stages)
+            return CompletedRun(
+                result,
+                tuple(
+                    {
+                        citation.chunk_id: citation for citation in decision.citations
+                    }.values()
+                ),
+                stages=stages,
+            )
+
+    @staticmethod
+    def _combine_parts(
+        outcomes: list[tuple[str, WorkflowResult]],
+    ) -> WorkflowResult:
+        answered = [item for _, item in outcomes if item.status == "answered"]
+        citations = tuple(
+            {
+                citation.chunk_id: citation
+                for _, item in outcomes
+                for citation in item.citations
+            }.values()
+        )
+        if answered:
+            summaries = []
+            for index, (question, item) in enumerate(outcomes, start=1):
+                label = f"Часть {index}: {question}"
+                if item.status == "answered":
+                    summaries.append(
+                        f"{label}\n{item.summary or f'Договор подписывает {item.role}.'}"
+                    )
+                elif item.status == "needs_clarification":
+                    summaries.append(
+                        f"{label}\nНужно уточнение: {item.clarification_question or 'недостаточно данных.'}"
+                    )
+                else:
+                    summaries.append(f"{label}\nНедостаточно подтверждённых оснований.")
+            return WorkflowResult(
+                "answered",
+                citations=citations,
+                summary="\n\n".join(summaries),
+                answer_mode="template",
+            )
+        # Keep the strongest unresolved status while preserving each part's own status.
+        for status in ("needs_clarification", "conflicting_sources", "search_only"):
+            match = next((item for _, item in outcomes if item.status == status), None)
+            if match:
+                return match.model_copy(update={"citations": citations})
+        return WorkflowResult("insufficient_evidence", citations=citations)
 
     def get(self, owner: Principal, run_id: UUID) -> CompletedRun:
         with self._engine.connect() as connection:
@@ -306,6 +414,11 @@ class Chat:
             dict.fromkeys(
                 [
                     *result.citation_ids,
+                    *(
+                        chunk_id
+                        for part in result.sub_results
+                        for chunk_id in part.citation_ids
+                    ),
                     *result.generation_source_ids,
                     *(step.chunk_id for step in result.decision_trace),
                 ]
@@ -321,6 +434,16 @@ class Chat:
             for citation in citations.values()
         ):
             raise ChatError("NOT_FOUND")
-        return CompletedRun(
-            result, tuple(citations[key] for key in result.citation_ids)
+        display_ids = list(
+            dict.fromkeys(
+                [
+                    *result.citation_ids,
+                    *(
+                        chunk_id
+                        for part in result.sub_results
+                        for chunk_id in part.citation_ids
+                    ),
+                ]
+            )
         )
+        return CompletedRun(result, tuple(citations[key] for key in display_ids))
