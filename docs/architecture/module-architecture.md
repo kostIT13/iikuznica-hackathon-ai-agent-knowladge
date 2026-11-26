@@ -119,7 +119,7 @@ src/ai_kuznica/
 | `processes/domain/signatory.py` | `processes/domain/` | Чистые правила выбора подписанта, result types и подготовленные правила |
 | `processes/application/signatory.py`, `ports/signatory.py` | `processes/application/`, `ports/` | Use case решения и контракт загрузки применимых правил |
 | `processes/adapters/postgres/schema.py`, `publication.py`, `signatory.py` | `processes/adapters/postgres/` | Таблицы, публикация правил и SQL-загрузка для signatory use case |
-| `processes/extraction/domain/`, `application/`, `ports/`, `adapters/` | `processes/extraction/` | Source-bound предложения для ролей и процессов. `signatory_matrix_candidates` не подключается к активным `signatory_rules` до отдельного expert-review/publish use case |
+| `processes/extraction/domain/`, `application/`, `ports/`, `adapters/` | `processes/extraction/` | Source-bound предложения для signing matrices и numbered process stages. `signatory_matrix_candidates` и `process_stage_candidates` остаются отдельно от активных правил до expert-review/publish use case; source quotes валидируются до записи |
 | `providers/llm/settings.py`, `contracts.py`, `client.py` | `providers/llm/` | Настройки подключения, типизированные результаты/ошибки и OpenAI-compatible structured completion adapter; `open_llm_client` управляет общим HTTP client lifecycle |
 | `ingestion/parsers/docling.py` | `ingestion/parsers/` | Optional DOCX/PDF adapter с OCR, table extraction, лимитами, page locators и fail-closed поведением при частичной конвертации |
 

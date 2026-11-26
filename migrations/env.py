@@ -9,6 +9,9 @@ from ai_kuznica.processes.adapters.postgres.schema import metadata as domain_met
 from ai_kuznica.processes.extraction.adapters.postgres.schema import (  # noqa: F401
     signatory_matrix_candidates,
 )
+from ai_kuznica.processes.extraction.adapters.postgres.stage_schema import (  # noqa: F401
+    process_stage_candidates,
+)
 
 database_url = Settings.from_env().database_url
 target_metadata = [access_metadata, domain_metadata, agent_metadata]

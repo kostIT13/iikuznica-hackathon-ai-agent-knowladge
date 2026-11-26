@@ -36,6 +36,10 @@ Live evaluation запускается по расписанию или вруч
 - [Структурная оценка новых регламентов и критериев хакатона](project-scope/source-material-assessment.md)
 - [Проектирование acceptance corpus](project-scope/acceptance-corpus-design.md)
 
+## Processes
+
+- [Извлечение черновиков нумерованных этапов](processes/stage-extraction.md)
+
 ## Compose
 
 - [Сборка и smoke-run полного Compose-стенда](compose/runs/full-stack-20261126T085600Z.json)
