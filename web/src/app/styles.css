@@ -132,6 +132,7 @@ h1 {
 .metadata-add-fact input, .metadata-add-fact textarea { width: 100%; }
 .metadata-note { gap: 0.45rem; }
 .metadata-success { color: #c2e2c6; }
+.clarification-options { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 
 .login { max-width: 30rem; padding: clamp(1.25rem, 4vw, 2rem); }
 

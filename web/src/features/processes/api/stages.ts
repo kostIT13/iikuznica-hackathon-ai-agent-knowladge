@@ -51,6 +51,7 @@ export type ProcessStageCandidate = {
   decided_by: string | null;
   created_at: string;
   state: "pending" | "approved" | "rejected";
+  graph_published: boolean;
 };
 
 export type ProcessStageCandidateReport = {
@@ -93,4 +94,15 @@ export async function decideProcessStageCandidate(
     },
   ));
   await response.json();
+}
+
+export async function publishProcessStageCandidate(
+  candidateId: string,
+  signal: AbortSignal,
+): Promise<{ graph_id: string; version_id: string; stages: number; published_at: string }> {
+  const response = await requireSuccess(await fetch(
+    "/api/v1/process-stage-candidates/" + encodeURIComponent(candidateId) + "/publish",
+    { method: "POST", signal },
+  ));
+  return response.json();
 }

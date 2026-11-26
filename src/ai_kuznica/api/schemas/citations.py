@@ -12,6 +12,7 @@ VersionStatus = Literal["current", "archived", "future"]
 class SectionLocator(BaseModel):
     kind: Literal["section"] = "section"
     section: str = Field(min_length=1, max_length=200)
+    part: int | None = Field(default=None, ge=1)
     subsection: str | None = Field(default=None, max_length=500)
     table_rows: str | None = Field(default=None, max_length=100)
 
@@ -19,6 +20,8 @@ class SectionLocator(BaseModel):
 class PageLocator(BaseModel):
     kind: Literal["page"] = "page"
     page: int
+    section: str | None = Field(default=None, max_length=200)
+    part: int | None = Field(default=None, ge=1)
 
 
 class CitationResponse(BaseModel):
@@ -48,13 +51,16 @@ def locator(
     page: int | None,
     subsection: str | None = None,
     table_rows: str | None = None,
+    part: int | None = None,
 ) -> SectionLocator | PageLocator:
     if page is not None:
-        return PageLocator(kind="page", page=page)
+        return PageLocator(kind="page", page=page, section=section, part=part)
     assert section is not None  # Enforced by the registry schema.
     child_locator = {}
     if subsection is not None:
         child_locator["subsection"] = subsection
+    if part is not None:
+        child_locator["part"] = part
     if table_rows is not None:
         child_locator["table_rows"] = table_rows
     return SectionLocator(kind="section", section=section, **child_locator)
@@ -81,7 +87,11 @@ def render_citation(citation: Citation, today: date) -> CitationResponse:
         effective_from=citation.effective_from,
         effective_to=citation.effective_to,
         locator=locator(
-            citation.section, citation.page, citation.subsection, citation.table_rows
+            citation.section,
+            citation.page,
+            citation.subsection,
+            citation.table_rows,
+            citation.part,
         ),
         excerpt=citation.excerpt,
         source_url=f"/api/v1/documents/{citation.document_id}/versions/{citation.version_id}/file",

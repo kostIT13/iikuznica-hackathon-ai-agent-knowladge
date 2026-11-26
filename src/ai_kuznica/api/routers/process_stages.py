@@ -13,6 +13,9 @@ from ai_kuznica.access.application.sessions import DemoSessions
 from ai_kuznica.access.domain.models import Principal, Profile
 from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ApiError, ErrorResponse, forbidden, not_found
+from ai_kuznica.processes.adapters.postgres.stage_graph import (
+    ProcessGraphRepository,
+)
 from ai_kuznica.processes.extraction.application.review_stages import (
     ProcessStageReview,
     StageCandidateNotFound,
@@ -46,6 +49,7 @@ class ProcessStageCandidateResponse(BaseModel):
     decided_by: str | None
     created_at: datetime
     state: Literal["pending", "approved", "rejected"]
+    graph_published: bool
 
 
 class ProcessStageCandidateReport(BaseModel):
@@ -90,8 +94,16 @@ class ProcessStageDecisionResponse(BaseModel):
     reviewed_drafts: ProcessStageDrafts | None
 
 
+class ProcessGraphPublicationResponse(BaseModel):
+    graph_id: UUID
+    version_id: str
+    stages: int
+    published_at: datetime
+
+
 def create_process_stages_router(
     repository: ProcessStageCandidateStore,
+    graph_repository: ProcessGraphRepository,
     sessions: DemoSessions | None,
     files_root: Path,
 ) -> APIRouter:
@@ -182,6 +194,47 @@ def create_process_stages_router(
             reviewed_drafts=result.reviewed_drafts,
         )
 
+    @router.post(
+        "/process-stage-candidates/{candidate_id}/publish",
+        responses=errors,
+    )
+    def publish(
+        candidate_id: UUID,
+        principal: AuthenticatedPrincipal,
+        response: Response,
+    ) -> ProcessGraphPublicationResponse:
+        if principal.profile is not Profile.SPECIALIST:
+            raise forbidden()
+        try:
+            result = graph_repository.publish_candidate(
+                candidate_id, principal.session_id
+            )
+        except ValueError:
+            raise ApiError(
+                422,
+                "PROCESS_EVIDENCE_INVALID",
+                "Для публикации не удалось подтвердить локаторы этапов в источнике.",
+            ) from None
+        except SQLAlchemyError:
+            raise ApiError(
+                503,
+                "SERVICE_UNAVAILABLE",
+                "Не удалось опубликовать граф процесса.",
+            ) from None
+        if result is None:
+            raise ApiError(
+                409,
+                "PROCESS_NOT_PUBLISHABLE",
+                "Нужны подтверждённый черновик и активная редакция с доступом специалиста.",
+            )
+        response.headers["Cache-Control"] = "no-store"
+        return ProcessGraphPublicationResponse(
+            graph_id=result.graph_id,
+            version_id=result.version_id,
+            stages=result.stages,
+            published_at=result.published_at,
+        )
+
     return router
 
 
@@ -205,4 +258,5 @@ def _candidate_response(
         decided_by=item.decided_by,
         created_at=item.created_at,
         state=item.state,
+        graph_published=item.graph_published,
     )

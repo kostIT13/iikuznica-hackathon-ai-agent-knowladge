@@ -3,6 +3,7 @@ import { ApiError, errorText } from "../../../shared/api/http";
 import {
   decideProcessStageCandidate,
   getProcessStageCandidates,
+  publishProcessStageCandidate,
   type ProcessStageCandidate,
   type ProcessStageDraft,
   type ProcessStageDrafts,
@@ -137,6 +138,7 @@ function StageCandidateDetail({
   const [note, setNote] = useState(candidate.decision_note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const readonly = queue !== "pending";
 
   const updateStage = (index: number, update: (stage: ProcessStageDraft) => ProcessStageDraft) => {
@@ -179,6 +181,23 @@ function StageCandidateDetail({
     }
   };
 
+  const publish = async () => {
+    const controller = new AbortController();
+    setBusy(true);
+    setError("");
+    setSuccess("");
+    try {
+      const result = await publishProcessStageCandidate(candidate.candidate_id, controller.signal);
+      setSuccess(`Опубликован процесс: ${result.stages} этапов.`);
+      onDecided();
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) onSessionExpired();
+      else setError(errorText(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <article className="metadata-detail" aria-label="Проверка выбранного черновика этапов">
       <header className="metadata-document-heading">
@@ -188,6 +207,7 @@ function StageCandidateDetail({
         <small>SHA-256: {candidate.source_sha256.slice(0, 12)}…</small>
       </header>
       {error && <p className="problem" role="alert">{error}</p>}
+      {success && <p className="metadata-success" role="status">{success}</p>}
       {candidate.parse_issues.length > 0 && <section className="metadata-field" aria-label="Проблемы разбора">
         <h4>Пункты, требующие внимания</h4>
         {candidate.parse_issues.map((issue, index) => <p key={`${issue.code}-${index}`}>
@@ -221,11 +241,17 @@ function StageCandidateDetail({
           <p>{item.reason}</p><blockquote>{item.evidence.source_quote}</blockquote>
         </section>)}
       </div>
-      {readonly ? <p className="metadata-review-note muted">
-        {candidate.state === "approved" ? "Проверено экспертом" : "Отклонено экспертом"}
-        {candidate.decided_by ? ` · ${candidate.decided_by}` : ""}
-        {candidate.decision_note ? ` · ${candidate.decision_note}` : ""}
-      </p> : <>
+      {readonly ? <>
+        <p className="metadata-review-note muted">
+          {candidate.state === "approved" ? "Проверено экспертом" : "Отклонено экспертом"}
+          {candidate.decided_by ? ` · ${candidate.decided_by}` : ""}
+          {candidate.decision_note ? ` · ${candidate.decision_note}` : ""}
+        </p>
+        {queue === "approved" && (candidate.graph_published
+          ? <p className="metadata-success">Этапы опубликованы в графе процесса.</p>
+          : <div className="metadata-actions"><button type="button" className="primary" disabled={busy}
+            onClick={() => void publish()}>Опубликовать в граф</button></div>)}
+      </> : <>
         <label className="metadata-note">Комментарий эксперта
           <textarea value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} rows={3} />
         </label>

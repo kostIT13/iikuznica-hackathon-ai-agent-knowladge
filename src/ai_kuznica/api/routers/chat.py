@@ -120,7 +120,9 @@ def _render(run: CompletedRun, today: date) -> dict:
         "conversation_id": str(result.conversation_id),
         "status": result.status,
         "as_of": result.as_of.isoformat(),
-        "generation_mode": "api"
+        "generation_mode": result.answer_mode
+        if result.answer_mode
+        else "api"
         if result.summary
         else "template"
         if result.role
@@ -145,8 +147,10 @@ def _render(run: CompletedRun, today: date) -> dict:
     if result.clarification_id:
         rendered["clarification"] = {
             "id": str(result.clarification_id),
-            "field": "amount",
-            "question": "На какую сумму заключается договор в рублях?",
+            "field": result.clarification_field or "amount",
+            "question": result.clarification_question
+            or "На какую сумму заключается договор в рублях?",
+            "suggested_values": result.suggested_values,
         }
     return rendered
 

@@ -39,6 +39,7 @@ Live evaluation запускается по расписанию или вруч
 ## Processes
 
 - [Извлечение черновиков нумерованных этапов](processes/stage-extraction.md)
+- [Архитектура process graph и deterministic stage answers](processes/process-graph-design.md)
 
 ## Compose
 

@@ -12,6 +12,7 @@ from ai_kuznica.documents.adapters.postgres.schema import (
     document_versions,
     documents,
 )
+from ai_kuznica.processes.adapters.postgres.stage_graph_schema import process_graphs
 from ai_kuznica.processes.extraction.adapters.postgres.stage_schema import (
     process_stage_candidates,
 )
@@ -121,6 +122,7 @@ class PostgresProcessStageCandidateStore:
                 process_stage_candidates,
                 documents.c.id.label("document_id"),
                 documents.c.title.label("document_title"),
+                process_graphs.c.id.is_not(None).label("graph_published"),
             )
             .join(
                 document_versions,
@@ -128,6 +130,10 @@ class PostgresProcessStageCandidateStore:
             )
             .join(documents, documents.c.id == document_versions.c.document_id)
             .join(document_acl, document_acl.c.document_id == documents.c.id)
+            .outerjoin(
+                process_graphs,
+                process_graphs.c.candidate_id == process_stage_candidates.c.id,
+            )
             .where(
                 process_stage_candidates.c.state == state,
                 document_versions.c.published.is_(True),
@@ -156,6 +162,7 @@ class PostgresProcessStageCandidateStore:
                 document_versions.c.source_sha256.label("current_source_sha256"),
                 documents.c.id.label("document_id"),
                 documents.c.title.label("document_title"),
+                process_graphs.c.id.is_not(None).label("graph_published"),
             )
             .join(
                 document_versions,
@@ -163,6 +170,10 @@ class PostgresProcessStageCandidateStore:
             )
             .join(documents, documents.c.id == document_versions.c.document_id)
             .join(document_acl, document_acl.c.document_id == documents.c.id)
+            .outerjoin(
+                process_graphs,
+                process_graphs.c.candidate_id == process_stage_candidates.c.id,
+            )
             .where(
                 process_stage_candidates.c.id == candidate_id,
                 process_stage_candidates.c.state == "pending",
@@ -267,4 +278,5 @@ def _candidate(row) -> ProcessStageCandidate:
         decided_by=row.decided_by,
         document_id=getattr(row, "document_id", None),
         document_title=getattr(row, "document_title", None),
+        graph_published=getattr(row, "graph_published", False),
     )

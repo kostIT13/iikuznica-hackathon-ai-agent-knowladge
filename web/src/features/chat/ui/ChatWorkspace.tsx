@@ -32,7 +32,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [date, setDate] = useState("");
-  const [amount, setAmount] = useState("");
+  const [clarificationValue, setClarificationValue] = useState("");
   const [selection, setSelection] = useState<SourceSelection | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<Submission | null>(null);
@@ -77,7 +77,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
       onActivity();
       if (!submission.replayClarificationId) {
         setQuestion("");
-        setAmount("");
+        setClarificationValue("");
       }
     } catch (error) {
       if (request.signal.aborted) return;
@@ -100,7 +100,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     event.preventDefault();
     const client_message_id = crypto.randomUUID();
     if (clarification && latestTurn) {
-      const value = amount.trim();
+      const value = clarificationValue.trim();
       if (value) void submit({
         text: value,
         question: { text: latestTurn.question.text, clarificationValue: value },
@@ -184,11 +184,16 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
         <form className="composer" onSubmit={onSubmit}>
           {clarification ? (
             <>
-              <label htmlFor="amount">Сумма договора, ₽</label>
+              <label htmlFor="clarification-value">{clarification.field === "amount" ? "Сумма договора, ₽" : "Подразделение или процесс"}</label>
               <input
-                id="amount" value={amount} onChange={(event) => setAmount(event.target.value)}
-                placeholder="Например, 5 млн" maxLength={500} required disabled={!!pending}
+                id="clarification-value" value={clarificationValue} onChange={(event) => setClarificationValue(event.target.value)}
+                placeholder={clarification.field === "amount" ? "Например, 5 млн" : "Например, Дирекция ИБ"}
+                maxLength={500} required disabled={!!pending}
               />
+              {!!clarification.suggested_values?.length && <div className="clarification-options" aria-label="Возможные варианты">
+                {clarification.suggested_values.map((value) => <button key={value} type="button" className="secondary"
+                  onClick={() => setClarificationValue(value)} disabled={!!pending}>{value}</button>)}
+              </div>}
             </>
           ) : (
             <>

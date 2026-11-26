@@ -25,7 +25,7 @@ export type Result = Ids & {
   citations: Citation[];
 } & (
   | { status: "answered"; answer: { summary: string; role?: string; decision_trace?: RuleStep[] } }
-  | { status: "needs_clarification"; clarification: { id: string; question: string; suggested_values?: string[] } }
+  | { status: "needs_clarification"; clarification: { id: string; field: "amount" | "process_scope" | "stage"; question: string; suggested_values?: string[] } }
   | { status: "insufficient_evidence" | "conflicting_sources" | "search_only" }
 );
 

@@ -21,7 +21,9 @@ from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.processes.application.signatory import resolve_signatory
+from ai_kuznica.processes.application.stages import resolve_process_stage
 from ai_kuznica.processes.ports.signatory import SignatoryRuleStore
+from ai_kuznica.processes.ports.stages import ProcessStageStore
 from ai_kuznica.retrieval.application.search import DocumentSearch
 
 QUERY_PREAMBLE = re.compile(
@@ -35,6 +37,8 @@ def _retry_query(query: str) -> str:
 
 
 def _after_lookup(state: State) -> Literal["retry", "finish"]:
+    if state["result"].status in ("answered", "needs_clarification"):
+        return "finish"
     query = state["query"]
     if not state["result"].citations and _retry_query(query) not in ("", query):
         return "retry"
@@ -49,17 +53,19 @@ class ChatWorkflow:
         generator: AnswerGenerator | None = None,
         intent_router: IntentRouter | None = None,
         signatory_rule_store: SignatoryRuleStore | None = None,
+        process_stage_store: ProcessStageStore | None = None,
     ) -> None:
         self._registry = registry
         self._search = search
         self._generator = generator
         self._intent_router = intent_router
         self._signatory_rule_store = signatory_rule_store
+        self._process_stage_store = process_stage_store
         graph = StateGraph(State, context_schema=WorkflowContext)
         graph.add_node("route", self._route)
         graph.add_node("signatory", self._signatory)
         graph.add_node("edition", self._edition)
-        graph.add_node("stage", self._lookup)
+        graph.add_node("stage", self._stage)
         graph.add_node("passages", self._lookup)
         graph.add_node("retry", self._retry)
         graph.add_node("generate", self._generate)
@@ -173,6 +179,51 @@ class ChatWorkflow:
             "stages": (*state["stages"], "retrieving"),
         }
 
+    def _stage(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
+        if self._process_stage_store is not None:
+            question = state["question"]
+            stages = self._process_stage_store.visible_stages(
+                runtime.context.connection,
+                runtime.context.profile,
+                question.as_of,
+                question.process_scope,
+            )
+            resolution = resolve_process_stage(
+                state["query"], stages, process_scope=question.process_scope
+            )
+            if resolution is not None and resolution.status == "needs_clarification":
+                return {
+                    "result": WorkflowResult(
+                        "needs_clarification",
+                        clarification_field="process_scope",
+                        clarification_question=resolution.clarification_question,
+                        suggested_values=resolution.suggested_values,
+                    ),
+                    "stages": (*state["stages"], "checking_versions"),
+                }
+            if resolution is not None and resolution.status == "answered":
+                citations = self._registry.get_citations(
+                    runtime.context.connection,
+                    list(resolution.citations),
+                    runtime.context.profile,
+                )
+                ordered = tuple(
+                    citations[chunk_id]
+                    for chunk_id in resolution.citations
+                    if chunk_id in citations
+                )
+                if len(ordered) == len(resolution.citations) and ordered:
+                    return {
+                        "result": WorkflowResult(
+                            "answered",
+                            citations=ordered,
+                            summary=resolution.summary,
+                            answer_mode="template",
+                        ),
+                        "stages": (*state["stages"], "checking_versions"),
+                    }
+        return self._lookup(state, runtime)
+
     def _retry(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
         return self._lookup({**state, "query": _retry_query(state["query"])}, runtime)
 
@@ -221,6 +272,7 @@ class ChatWorkflow:
                 citations=tuple(after[key] for key in draft.citation_ids),
                 summary=draft.summary,
                 generation_source_ids=tuple(citation.chunk_id for citation in context),
+                answer_mode="api",
             )
         return {"result": grounded, "stages": (*state["stages"], "generating")}
 

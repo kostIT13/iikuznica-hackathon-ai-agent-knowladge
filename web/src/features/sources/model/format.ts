@@ -9,9 +9,14 @@ export function formatDate(date: string): string {
 }
 
 export function locatorLabel(locator: Citation["locator"]): string {
-  if (locator.kind === "page") return "Страница " + locator.page;
+  if (locator.kind === "page") return [
+    "Страница " + locator.page,
+    locator.section ? "пункт " + locator.section : null,
+    locator.part && locator.part > 1 ? "фрагмент " + locator.part : null,
+  ].filter(Boolean).join(" · ");
   return [
     "Пункт " + locator.section,
+    locator.part && locator.part > 1 ? "фрагмент " + locator.part : null,
     locator.subsection,
     locator.table_rows,
   ].filter(Boolean).join(" · ");

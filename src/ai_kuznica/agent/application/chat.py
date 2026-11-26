@@ -64,6 +64,10 @@ class RunResult(BaseModel):
     decision_trace: list[RuleStep] = Field(default_factory=list)
     citation_ids: list[UUID]
     clarification_id: UUID | None = None
+    clarification_field: str | None = None
+    clarification_question: str | None = None
+    suggested_values: list[str] = Field(default_factory=list)
+    answer_mode: Literal["api", "template"] | None = None
 
 
 @dataclass(frozen=True)
@@ -127,6 +131,7 @@ class Chat:
 
             previous = None
             question = None
+            process_scope = None
             if conversation_id is not None:
                 saved = connection.execute(
                     select(runs.c.result, runs.c.question)
@@ -153,14 +158,18 @@ class Chat:
                 ):
                     raise ChatError("STALE_CLARIFICATION")
                 on_date, entity = previous.as_of, previous.legal_entity
-                amount = clarification_amount(message.value)
-                if amount is None:
-                    raise ChatError("INVALID_REQUEST")
+                if previous.clarification_field == "amount":
+                    amount = clarification_amount(message.value)
+                    if amount is None:
+                        raise ChatError("INVALID_REQUEST")
+                else:
+                    amount = previous.amount
+                    process_scope = message.value
 
-            text = message.text if isinstance(message, Question) else ""
+            text = message.text if isinstance(message, Question) else question or ""
             try:
                 decision, stages = self._workflow.run(
-                    WorkflowInput(text, on_date, entity, amount),
+                    WorkflowInput(text, on_date, entity, amount, process_scope),
                     connection,
                     owner.profile,
                 )
@@ -195,6 +204,14 @@ class Chat:
                 clarification_id=uuid4()
                 if decision.status == "needs_clarification"
                 else None,
+                clarification_field=(
+                    decision.clarification_field or "amount"
+                    if decision.status == "needs_clarification"
+                    else None
+                ),
+                clarification_question=decision.clarification_question,
+                suggested_values=list(decision.suggested_values),
+                answer_mode=decision.answer_mode,
             )
             connection.execute(
                 runs.insert().values(

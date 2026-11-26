@@ -132,6 +132,7 @@ def _publish_version(
             chunks.c.parent_chunk_id,
             chunks.c.subsection,
             chunks.c.table_rows,
+            chunks.c.locator_part,
             chunks.c.index_text,
         )
         .where(chunks.c.version_id == version.id)
@@ -221,6 +222,12 @@ def _publish_version(
             raise ValueError(
                 f"Stored sections differ for {version.id}; create a new version ID"
             )
+        for row in expected_rows:
+            connection.execute(
+                chunks.update()
+                .where(chunks.c.id == row["id"])
+                .values(locator_part=row["locator_part"])
+            )
     else:
         raise ValueError(
             f"Stored chunking version {previous.chunking_version} is newer than "
@@ -256,6 +263,7 @@ def _chunk_rows(
                 "parent_chunk_id": None,
                 "subsection": None,
                 "table_rows": None,
+                "locator_part": None,
                 "index_text": chunk_index_text(document, section),
             }
         )
@@ -273,6 +281,7 @@ def _chunk_rows(
                     "parent_chunk_id": citation.chunk_id,
                     "subsection": child.subsection,
                     "table_rows": child.table_rows,
+                    "locator_part": None,
                     "index_text": chunk_index_text(document, section, child),
                 }
             )
@@ -296,6 +305,7 @@ def _chunk_rows(
                     "parent_chunk_id": citation.chunk_id,
                     "subsection": child.source_title,
                     "table_rows": None,
+                    "locator_part": child.source_part,
                     "index_text": chunk_index_text(document, section, child),
                 }
             )

@@ -4,6 +4,7 @@ from sqlalchemy import (
     Column,
     Date,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     String,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     false,
+    text,
 )
 
 metadata = MetaData()
@@ -88,9 +90,13 @@ chunks = Table(
     ),
     Column("subsection", String(500)),
     Column("table_rows", String(100)),
+    Column("locator_part", Integer),
     Column("index_text", Text),
     CheckConstraint("position >= 0", name="ck_chunks_position"),
     CheckConstraint("page IS NULL OR page >= 1", name="ck_chunks_page"),
+    CheckConstraint(
+        "locator_part IS NULL OR locator_part >= 1", name="ck_chunks_locator_part"
+    ),
     CheckConstraint(
         "page IS NOT NULL OR (section IS NOT NULL AND length(btrim(section)) > 0)",
         name="ck_chunks_locator",
@@ -100,4 +106,15 @@ chunks = Table(
         name="ck_chunks_excerpt",
     ),
     UniqueConstraint("version_id", "position", name="uq_chunks_version_position"),
+    Index(
+        "uq_chunks_version_locator_part",
+        "version_id",
+        text("coalesce(section, '')"),
+        text("coalesce(page, 0)"),
+        "locator_part",
+        unique=True,
+        postgresql_where=text(
+            "parent_chunk_id IS NOT NULL AND locator_part IS NOT NULL"
+        ),
+    ),
 )

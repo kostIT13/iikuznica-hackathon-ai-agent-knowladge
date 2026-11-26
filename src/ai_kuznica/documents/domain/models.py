@@ -18,6 +18,7 @@ class Citation:
     subsection: str | None = None
     table_rows: str | None = None
     parent_excerpt: str | None = None
+    part: int | None = None
 
 
 @dataclass(frozen=True)

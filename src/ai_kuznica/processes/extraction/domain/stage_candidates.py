@@ -26,3 +26,4 @@ class ProcessStageCandidate:
     decided_by: str | None = None
     document_id: str | None = None
     document_title: str | None = None
+    graph_published: bool = False

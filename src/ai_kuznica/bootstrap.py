@@ -28,6 +28,7 @@ from ai_kuznica.metadata.adapters.postgres.repository import (
     MetadataCandidateRepository,
 )
 from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
+from ai_kuznica.processes.adapters.postgres.stage_graph import ProcessGraphRepository
 from ai_kuznica.processes.extraction.adapters.postgres.stage_repository import (
     PostgresProcessStageCandidateStore,
 )
@@ -70,6 +71,7 @@ def create_app(
         sessions = DemoSessions(codes, PostgresSessionStore(engine))
         app.include_router(create_demo_router(sessions))
     registry = DocumentRegistry(engine)
+    process_graphs = ProcessGraphRepository(engine)
     timezone = ZoneInfo(settings.organization_timezone)
     app.include_router(
         create_documents_router(
@@ -104,6 +106,7 @@ def create_app(
             answer_generator,
             intent_router,
             PostgresSignatoryRuleStore(),
+            process_graphs,
         ),
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
@@ -117,6 +120,7 @@ def create_app(
     app.include_router(
         create_process_stages_router(
             PostgresProcessStageCandidateStore(engine),
+            process_graphs,
             sessions,
             settings.document_files_root,
         )
