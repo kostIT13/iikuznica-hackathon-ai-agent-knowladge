@@ -25,7 +25,7 @@ test("updates a vote and keeps the journal scoped to the current session", async
   await expect(useful).toHaveText("0");
   await expect(notUseful).toHaveText("1");
 
-  await page.getByRole("button", { name: "Сменить профиль" }).click();
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
   await page.getByLabel("Код доступа").fill("e2e-specialist");
   await page.getByRole("button", { name: "Войти", exact: true }).click();
   await page.getByText("Журнал вопросов", { exact: true }).click();

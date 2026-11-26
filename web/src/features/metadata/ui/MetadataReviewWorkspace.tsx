@@ -246,7 +246,6 @@ function CandidateDetail({ candidate, queue, onSessionExpired, onChanged }: {
     try {
       const result = await applyMetadataCandidate(candidate.candidate_id, request.signal);
       setSuccess("Метаданные применены " + new Date(result.applied_at).toLocaleString("ru-RU") + ".");
-      onChanged("approved");
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) onSessionExpired();
       else setError(errorText(failure));
