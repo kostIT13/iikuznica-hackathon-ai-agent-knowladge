@@ -5,6 +5,9 @@ export type DocumentVersion = Pick<
   Citation,
   "version_id" | "version_status" | "effective_from" | "effective_to" | "source_url"
 > & {
+  document_type: string | null;
+  document_number: string | null;
+  document_status: "draft" | "active" | "archived" | "cancelled" | null;
   preview_chunk_id: string | null;
   media_type: string | null;
 };

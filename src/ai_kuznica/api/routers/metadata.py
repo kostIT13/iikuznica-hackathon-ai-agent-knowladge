@@ -73,6 +73,16 @@ class MetadataReviewResponse(BaseModel):
     reviewed_draft: DocumentMetadataDraft | None
 
 
+class MetadataApplicationResponse(BaseModel):
+    application_id: UUID
+    candidate_id: UUID
+    version_id: str
+    source_sha256: str
+    before_values: dict[str, object]
+    applied_values: dict[str, object]
+    applied_at: datetime
+
+
 def create_metadata_router(
     repository: MetadataCandidateRepository,
     sessions: DemoSessions | None,
@@ -179,6 +189,44 @@ def create_metadata_router(
             decided_at=result.decided_at,
             decision_note=result.decision_note,
             reviewed_draft=result.reviewed_draft,
+        )
+
+    @router.post(
+        "/metadata-candidates/{candidate_id}/apply",
+        responses=errors,
+    )
+    def apply_approved(
+        candidate_id: UUID,
+        principal: AuthenticatedPrincipal,
+        response: Response,
+    ) -> MetadataApplicationResponse:
+        if principal.profile is not Profile.SPECIALIST:
+            raise forbidden()
+        try:
+            application = repository.apply_approved(candidate_id, principal.session_id)
+        except ValueError as error:
+            raise ApiError(
+                422,
+                "METADATA_NOT_APPLICABLE",
+                str(error),
+            ) from None
+        except SQLAlchemyError:
+            raise ApiError(
+                503,
+                "SERVICE_UNAVAILABLE",
+                "Не удалось применить утверждённые метаданные.",
+            ) from None
+        if application is None:
+            raise not_found()
+        response.headers["Cache-Control"] = "no-store"
+        return MetadataApplicationResponse(
+            application_id=application.id,
+            candidate_id=application.candidate_id,
+            version_id=application.version_id,
+            source_sha256=application.source_sha256,
+            before_values=application.before_values,
+            applied_values=application.applied_values,
+            applied_at=application.applied_at,
         )
 
     return router

@@ -4,6 +4,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import Engine, exists, func, select, update
+from sqlalchemy import insert as sa_insert
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.domain.models import Profile
@@ -12,7 +13,10 @@ from ai_kuznica.documents.adapters.postgres.schema import (
     document_versions,
     documents,
 )
-from ai_kuznica.metadata.adapters.postgres.schema import metadata_candidates
+from ai_kuznica.metadata.adapters.postgres.schema import (
+    metadata_applications,
+    metadata_candidates,
+)
 from ai_kuznica.metadata.domain.candidates import DocumentMetadataDraft
 from ai_kuznica.metadata.extraction.service import (
     METADATA_PROMPT_VERSION,
@@ -62,6 +66,18 @@ class MetadataDecision:
     decided_at: datetime
     decision_note: str | None
     reviewed_draft: DocumentMetadataDraft | None
+
+
+@dataclass(frozen=True)
+class MetadataApplication:
+    id: UUID
+    candidate_id: UUID
+    version_id: str
+    source_sha256: str
+    before_values: dict
+    applied_values: dict
+    applied_by: str
+    applied_at: datetime
 
 
 class MetadataCandidateRepository:
@@ -133,7 +149,9 @@ class MetadataCandidateRepository:
                 metadata_candidates,
                 documents.c.id.label("document_id"),
                 documents.c.title.label("document_title"),
-                documents.c.number.label("document_number"),
+                func.coalesce(
+                    document_versions.c.document_number, documents.c.number
+                ).label("document_number"),
             )
             .join(
                 document_versions,
@@ -256,6 +274,171 @@ class MetadataCandidateRepository:
             ),
         )
 
+    def apply_approved(
+        self, candidate_id: UUID, reviewer_id: str
+    ) -> MetadataApplication | None:
+        visible_application = (
+            select(metadata_applications)
+            .join(
+                metadata_candidates,
+                metadata_candidates.c.id == metadata_applications.c.candidate_id,
+            )
+            .join(
+                document_versions,
+                document_versions.c.id == metadata_applications.c.version_id,
+            )
+            .join(documents, documents.c.id == document_versions.c.document_id)
+            .join(document_acl, document_acl.c.document_id == documents.c.id)
+            .where(
+                metadata_applications.c.candidate_id == candidate_id,
+                document_acl.c.profile == Profile.SPECIALIST.value,
+                document_versions.c.published.is_(True),
+                document_versions.c.source_sha256
+                == metadata_applications.c.source_sha256,
+            )
+        )
+        with self._engine.begin() as connection:
+            existing = connection.execute(visible_application).one_or_none()
+            if existing is not None:
+                return _application_from_row(existing)
+
+            candidate_query = (
+                select(
+                    metadata_candidates,
+                    document_versions.c.document_id,
+                    document_versions.c.effective_from,
+                    document_versions.c.effective_to,
+                    document_versions.c.replaces_id,
+                    document_versions.c.document_type,
+                    document_versions.c.document_number,
+                    document_versions.c.document_status,
+                )
+                .join(
+                    document_versions,
+                    document_versions.c.id == metadata_candidates.c.version_id,
+                )
+                .join(documents, documents.c.id == document_versions.c.document_id)
+                .join(document_acl, document_acl.c.document_id == documents.c.id)
+                .where(
+                    metadata_candidates.c.id == candidate_id,
+                    metadata_candidates.c.state == "approved",
+                    metadata_candidates.c.source_sha256
+                    == document_versions.c.source_sha256,
+                    document_versions.c.published.is_(True),
+                    document_acl.c.profile == Profile.SPECIALIST.value,
+                )
+                .with_for_update(of=[metadata_candidates, document_versions])
+            )
+            candidate = connection.execute(candidate_query).one_or_none()
+            if candidate is None:
+                applied_during_wait = connection.execute(
+                    visible_application
+                ).one_or_none()
+                if applied_during_wait is not None:
+                    return _application_from_row(applied_during_wait)
+                return None
+
+            reviewed_draft = DocumentMetadataDraft.model_validate_json(
+                json.dumps(candidate.reviewed_draft)
+            )
+            before = {
+                "effective_from": candidate.effective_from.isoformat(),
+                "effective_to": (
+                    candidate.effective_to.isoformat()
+                    if candidate.effective_to is not None
+                    else None
+                ),
+                "replaces_id": candidate.replaces_id,
+                "document_type": candidate.document_type,
+                "document_number": candidate.document_number,
+                "document_status": candidate.document_status,
+            }
+            values = {}
+            _set_value(values, reviewed_draft.document_type, "document_type", 250)
+            _set_value(values, reviewed_draft.document_number, "document_number", 100)
+            _set_value(values, reviewed_draft.effective_from, "effective_from")
+            _set_value(values, reviewed_draft.effective_to, "effective_to")
+            _set_value(values, reviewed_draft.status, "document_status")
+
+            replaces = reviewed_draft.replaces.value
+            if replaces is not None:
+                if len(replaces) > 100 or replaces == candidate.version_id:
+                    raise ValueError("replaces must identify another published version")
+                replacement_id = connection.execute(
+                    select(document_versions.c.id).where(
+                        document_versions.c.id == replaces,
+                        document_versions.c.document_id == candidate.document_id,
+                        document_versions.c.published.is_(True),
+                    )
+                ).scalar_one_or_none()
+                if replacement_id is None:
+                    raise ValueError(
+                        "replaces must be resolved to a published version ID of the same document"
+                    )
+                values["replaces_id"] = replacement_id
+
+            effective_from = values.get("effective_from", candidate.effective_from)
+            effective_to = values.get("effective_to", candidate.effective_to)
+            if effective_to is not None and effective_from >= effective_to:
+                raise ValueError("effective_to must be later than effective_from")
+            if not values:
+                raise ValueError("approved draft has no values to apply")
+
+            applied = {
+                key: value.isoformat() if hasattr(value, "isoformat") else value
+                for key, value in values.items()
+            }
+            changed_before = {key: before[key] for key in applied}
+            version_update = connection.execute(
+                update(document_versions)
+                .where(
+                    document_versions.c.id == candidate.version_id,
+                    document_versions.c.source_sha256 == candidate.source_sha256,
+                    document_versions.c.published.is_(True),
+                )
+                .values(**values)
+            )
+            if version_update.rowcount != 1:
+                raise ValueError(
+                    "Published version changed before metadata application"
+                )
+            application_id = uuid4()
+            connection.execute(
+                sa_insert(metadata_applications).values(
+                    id=application_id,
+                    candidate_id=candidate_id,
+                    version_id=candidate.version_id,
+                    source_sha256=candidate.source_sha256,
+                    before_values=changed_before,
+                    applied_values=applied,
+                    applied_by=reviewer_id,
+                )
+            )
+            candidate_update = connection.execute(
+                update(metadata_candidates)
+                .where(
+                    metadata_candidates.c.id == candidate_id,
+                    metadata_candidates.c.state == "approved",
+                )
+                .values(state="applied")
+            )
+            if candidate_update.rowcount != 1:
+                raise ValueError("Metadata candidate changed before application")
+            return MetadataApplication(
+                id=application_id,
+                candidate_id=candidate_id,
+                version_id=candidate.version_id,
+                source_sha256=candidate.source_sha256,
+                before_values=changed_before,
+                applied_values=applied,
+                applied_by=reviewer_id,
+                applied_at=connection.execute(
+                    select(metadata_applications.c.applied_at).where(
+                        metadata_applications.c.id == application_id
+                    )
+                ).scalar_one(),
+            )
+
 
 def _candidate_from_row(row) -> MetadataCandidate:
     keys = row._mapping.keys()
@@ -273,3 +456,29 @@ def _candidate_from_row(row) -> MetadataCandidate:
         document_title=row.document_title if "document_title" in keys else None,
         document_number=row.document_number if "document_number" in keys else None,
     )
+
+
+def _application_from_row(row) -> MetadataApplication:
+    return MetadataApplication(
+        id=row.id,
+        candidate_id=row.candidate_id,
+        version_id=row.version_id,
+        source_sha256=row.source_sha256,
+        before_values=row.before_values,
+        applied_values=row.applied_values,
+        applied_by=row.applied_by,
+        applied_at=row.applied_at,
+    )
+
+
+def _set_value(
+    values: dict, candidate, key: str, max_length: int | None = None
+) -> None:
+    if candidate.value is None:
+        return
+    value = candidate.value
+    if isinstance(value, str):
+        value = value.strip()
+        if not value or (max_length is not None and len(value) > max_length):
+            raise ValueError(f"invalid approved metadata value: {key}")
+    values[key] = value

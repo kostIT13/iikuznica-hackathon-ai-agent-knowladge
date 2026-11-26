@@ -33,6 +33,9 @@ class VersionResponse(BaseModel):
     version_status: VersionStatus
     effective_from: date
     effective_to: date | None
+    document_type: str | None
+    document_number: str | None
+    document_status: str | None
     preview_chunk_id: UUID | None
     source_url: str
     media_type: str | None
@@ -153,6 +156,9 @@ def create_documents_router(
                 ),
                 effective_from=item.effective_from,
                 effective_to=item.effective_to,
+                document_type=item.document_type,
+                document_number=item.document_number,
+                document_status=item.document_status,
                 preview_chunk_id=item.preview_chunk_id,
                 source_url=_source_url(document_id, item.version_id),
                 media_type=SOURCE_TYPES.get(Path(item.source_path).suffix.lower()),

@@ -34,6 +34,9 @@ document_versions = Table(
     Column("effective_from", Date, nullable=False),
     Column("effective_to", Date),
     Column("replaces_id", ForeignKey("document_versions.id", ondelete="SET NULL")),
+    Column("document_type", String(250)),
+    Column("document_number", String(100)),
+    Column("document_status", String(16)),
     Column("source_path", Text, nullable=False),
     Column("source_sha256", String(64)),
     Column("chunking_version", Integer, nullable=False, server_default="1"),
@@ -41,6 +44,11 @@ document_versions = Table(
     CheckConstraint(
         "effective_to IS NULL OR effective_from < effective_to",
         name="ck_document_versions_effective_interval",
+    ),
+    CheckConstraint(
+        "document_status IS NULL OR document_status IN "
+        "('draft', 'active', 'archived', 'cancelled')",
+        name="ck_document_versions_document_status",
     ),
 )
 
