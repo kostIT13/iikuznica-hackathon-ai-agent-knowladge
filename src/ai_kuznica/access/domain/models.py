@@ -13,7 +13,6 @@ class Principal:
     session_id: str
     profile: Profile
     subject_id: str | None = None
-    issuer: str | None = None
     groups: frozenset[str] = frozenset()
 
 
@@ -23,14 +22,6 @@ class FederatedIdentity:
     subject: str
     email: str | None
     display_name: str | None
-    groups: frozenset[str]
-
-
-@dataclass(frozen=True)
-class SessionIdentity:
-    issuer: str
-    subject: str
-    profile: Profile
     groups: frozenset[str]
 
 

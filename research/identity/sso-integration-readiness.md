@@ -10,13 +10,9 @@ API авторизуется через `PrincipalResolver`, поэтому HTTP
 
 Cookie и `Authorization: Bearer` используют один случайный, непрозрачный токен, сохранённый как SHA-256 в БД. Срок и отзыв одинаковы для обоих transport. Неверный Authorization header не даёт перейти на cookie. `POST /api/v1/demo/logout` отзывает токен и удаляет browser cookie. ID token и access token внешнего провайдера намеренно не принимаются API как Bearer.
 
-Миграция 0016 добавляет provider-neutral таблицу identities по уникальной паре `(issuer, subject)`. Сессия ссылается на запись identity; `active_identity()` каждый раз читает текущий профиль и группы из таблицы. Поэтому синхронизация обновлённых групп меняет разрешения всех существующих сессий, а `revoke_identity()` немедленно инвалидирует их. В дальнейшем OIDC callback, SAML broker или SCIM adapter смогут использовать `IdentityAccess.sync_groups`; unmapped identity закрывает прежний grant fail-closed.
-
 ## Вариант OIDC
 
 Authlib Starlette client поддерживает OpenID Connect через provider discovery (`server_metadata_url`), `openid` scope, `authorize_redirect`, `authorize_access_token` и валидированный `userinfo` в ответе токена. Это подходящий заменяемый adapter после регистрации корпоративного OAuth client. Authlib использует Starlette session для временных state/nonce данных; для production следует установить сильный случайный `SESSION_SECRET_KEY`, Secure/HttpOnly cookie policy и ограниченные redirect URLs. Ссылки на официальную документацию: [Starlette OIDC client](https://docs.authlib.org/en/v1.7.1/oauth2/client/web/starlette.html), [OIDC overview](https://docs.authlib.org/en/v1.7.1/client/oauth2.html).
-
-Попытка включить Authlib в зависимости и пересобрать `uv.lock` остановилась на DNS недоступности `pypi.org` в текущем execution environment. Поэтому пакет не добавлен в `pyproject.toml`/lock и конкретный callback не закодирован без устанавливаемой и проверяемой библиотеки. Dependency resolution понадобится повторить в окружении с доступом к package index.
 
 SAML разумно подключать через одобренный корпоративный broker, если такой уже обслуживает приложения организации; поддержка прямого SAML SP требует отдельного решения по библиотеке, metadata rotation, audience/recipient, logout и утверждённому IdP. Этот шаг не выбирает broker без информации об инфраструктуре.
 

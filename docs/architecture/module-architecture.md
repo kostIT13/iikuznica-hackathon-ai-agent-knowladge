@@ -104,7 +104,6 @@ src/ai_kuznica/
 | `feedback/application/journal.py`, `feedback/contracts.py` (перенесены из `agent/feedback.py`) | `feedback/application/`, `feedback/` | Отдельный feature для оценок и журнала обратной связи |
 | `access/domain/models.py`, `ports/sessions.py`, `application/sessions.py` | `access/domain/`, `ports/`, `application/` | Principal отделяет subject и группы от session ID; порт resolver позволяет API не зависеть от демо-механизма. Fail-closed `GroupRoleMapping` переводит группы в профиль, демо-сессия остаётся одним adapter |
 | `access/adapters/postgres/schema.py`, `sessions.py` | `access/adapters/postgres/` | Таблица сессий и SQL-хранилище |
-| `access/application/identity.py`, `access_identities` + session repository | `access/application/`, `access/adapters/postgres/` | Единый lifecycle opaque сессии, issuer/subject identity, синхронизация текущих групп и немедленный отзыв всех сессий identity |
 | `retrieval/application/search.py` (перенесён из `service.py`) | `retrieval/application/` | Поисковый use case, ограничения и композиция кандидатов |
 | `retrieval/domain/models.py`, `application/results.py`, `ports/encoder.py` | `retrieval/domain/`, `retrieval/application/`, `retrieval/ports/` | Независимые типы embedding, результат use case и encoder contract |
 | `retrieval/adapters/embeddings/bge_m3.py`, `warmup.py` | `retrieval/adapters/embeddings/` | BGE-M3 и lifecycle модели |

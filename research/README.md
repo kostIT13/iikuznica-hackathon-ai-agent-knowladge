@@ -44,7 +44,7 @@ Live evaluation запускается по расписанию или вруч
 
 ## Identity
 
-- [Подготовка к корпоративной идентификации, identity store и OIDC adapter](identity/sso-integration-readiness.md)
+- [Подготовка к корпоративной идентификации и OIDC adapter](identity/sso-integration-readiness.md)
 
 ## Compose
 

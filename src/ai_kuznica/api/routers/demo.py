@@ -2,8 +2,7 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.status import HTTP_204_NO_CONTENT
 
-from ai_kuznica.access.application.identity import SESSION_LIFETIME
-from ai_kuznica.access.application.sessions import DemoSessions
+from ai_kuznica.access.application.sessions import SESSION_LIFETIME, DemoSessions
 from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.api.dependencies import COOKIE_NAME
 from ai_kuznica.api.errors import ErrorResponse, auth_required
