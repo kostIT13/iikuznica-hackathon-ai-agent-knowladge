@@ -1,5 +1,5 @@
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI
@@ -12,6 +12,8 @@ from ai_kuznica.agent.application.chat import Chat
 from ai_kuznica.agent.generation.answer import AnswerGenerator
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.routing.intent import LlmIntentRouter
+from ai_kuznica.agent.runs.adapters.postgres.repository import PostgresRunRepository
+from ai_kuznica.agent.runs.application.lifecycle import RunLifecycle
 from ai_kuznica.api.errors import register_api_errors
 from ai_kuznica.api.routers.chat import create_chat_router
 from ai_kuznica.api.routers.contract_review import create_contract_review_router
@@ -34,6 +36,7 @@ from ai_kuznica.documents.adapters.postgres.duplicates import (
 )
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.feedback.application.journal import FeedbackJournal
+from ai_kuznica.mcp.server import create_mcp_app
 from ai_kuznica.metadata.adapters.postgres.repository import (
     MetadataCandidateRepository,
 )
@@ -68,15 +71,21 @@ def create_app(
         if settings.embedding_model
         else None
     )
+    mcp_http_app = None
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        try:
+        async with AsyncExitStack() as stack:
+            if mcp_http_app is not None:
+                await stack.enter_async_context(
+                    mcp_http_app.router.lifespan_context(mcp_http_app)
+                )
             if encoder is not None:
                 encoder.start()
-            yield
-        finally:
-            engine.dispose()
+            try:
+                yield
+            finally:
+                engine.dispose()
 
     app = FastAPI(title="ИИ Кузница", lifespan=lifespan)
     configure_logging()
@@ -112,6 +121,17 @@ def create_app(
             QdrantIndex(settings.qdrant_url, settings.embedding_model),
         )
     search = DocumentSearch(engine, registry, hybrid)
+    signatory_rules = PostgresSignatoryRuleStore()
+    if sessions is not None:
+        mcp_http_app = create_mcp_app(
+            engine=engine,
+            registry=registry,
+            search=search,
+            sessions=sessions,
+            signatory_rules=signatory_rules,
+            timezone=timezone,
+        )
+        app.mount("/mcp", mcp_http_app)
     llm_settings = LlmSettings.optional_from_env()
     if answer_generator is None and llm_settings is not None:
         answer_generator = AnswerGenerator(llm_settings)
@@ -131,11 +151,12 @@ def create_app(
             search,
             answer_generator,
             intent_router,
-            PostgresSignatoryRuleStore(),
+            signatory_rules,
             process_graphs,
         ),
         CaptureQualityIssue(quality_issue_store),
         quality_answers,
+        RunLifecycle(PostgresRunRepository(engine)),
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_contract_review_router(sessions, search, timezone))

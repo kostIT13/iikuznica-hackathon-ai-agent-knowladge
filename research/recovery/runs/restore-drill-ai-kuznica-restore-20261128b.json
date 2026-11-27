@@ -1,0 +1,29 @@
+{
+  "run_date": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "operation": "isolated-postgres-qdrant-restore-drill",
+  "result": "failed-cross-store-mismatch",
+  "project": "ai-kuznica-restore-20261128b",
+  "postgres_backup_argument": "20261127T174927Z-0b82fa88",
+  "qdrant_backup_argument": "20261127T174940Z-d05c9184",
+  "failure_reason": "restored PostgreSQL chunks did not match the candidate Qdrant point IDs",
+  "postgres_chunks": 21,
+  "qdrant_points": 480,
+  "matching_chunk_ids": 0,
+  "qdrant_dense_self_query": true,
+  "api_smoke_after_manual_start": {
+    "employee_login": true,
+    "specialist_login": true,
+    "review_citation": true,
+    "citation_endpoint": true,
+    "restricted_search_hidden": true,
+    "restricted_history_denied": true,
+    "specialist_restricted_access": true
+  },
+  "source_modified": false,
+  "notes": [
+    "The detailed exception message is omitted to avoid recording local paths or connection data.",
+    "The inconsistent candidate pair was not accepted; the temporary recovery project and volumes were later removed.",
+    "A separate evaluation attempt found evals/demo/acceptance.json missing; the recovery script now has its own targeted API smoke."
+  ]
+}

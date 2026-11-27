@@ -35,6 +35,7 @@ export function ProcessWizardWorkspace({
   const [stepIndex, setStepIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const journeyController = useRef<AbortController | null>(null);
   const current = journey?.steps[stepIndex];
   const factKeys = useMemo(() => Object.keys(current?.facts ?? {}), [current]);
@@ -45,15 +46,18 @@ export function ProcessWizardWorkspace({
     setError("");
     setSelected("");
     setJourney(null);
+    setProcesses([]);
     journeyController.current?.abort();
-    void getPublishedProcesses(asOf, controller.signal).then(setProcesses).catch((reason: unknown) => {
+    void getPublishedProcesses(asOf, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setProcesses(result);
+    }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
       if (reason instanceof DOMException && reason.name === "AbortError") return;
       setError(errorText(reason));
       if (reason instanceof ApiError && reason.status === 401) onSessionExpired();
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => { controller.abort(); journeyController.current?.abort(); };
-  }, [asOf, onSessionExpired]);
+  }, [asOf, attempt, onSessionExpired]);
 
   const open = (process: PublishedProcess) => {
     setSelected(`${process.process_id}:${process.scope}`);
@@ -64,7 +68,9 @@ export function ProcessWizardWorkspace({
     journeyController.current?.abort();
     const controller = new AbortController();
     journeyController.current = controller;
-    void getProcessJourney(process.process_id, asOf, process.scope, controller.signal).then(setJourney).catch((reason: unknown) => {
+    void getProcessJourney(process.process_id, asOf, process.scope, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setJourney(result);
+    }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
       setError(errorText(reason));
       if (reason instanceof ApiError && reason.status === 401) onSessionExpired();
@@ -83,9 +89,11 @@ export function ProcessWizardWorkspace({
           <input type="date" value={asOf} onChange={(event) => setAsOf(event.target.value)} />
         </label>
       </header>
-      {error && <p className="problem" role="alert">{error}</p>}
+      {error && <div className="process-error problem" role="alert"><span>{error}</span>
+        <button type="button" className="secondary" onClick={() => setAttempt((value) => value + 1)}>Повторить</button>
+      </div>}
       {loading && <p className="muted" role="status">Загружаем доступные процессы…</p>}
-      {!loading && processes.length === 0 && <p className="muted">На эту дату нет опубликованных процессов, доступных профилю «{profile === "employee" ? "Сотрудник" : "Специалист"}».</p>}
+      {!loading && !error && processes.length === 0 && <p className="muted">На эту дату нет опубликованных процессов, доступных профилю «{profile === "employee" ? "Сотрудник" : "Специалист"}».</p>}
       {!journey && processes.length > 0 && <div className="process-options" aria-label="Доступные процессы">
         {processes.map((process) => <button key={`${process.process_id}:${process.scope}`} type="button"
           className={selected === `${process.process_id}:${process.scope}` ? "primary" : "secondary"}

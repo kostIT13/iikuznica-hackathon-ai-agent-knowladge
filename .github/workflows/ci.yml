@@ -31,7 +31,7 @@ jobs:
           TEST_QDRANT_URL: http://127.0.0.1:6333
       - name: Check live API and dependencies
         run: |
-          uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 &
+          uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 --no-access-log &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health/ready
@@ -108,9 +108,6 @@ jobs:
       DOCUMENT_FILES_ROOT: fixtures/demo
       DEMO_EMPLOYEE_CODE: ci-synthetic-employee
       DEMO_SPECIALIST_CODE: ci-synthetic-specialist
-      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
-      LLM_MODEL: ${{ secrets.LLM_MODEL }}
-      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -123,8 +120,15 @@ jobs:
       - run: uv run --locked alembic upgrade head
       - run: uv run --locked python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml --index
       - name: Start synthetic demo API
+        env:
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_FALLBACK_BASE_URL: ${{ secrets.LLM_FALLBACK_BASE_URL }}
+          LLM_FALLBACK_MODEL: ${{ secrets.LLM_FALLBACK_MODEL }}
+          LLM_FALLBACK_API_KEY: ${{ secrets.LLM_FALLBACK_API_KEY }}
         run: |
-          uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 > /tmp/kuznica-api.log 2>&1 &
+          uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 --no-access-log > /tmp/kuznica-api.log 2>&1 &
           echo $! > /tmp/kuznica-api.pid
           curl --fail --silent --show-error --retry 30 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health/ready
       - name: Run live model evaluation and classify provider availability separately

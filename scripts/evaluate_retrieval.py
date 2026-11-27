@@ -13,11 +13,12 @@ from statistics import mean, median
 from time import perf_counter
 
 import httpx
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 
 from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.config import Settings
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
+from ai_kuznica.documents.adapters.postgres.schema import document_versions
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.processes.adapters.postgres.signatory import PostgresSignatoryRuleStore
 from ai_kuznica.processes.application.signatory import resolve_signatory
@@ -212,15 +213,35 @@ def _metrics(
     }
 
 
-def evaluate(split: str, modes: list[str], latency_samples: int) -> dict:
+def evaluate(
+    split: str,
+    modes: list[str],
+    latency_samples: int,
+    *,
+    torch_threads: int | None = None,
+    inference_batch_size: int = 8,
+) -> dict:
     started_at = datetime.now(UTC)
     payload, cases = _load_cases(split)
     settings = Settings.from_env()
     if not settings.embedding_model:
         raise ValueError("Set BGE_M3_MODEL to evaluate dense, sparse, or RRF search")
-    encoder = BgeM3Encoder(settings.embedding_model)
+    import torch
+
+    if torch_threads is not None:
+        torch.set_num_threads(torch_threads)
+    effective_torch_threads = torch.get_num_threads()
+    encoder = BgeM3Encoder(
+        settings.embedding_model, inference_batch_size=inference_batch_size
+    )
     embeddings, embedding_latency = _encode_queries(encoder, cases)
     engine = create_engine(settings.database_url, connect_args={"connect_timeout": 3})
+    with engine.connect() as connection:
+        index_chunking_versions = sorted(
+            connection.execute(
+                select(document_versions.c.chunking_version).distinct()
+            ).scalars()
+        )
     registry = DocumentRegistry(engine)
     index = QdrantIndex(settings.qdrant_url, settings.embedding_model)
     search = DocumentSearch(engine, registry, (encoder, index))
@@ -235,6 +256,11 @@ def evaluate(split: str, modes: list[str], latency_samples: int) -> dict:
         else None,
         "corpus_manifest_sha256": payload["source_manifest_sha256"],
         "dataset_cases": payload["counts"],
+        "index_chunking_versions": index_chunking_versions,
+        "runtime": {
+            "torch_threads": effective_torch_threads,
+            "inference_batch_size": inference_batch_size,
+        },
         "embedding": embedding_latency,
         "top_k": TOP_K,
         "modes": {},
@@ -316,6 +342,17 @@ def main() -> int:
         help="latency query samples per channel, from 50 to 100",
     )
     parser.add_argument(
+        "--torch-threads",
+        type=int,
+        help="set CPU intra-op threads for this evaluation process",
+    )
+    parser.add_argument(
+        "--inference-batch-size",
+        type=int,
+        default=8,
+        help="FlagEmbedding batch size (default: 8)",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         help="optional report path inside research/ (default: unique timestamped file)",
@@ -323,6 +360,10 @@ def main() -> int:
     args = parser.parse_args()
     if not 50 <= args.latency_samples <= 100:
         parser.error("--latency-samples must be between 50 and 100")
+    if args.torch_threads is not None and args.torch_threads < 1:
+        parser.error("--torch-threads must be positive")
+    if args.inference_batch_size < 1:
+        parser.error("--inference-batch-size must be positive")
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     output = args.output or (
         Path("research/retrieval/runs") / f"run-{timestamp}-{args.split}.json"
@@ -336,7 +377,13 @@ def main() -> int:
         )
     modes = list(MODES) if args.mode == "all" else [args.mode]
     try:
-        report = evaluate(args.split, modes, args.latency_samples)
+        report = evaluate(
+            args.split,
+            modes,
+            args.latency_samples,
+            torch_threads=args.torch_threads,
+            inference_batch_size=args.inference_batch_size,
+        )
     except (ValueError, KeyError, OSError, httpx.HTTPError) as error:
         message = str(error) if isinstance(error, ValueError) else type(error).__name__
         parser.exit(1, f"Retrieval evaluation failed: {message}\n")

@@ -6,13 +6,15 @@ services:
     environment:
       POSTGRES_DB: kuznica
       POSTGRES_USER: kuznica
-      POSTGRES_PASSWORD: kuznica
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kuznica}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U kuznica -d kuznica"]
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc 'SELECT 1' >/dev/null
       interval: 2s
       timeout: 3s
       retries: 15
@@ -32,7 +34,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://kuznica:kuznica@postgres:5432/kuznica
+      DATABASE_URL: postgresql+psycopg://kuznica:${POSTGRES_PASSWORD:-kuznica}@postgres:5432/kuznica
       QDRANT_URL: http://qdrant:6333
       DOCUMENT_FILES_ROOT: /app/fixtures/demo
     ports:

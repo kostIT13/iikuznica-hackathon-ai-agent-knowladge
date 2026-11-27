@@ -9,7 +9,7 @@ from langsmith import tracing_context
 from sqlalchemy import Connection
 
 from ai_kuznica.access.domain.models import Profile
-from ai_kuznica.agent.generation.answer import AnswerGenerator
+from ai_kuznica.agent.generation.answer import AnswerGenerator, VerifiedClaim
 from ai_kuznica.agent.graph.state import (
     Stage,
     State,
@@ -19,6 +19,7 @@ from ai_kuznica.agent.graph.state import (
 )
 from ai_kuznica.agent.routing.deterministic import classify_intent
 from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
+from ai_kuznica.agent.runs.domain import CancellationToken
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.observability.trace import invoke_with_safe_trace
@@ -64,7 +65,7 @@ class ChatWorkflow:
         self._signatory_rule_store = signatory_rule_store
         self._process_stage_store = process_stage_store
         graph = StateGraph(State, context_schema=WorkflowContext)
-        graph.add_node("route", self._observed_state("agent.route", self._route))
+        graph.add_node("route", self._observed("agent.route", self._route))
         graph.add_node("signatory", self._observed("agent.signatory", self._signatory))
         graph.add_node("edition", self._observed("agent.edition", self._edition))
         graph.add_node("stage", self._observed("agent.stage", self._stage))
@@ -86,13 +87,24 @@ class ChatWorkflow:
             graph.add_edge(name, END)
         self._graph = graph.compile()
 
-    def _route(self, state: State) -> State:
+    def _route(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
+        self._emit_stage(runtime, "routing")
         question = state["question"]
         intent = classify_intent(
             question.text, has_legal_entity=question.entity is not None
         )
         if intent == "passages" and self._intent_router is not None:
-            decision = self._intent_router.route(question.text)
+            # The owner-scoped session lock remains held, but release the
+            # PostgreSQL transaction while waiting on the external LLM API.
+            runtime.context.connection.commit()
+            if runtime.context.cancellation_token is None:
+                decision = self._intent_router.route(question.text)
+            else:
+                decision = self._intent_router.route(
+                    question.text,
+                    cancellation_token=runtime.context.cancellation_token,
+                )
+            self._emit_stage(runtime, "routing")
             if decision is not None and decision.confidence >= CONFIDENCE_THRESHOLD:
                 # The deterministic signatory resolver requires a verified entity.
                 if decision.intent != "signatory" or question.entity is not None:
@@ -104,7 +116,13 @@ class ChatWorkflow:
         }
 
     def run(
-        self, question: WorkflowInput, connection: Connection, profile: Profile
+        self,
+        question: WorkflowInput,
+        connection: Connection,
+        profile: Profile,
+        on_stage: Callable[[Stage], None] | None = None,
+        cancellation_token: CancellationToken | None = None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None = None,
     ) -> tuple[WorkflowResult, tuple[Stage, ...]]:
         # Graph nodes execute linearly, with no concurrent use of this transaction.
         # Keep LangGraph's automatic LangSmith export disabled: this app records
@@ -113,7 +131,13 @@ class ChatWorkflow:
             state = invoke_with_safe_trace(
                 lambda: self._graph.invoke(
                     {"question": question},
-                    context=WorkflowContext(connection, profile),
+                    context=WorkflowContext(
+                        connection,
+                        profile,
+                        on_stage,
+                        cancellation_token,
+                        on_answer_delta,
+                    ),
                 )
             )
         return state["result"], state["stages"]
@@ -131,17 +155,14 @@ class ChatWorkflow:
         return invoke
 
     @staticmethod
-    def _observed_state(
-        name: str, operation: Callable[[State], State]
-    ) -> Callable[[State], State]:
-        def invoke(state: State) -> State:
-            return invoke_with_safe_trace(
-                lambda: operation(state), name=name, as_type="span"
-            )
-
-        return invoke
+    def _emit_stage(runtime: Runtime[WorkflowContext], stage: Stage) -> None:
+        if runtime.context.cancellation_token is not None:
+            runtime.context.cancellation_token.checkpoint()
+        if runtime.context.on_stage is not None:
+            runtime.context.on_stage(stage)
 
     def _signatory(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
+        self._emit_stage(runtime, "checking_versions")
         question = state["question"]
         if question.entity is None or self._signatory_rule_store is None:
             return {"result": WorkflowResult("insufficient_evidence")}
@@ -155,6 +176,7 @@ class ChatWorkflow:
             question.as_of,
             question.amount,
         )
+        self._emit_stage(runtime, "checking_versions")
         return {
             "result": WorkflowResult(
                 decision.status,
@@ -167,6 +189,7 @@ class ChatWorkflow:
 
     def _edition(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
         # Only firm matches for the named document can establish its edition.
+        self._emit_stage(runtime, "retrieving")
         found = self._search.search(
             state["query"],
             runtime.context.profile,
@@ -175,6 +198,7 @@ class ChatWorkflow:
             exact_only=True,
             connection=runtime.context.connection,
         )
+        self._emit_stage(runtime, "checking_versions")
         by_document: dict[str, dict[str, Citation]] = {}
         for citation in found.citations:
             by_document.setdefault(citation.document_id, {}).setdefault(
@@ -196,6 +220,7 @@ class ChatWorkflow:
         return {"result": result, "stages": (*state["stages"], "checking_versions")}
 
     def _lookup(self, state: State, runtime: Runtime[WorkflowContext]) -> State:
+        self._emit_stage(runtime, "retrieving")
         found = self._search.search(
             state["query"],
             runtime.context.profile,
@@ -204,6 +229,7 @@ class ChatWorkflow:
             prefer_exact=state["intent"] == "stage",
             connection=runtime.context.connection,
         )
+        self._emit_stage(runtime, "checking_versions")
         return {
             "result": self._matches(found.citations),
             "stages": (*state["stages"], "retrieving"),
@@ -222,6 +248,7 @@ class ChatWorkflow:
                 state["query"], stages, process_scope=question.process_scope
             )
             if resolution is not None and resolution.status == "needs_clarification":
+                self._emit_stage(runtime, "checking_versions")
                 return {
                     "result": WorkflowResult(
                         "needs_clarification",
@@ -232,6 +259,7 @@ class ChatWorkflow:
                     "stages": (*state["stages"], "checking_versions"),
                 }
             if resolution is not None and resolution.status == "answered":
+                self._emit_stage(runtime, "checking_versions")
                 citations = self._registry.get_citations(
                     runtime.context.connection,
                     list(resolution.citations),
@@ -290,13 +318,30 @@ class ChatWorkflow:
             return {
                 "result": self._matches([before[key] for key in ids if key in before])
             }
-        draft = self._generator.generate(question.text, question.as_of, context)
+        self._emit_stage(runtime, "generating")
+        # Do not keep a PostgreSQL transaction open while waiting for provider I/O.
+        runtime.context.connection.commit()
+        if runtime.context.cancellation_token is None:
+            draft = self._generator.generate(question.text, question.as_of, context)
+        else:
+            draft = self._generator.generate(
+                question.text,
+                question.as_of,
+                context,
+                cancellation_token=runtime.context.cancellation_token,
+            )
+        self._emit_stage(runtime, "generating")
         after = visible()
         if draft is None or any(
             after.get(citation.chunk_id) != citation for citation in context
         ):
             grounded = self._matches([after[key] for key in ids if key in after])
         else:
+            if runtime.context.on_answer_delta is not None:
+                for claim in draft.claims:
+                    if runtime.context.cancellation_token is not None:
+                        runtime.context.cancellation_token.checkpoint()
+                    runtime.context.on_answer_delta(claim)
             grounded = WorkflowResult(
                 "answered",
                 citations=tuple(after[key] for key in draft.citation_ids),

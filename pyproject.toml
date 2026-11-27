@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.16,<2",
     "fastapi>=0.116,<1",
+    "fastmcp>=4.2,<5",
     "httpx>=0.28,<1",
     "langgraph>=1,<2",
     "langfuse>=5,<6",

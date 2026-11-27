@@ -1,0 +1,56 @@
+{
+  "run_date": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "passed": true,
+  "operation": "isolated-postgres-qdrant-restore-drill",
+  "result": "passed",
+  "failure_reason": null,
+  "project": "ai-kuznica-restore-20261128d",
+  "source_scope": "synthetic demo backups",
+  "source_modified": false,
+  "postgres_backup": "backups\\postgres\\20261127T180430Z-24cb40f3",
+  "qdrant_backup": "backups\\qdrant\\20261127T180442Z-23eba056",
+  "alembic_revisions": [
+    "0020"
+  ],
+  "source_alembic_revisions": [
+    "0006"
+  ],
+  "database_chunks": 18,
+  "qdrant_points": 594,
+  "postgres_qdrant_point_map_match": true,
+  "postgres_qdrant_point_map": {
+    "kuznica-bge-v1-d790e737453c3895": {
+      "points": 594,
+      "matching_chunk_ids": 18,
+      "missing_from_qdrant": 0,
+      "unreferenced_qdrant_points": 576,
+      "unreferenced_points_in_database_version_scope": 0,
+      "version_payload_mismatches": 0
+    }
+  },
+  "qdrant_dense_self_query": {
+    "kuznica-bge-v1-d790e737453c3895": true
+  },
+  "api_evaluation": {
+    "passed": true,
+    "search_mode": "exact",
+    "llm": "off",
+    "employee_login": true,
+    "specialist_login": true,
+    "review_citation": true,
+    "citation_endpoint": true,
+    "restricted_search_hidden": true,
+    "restricted_history_denied": true,
+    "specialist_restricted_access": true
+  },
+  "qdrant_hybrid_query": "not performed; API recovery profile uses exact search without model weights",
+  "cleanup": "isolated project and named volumes are retained for inspection",
+  "notes": [
+    "This drill restores into a unique Compose project with separate named volumes and loopback-only ports.",
+    "The API smoke checks citation behavior and employee/specialist access using synthetic demo documents.",
+    "Every PostgreSQL chunk must exist in Qdrant with a matching version_id; unreferenced points are only accepted when their version_id is outside the restored database scope.",
+    "The project does not load or send credentials to an LLM provider.",
+    "The baseline Qdrant volume also contains 576 points outside the restored PostgreSQL version scope; all 18 database chunks are present, and no unreferenced point shares a version_id with this database."
+  ]
+}

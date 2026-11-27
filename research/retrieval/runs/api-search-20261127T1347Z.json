@@ -1,0 +1,108 @@
+{
+  "run_started_at_utc": "2026-11-27T13:47:35.719807+00:00",
+  "git_commit": "e2ae94f957dcc06949503aa89803057dd0393bb2",
+  "data_policy": "synthetic_golden_queries_only; search endpoint only; no LLM calls",
+  "split": "heldout",
+  "corpus_manifest_sha256": "a8621c0c749af7605a2de33f1e91168f88fced5dad98e91ca5187c7f2f367dcc",
+  "dataset_cases": 100,
+  "endpoint": "/api/v1/search",
+  "readiness": {
+    "status": "ready",
+    "postgres": "ok",
+    "qdrant": "ok",
+    "embeddings": "ready"
+  },
+  "calls_per_profile": 40,
+  "profiles": [
+    {
+      "calls": 40,
+      "concurrency": 1,
+      "wall_seconds": 0.732,
+      "latency_ms": {
+        "p50": 13.55,
+        "p95": 17.96
+      },
+      "successful_requests_per_second": 0.0,
+      "error_rate": 1.0,
+      "status_counts": {
+        "401": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1495142400,
+        "rss_peak_bytes": 1499979776,
+        "rss_after_bytes": 1499979776,
+        "cpu_seconds": 0.422
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 2,
+      "wall_seconds": 0.444,
+      "latency_ms": {
+        "p50": 16.17,
+        "p95": 40.82
+      },
+      "successful_requests_per_second": 0.0,
+      "error_rate": 1.0,
+      "status_counts": {
+        "401": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1499979776,
+        "rss_peak_bytes": 1501614080,
+        "rss_after_bytes": 1501618176,
+        "cpu_seconds": 0.219
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 4,
+      "wall_seconds": 0.343,
+      "latency_ms": {
+        "p50": 30.28,
+        "p95": 55.01
+      },
+      "successful_requests_per_second": 0.0,
+      "error_rate": 1.0,
+      "status_counts": {
+        "401": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1501618176,
+        "rss_peak_bytes": 1502314496,
+        "rss_after_bytes": 1502314496,
+        "cpu_seconds": 0.297
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 8,
+      "wall_seconds": 0.255,
+      "latency_ms": {
+        "p50": 46.48,
+        "p95": 67.21
+      },
+      "successful_requests_per_second": 0.0,
+      "error_rate": 1.0,
+      "status_counts": {
+        "401": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1502314496,
+        "rss_peak_bytes": 1503584256,
+        "rss_after_bytes": 1503592448,
+        "cpu_seconds": 0.297
+      }
+    }
+  ],
+  "api_process_id": 15480,
+  "status": "invalid_authentication_setup",
+  "limitations": [
+    "All requests returned HTTP 401; this run is not an API performance baseline.",
+    "The harness used one cookie jar for both profiles, so the second login revoked the first session. The harness now creates separate sessions and uses bearer tokens."
+  ]
+}

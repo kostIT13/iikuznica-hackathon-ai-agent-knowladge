@@ -25,7 +25,7 @@ export default defineConfig({
       : [
           {
             command:
-              "uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 --port 8000",
+              "uv run --locked uvicorn ai_kuznica.bootstrap:app --host 127.0.0.1 --port 8000 --no-access-log",
             cwd: repository,
             url: "http://127.0.0.1:8000/health/live",
             env: {

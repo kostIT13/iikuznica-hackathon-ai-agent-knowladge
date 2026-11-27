@@ -18,6 +18,13 @@ class SessionResponse(BaseModel):
     profile: Profile
 
 
+class McpSessionResponse(BaseModel):
+    access_token: str
+    token_type: str = "Bearer"
+    expires_in: int = int(SESSION_LIFETIME.total_seconds())
+    profile: Profile
+
+
 def create_demo_router(sessions: DemoSessions) -> APIRouter:
     router = APIRouter(prefix="/api/v1/demo", tags=["demo"])
 
@@ -41,6 +48,17 @@ def create_demo_router(sessions: DemoSessions) -> APIRouter:
             samesite="strict",
         )
         return SessionResponse(profile=profile)
+
+    @router.post("/mcp-session", response_model=McpSessionResponse)
+    def create_mcp_session(
+        body: SessionRequest, response: Response
+    ) -> McpSessionResponse:
+        session = sessions.start(body.code, None)
+        if session is None:
+            raise auth_required()
+        token, profile = session
+        response.headers["Cache-Control"] = "no-store"
+        return McpSessionResponse(access_token=token, profile=profile)
 
     @router.post("/logout", status_code=HTTP_204_NO_CONTENT)
     def sign_out(request: Request, response: Response) -> Response:

@@ -21,6 +21,7 @@ def regression_failures(
         "dataset_cases",
         "embedding_model",
         "embedding_revision",
+        "index_chunking_versions",
         "top_k",
     ):
         if candidate.get(field) != baseline.get(field):

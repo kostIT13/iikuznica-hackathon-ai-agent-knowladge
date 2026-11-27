@@ -1,8 +1,11 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from hashlib import sha256
-from typing import Literal
+from threading import Event, Lock, Thread
+from typing import Callable, Literal
 from uuid import UUID, uuid4
 
 import httpx
@@ -12,6 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.agent.composite.decompose import decompose_question
+from ai_kuznica.agent.generation.answer import VerifiedClaim
 from ai_kuznica.agent.graph.state import RunStatus, Stage, WorkflowInput, WorkflowResult
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.persistence.schema import failures, runs
@@ -20,6 +24,16 @@ from ai_kuznica.agent.routing.signatory_input import (
     amount_from_question,
     clarification_amount,
     question_entity,
+)
+from ai_kuznica.agent.runs.application.lifecycle import (
+    RunIdempotencyConflict,
+    RunLifecycle,
+)
+from ai_kuznica.agent.runs.domain import (
+    CancellationToken,
+    RunCancelled,
+    RunState,
+    StartedRun,
 )
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
@@ -39,9 +53,14 @@ class ChatError(Exception):
             "STALE_CLARIFICATION",
             "INVALID_REQUEST",
             "SERVICE_UNAVAILABLE",
+            "RUN_IN_PROGRESS",
+            "RUN_FAILED",
+            "RUN_CANCELLED",
         ],
+        run_id: UUID | None = None,
     ) -> None:
         self.code = code
+        self.run_id = run_id
         super().__init__(code)
 
 
@@ -91,6 +110,37 @@ class CompletedRun:
     stages: tuple[Stage, ...] = ()
 
 
+@dataclass(frozen=True)
+class RunSnapshot:
+    run_id: UUID
+    conversation_id: UUID
+    status: RunState
+    result: CompletedRun | None = None
+    error_code: str | None = None
+
+
+@contextmanager
+def _session_lock(connection: Connection, owner: str) -> Iterator[None]:
+    """Serialize one demo owner's turns without holding a DB transaction over LLM I/O."""
+    key = 1179347280
+    connection.execute(select(func.pg_advisory_lock(key, func.hashtext(owner))))
+    connection.commit()
+    try:
+        yield
+    except BaseException:
+        if connection.in_transaction():
+            connection.rollback()
+        raise
+    else:
+        if connection.in_transaction():
+            connection.commit()
+    finally:
+        if connection.in_transaction():
+            connection.rollback()
+        connection.execute(select(func.pg_advisory_unlock(key, func.hashtext(owner))))
+        connection.commit()
+
+
 class Chat:
     def __init__(
         self,
@@ -99,12 +149,18 @@ class Chat:
         workflow: ChatWorkflow,
         quality_issues: CaptureQualityIssue | None = None,
         quality_answers: QualityAnswers | None = None,
+        run_lifecycle: RunLifecycle | None = None,
     ) -> None:
         self._engine = engine
         self._registry = registry
         self._workflow = workflow
         self._quality_issues = quality_issues
         self._quality_answers = quality_answers
+        if run_lifecycle is None:
+            raise ValueError("run_lifecycle service must be provided")
+        self._run_lifecycle = run_lifecycle
+        self._run_tokens: dict[tuple[str, UUID], CancellationToken] = {}
+        self._run_tokens_lock = Lock()
 
     def submit(
         self,
@@ -113,11 +169,129 @@ class Chat:
         conversation_id: UUID | None,
         message: Question | ClarificationAnswer,
         today: date,
+        on_stage: Callable[[Stage], None] | None = None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None = None,
     ) -> CompletedRun:
-        run = self._submit(owner, client_message_id, conversation_id, message, today)
-        if run is None:
-            raise ChatError("SERVICE_UNAVAILABLE")
-        return run
+        started = self.prepare(owner, client_message_id, conversation_id, message)
+        return self.execute(
+            owner,
+            client_message_id,
+            message,
+            today,
+            started,
+            on_stage,
+            on_answer_delta,
+        )
+
+    def prepare(
+        self,
+        owner: Principal,
+        client_message_id: UUID,
+        conversation_id: UUID | None,
+        message: Question | ClarificationAnswer,
+    ) -> StartedRun:
+        request_hash = sha256(
+            f"{conversation_id}:{message.model_dump_json()}".encode()
+        ).hexdigest()
+        conversation_id = conversation_id or uuid4()
+        try:
+            started = self._run_lifecycle.start(
+                owner=owner.session_id,
+                client_message_id=client_message_id,
+                conversation_id=conversation_id,
+                request_hash=request_hash,
+                question=message.text if isinstance(message, Question) else None,
+            )
+        except RunIdempotencyConflict:
+            raise ChatError("IDEMPOTENCY_CONFLICT") from None
+        if started.created:
+            with self._run_tokens_lock:
+                self._run_tokens[(owner.session_id, started.record.run_id)] = (
+                    CancellationToken()
+                )
+        return started
+
+    def execute(
+        self,
+        owner: Principal,
+        client_message_id: UUID,
+        message: Question | ClarificationAnswer,
+        today: date,
+        started: StartedRun,
+        on_stage: Callable[[Stage], None] | None = None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None = None,
+    ) -> CompletedRun:
+        record = started.record
+        if not started.created:
+            if record.status is RunState.COMPLETED and record.result is not None:
+                with self._engine.connect() as connection:
+                    return self._restore(connection, owner, record.result)
+            if record.status is RunState.RUNNING:
+                raise ChatError("RUN_IN_PROGRESS", record.run_id)
+            if record.status is RunState.CANCELLED:
+                raise ChatError("RUN_CANCELLED", record.run_id)
+            if record.error_code in {
+                "NOT_FOUND",
+                "IDEMPOTENCY_CONFLICT",
+                "STALE_CLARIFICATION",
+                "INVALID_REQUEST",
+                "SERVICE_UNAVAILABLE",
+            }:
+                raise ChatError(record.error_code, record.run_id)
+            raise ChatError("RUN_FAILED", record.run_id)
+
+        token = self._token_for(owner.session_id, record.run_id)
+        if token is None:
+            token = CancellationToken()
+            with self._run_tokens_lock:
+                self._run_tokens[(owner.session_id, record.run_id)] = token
+        stop_watcher = Event()
+        watcher = Thread(
+            target=self._watch_cancellation,
+            args=(owner.session_id, record.run_id, token, stop_watcher),
+            name="chat-run-cancel-watch",
+            daemon=True,
+        )
+        watcher.start()
+        try:
+            run = self._submit(
+                owner,
+                client_message_id,
+                record.conversation_id,
+                message,
+                today,
+                record.run_id,
+                on_stage,
+                on_answer_delta,
+                token,
+            )
+            if run is None:
+                self._run_lifecycle.fail(
+                    owner.session_id, record.run_id, "SERVICE_UNAVAILABLE"
+                )
+                raise ChatError("SERVICE_UNAVAILABLE")
+            final = self._run_lifecycle.complete(
+                owner.session_id,
+                record.run_id,
+                run.result.model_dump(mode="json"),
+            )
+            if final is not None and final.status is RunState.CANCELLED:
+                raise ChatError("RUN_CANCELLED", record.run_id)
+            return run
+        except ChatError as error:
+            self._run_lifecycle.fail(owner.session_id, record.run_id, error.code)
+            raise
+        except RunCancelled:
+            self._run_lifecycle.cancel(owner.session_id, record.run_id)
+            raise ChatError("RUN_CANCELLED", record.run_id) from None
+        except Exception:
+            self._run_lifecycle.fail(owner.session_id, record.run_id, "INTERNAL_ERROR")
+            raise
+        finally:
+            stop_watcher.set()
+            watcher.join(timeout=1)
+            with self._run_tokens_lock:
+                self._run_tokens.pop((owner.session_id, record.run_id), None)
 
     def _submit(
         self,
@@ -126,30 +300,21 @@ class Chat:
         conversation_id: UUID | None,
         message: Question | ClarificationAnswer,
         today: date,
+        run_id: UUID,
+        on_stage: Callable[[Stage], None] | None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None,
+        cancellation_token: CancellationToken,
     ) -> CompletedRun | None:
-        request_hash = sha256(
-            f"{conversation_id}:{message.model_dump_json()}".encode()
-        ).hexdigest()
-        with self._engine.begin() as connection:
-            # Serialize writes in a single demo session, including clarification consumption.
-            connection.execute(
-                select(
-                    func.pg_advisory_xact_lock(
-                        1179347280, func.hashtext(owner.session_id)
-                    )
-                )
+        def report_stage(stage: Stage) -> None:
+            self._report_stage(
+                owner.session_id, run_id, cancellation_token, stage, on_stage
             )
-            existing = connection.execute(
-                select(runs.c.request_hash, runs.c.result).where(
-                    runs.c.owner == owner.session_id,
-                    runs.c.client_message_id == client_message_id,
-                )
-            ).one_or_none()
-            if existing is not None:
-                if request_hash != existing.request_hash:
-                    raise ChatError("IDEMPOTENCY_CONFLICT")
-                return self._restore(connection, owner, existing.result)
 
+        with (
+            self._engine.connect() as connection,
+            _session_lock(connection, owner.session_id),
+        ):
+            self._check_cancellation(owner.session_id, run_id, cancellation_token)
             previous = None
             question = None
             process_scope = None
@@ -159,6 +324,9 @@ class Chat:
                     .where(
                         runs.c.owner == owner.session_id,
                         runs.c.conversation_id == conversation_id,
+                        runs.c.id != run_id,
+                        runs.c.status == RunState.COMPLETED.value,
+                        runs.c.result.is_not(None),
                     )
                     .order_by(runs.c.created_at.desc(), runs.c.id.desc())
                     .limit(1)
@@ -189,14 +357,15 @@ class Chat:
 
             text = message.text if isinstance(message, Question) else question or ""
             try:
-                verified = (
-                    self._quality_answers.find(
+                verified = None
+                if self._quality_answers is not None and isinstance(message, Question):
+                    report_stage("routing")
+                    report_stage("retrieving")
+                    verified = self._quality_answers.find(
                         text, owner.profile, on_date, connection=connection
                     )
-                    if self._quality_answers is not None
-                    and isinstance(message, Question)
-                    else None
-                )
+                    if verified is not None:
+                        report_stage("checking_versions")
                 if verified is not None:
                     answer, citations = verified
                     decision = WorkflowResult(
@@ -213,6 +382,9 @@ class Chat:
                             WorkflowInput(text, on_date, entity, amount, process_scope),
                             connection,
                             owner.profile,
+                            report_stage,
+                            cancellation_token,
+                            on_answer_delta,
                         )
                         sub_results = []
                     else:
@@ -243,6 +415,9 @@ class Chat:
                                 ),
                                 connection,
                                 owner.profile,
+                                report_stage,
+                                cancellation_token,
+                                None,
                             )
                             outcomes.append((part, part_decision))
                             all_stages.extend(part_stages)
@@ -278,8 +453,8 @@ class Chat:
                 )
                 return None
             result = RunResult(
-                run_id=uuid4(),
-                conversation_id=conversation_id or uuid4(),
+                run_id=run_id,
+                conversation_id=conversation_id,
                 as_of=on_date,
                 status=decision.status,
                 legal_entity=entity,
@@ -302,17 +477,23 @@ class Chat:
                 answer_mode=decision.answer_mode,
                 sub_results=sub_results if verified is None else [],
             )
-            connection.execute(
-                runs.insert().values(
-                    id=result.run_id,
-                    owner=owner.session_id,
-                    client_message_id=client_message_id,
-                    conversation_id=result.conversation_id,
-                    request_hash=request_hash,
+            self._check_cancellation(owner.session_id, run_id, cancellation_token)
+            completed = connection.execute(
+                update(runs)
+                .where(
+                    runs.c.id == run_id,
+                    runs.c.owner == owner.session_id,
+                    runs.c.status == RunState.RUNNING.value,
+                )
+                .values(
                     result=result.model_dump(mode="json"),
                     question=question,
+                    status=RunState.COMPLETED.value,
+                    finished_at=func.clock_timestamp(),
                 )
             )
+            if completed.rowcount != 1:
+                raise ChatError("RUN_CANCELLED", run_id)
             if self._quality_issues is not None:
                 result.escalated_for_review = self._quality_issues.after_run(
                     connection,
@@ -381,9 +562,75 @@ class Chat:
                 return match.model_copy(update={"citations": citations})
         return WorkflowResult("insufficient_evidence", citations=citations)
 
-    def get(self, owner: Principal, run_id: UUID) -> CompletedRun:
-        with self._engine.connect() as connection:
-            return self._get(connection, owner, run_id)
+    def get(self, owner: Principal, run_id: UUID) -> RunSnapshot:
+        record = self._run_lifecycle.get(owner.session_id, run_id)
+        if record is None:
+            raise ChatError("NOT_FOUND")
+        result = None
+        if record.status is RunState.COMPLETED and record.result is not None:
+            with self._engine.connect() as connection:
+                result = self._restore(connection, owner, record.result)
+        return RunSnapshot(
+            run_id=record.run_id,
+            conversation_id=record.conversation_id,
+            status=record.status,
+            result=result,
+            error_code=record.error_code,
+        )
+
+    def cancel(self, owner: Principal, run_id: UUID) -> RunSnapshot:
+        record = self._run_lifecycle.cancel(owner.session_id, run_id)
+        if record is None:
+            raise ChatError("NOT_FOUND")
+        if record.status is RunState.CANCELLED:
+            token = self._token_for(owner.session_id, run_id)
+            if token is not None:
+                token.cancel()
+        return RunSnapshot(
+            run_id=record.run_id,
+            conversation_id=record.conversation_id,
+            status=record.status,
+            error_code=record.error_code,
+        )
+
+    def _token_for(self, owner: str, run_id: UUID) -> CancellationToken | None:
+        with self._run_tokens_lock:
+            return self._run_tokens.get((owner, run_id))
+
+    def _watch_cancellation(
+        self, owner: str, run_id: UUID, token: CancellationToken, stop: Event
+    ) -> None:
+        while not stop.wait(0.2):
+            try:
+                record = self._run_lifecycle.get(owner, run_id)
+            except Exception:
+                continue
+            if record is None or record.status is RunState.CANCELLED:
+                token.cancel()
+                return
+            if record.status is not RunState.RUNNING:
+                return
+
+    def _check_cancellation(
+        self, owner: str, run_id: UUID, token: CancellationToken
+    ) -> None:
+        token.checkpoint()
+        record = self._run_lifecycle.get(owner, run_id)
+        if record is None or record.status is RunState.CANCELLED:
+            token.cancel()
+            token.checkpoint()
+
+    def _report_stage(
+        self,
+        owner: str,
+        run_id: UUID,
+        token: CancellationToken,
+        stage: Stage,
+        callback: Callable[[Stage], None] | None,
+    ) -> None:
+        self._check_cancellation(owner, run_id, token)
+        if callback is not None:
+            callback(stage)
 
     def rate(self, owner: Principal, run_id: UUID, vote: Vote) -> None:
         with self._engine.begin() as connection:

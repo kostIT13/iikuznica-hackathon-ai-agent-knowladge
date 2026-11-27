@@ -1,0 +1,107 @@
+{
+  "run_started_at_utc": "2026-11-27T13:57:45.984115+00:00",
+  "git_commit": "e2ae94f957dcc06949503aa89803057dd0393bb2",
+  "data_policy": "synthetic_golden_queries_only; search endpoint only; no LLM calls",
+  "split": "heldout",
+  "corpus_manifest_sha256": "a8621c0c749af7605a2de33f1e91168f88fced5dad98e91ca5187c7f2f367dcc",
+  "dataset_cases": 100,
+  "endpoint": "/api/v1/search",
+  "readiness": {
+    "status": "ready",
+    "postgres": "ok",
+    "qdrant": "ok",
+    "embeddings": "ready"
+  },
+  "calls_per_profile": 40,
+  "profiles": [
+    {
+      "calls": 40,
+      "concurrency": 1,
+      "wall_seconds": 46.94,
+      "latency_ms": {
+        "p50": 1134.89,
+        "p95": 1519.85
+      },
+      "successful_requests_per_second": 0.852,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1549234176,
+        "rss_peak_bytes": 1549402112,
+        "rss_after_bytes": 1546203136,
+        "cpu_seconds": 283.422
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 2,
+      "wall_seconds": 31.613,
+      "latency_ms": {
+        "p50": 1540.77,
+        "p95": 1968.06
+      },
+      "successful_requests_per_second": 1.265,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1546203136,
+        "rss_peak_bytes": 1558781952,
+        "rss_after_bytes": 1558790144,
+        "cpu_seconds": 276.469
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 4,
+      "wall_seconds": 32.667,
+      "latency_ms": {
+        "p50": 3247.4,
+        "p95": 3516.33
+      },
+      "successful_requests_per_second": 1.224,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1558790144,
+        "rss_peak_bytes": 1587900416,
+        "rss_after_bytes": 1554186240,
+        "cpu_seconds": 283.5
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 8,
+      "wall_seconds": 32.076,
+      "latency_ms": {
+        "p50": 6334.22,
+        "p95": 6644.58
+      },
+      "successful_requests_per_second": 1.247,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 1554186240,
+        "rss_peak_bytes": 1625653248,
+        "rss_after_bytes": 1625653248,
+        "cpu_seconds": 281.844
+      }
+    }
+  ],
+  "api_process_id": 23516,
+  "server_configuration": {
+    "uvicorn_access_log_enabled": false,
+    "query_strings_found_in_server_logs": false
+  }
+}

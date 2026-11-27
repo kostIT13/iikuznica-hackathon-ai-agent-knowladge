@@ -1,0 +1,57 @@
+{
+  "run_date_utc": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "operation": "mcp-synthetic-client-acl-smoke",
+  "result": "passed",
+  "network_scope": "local API, PostgreSQL and synthetic demo fixtures only",
+  "real_credentials_used": false,
+  "document_text_or_tokens_recorded": false,
+  "api_ready": true,
+  "checks": {
+    "demo_bearer_sessions": {
+      "passed": true
+    },
+    "missing_and_invalid_bearer_rejected": {
+      "passed": true
+    },
+    "tool_discovery_and_schemas": {
+      "passed": true,
+      "discovered_tool_count": 4,
+      "context_parameter_hidden": true
+    },
+    "employee_search_visible_document": {
+      "passed": true
+    },
+    "employee_hidden_edition": {
+      "passed": true
+    },
+    "specialist_search_visible_document": {
+      "passed": true
+    },
+    "specialist_hidden_edition_visible": {
+      "passed": true
+    },
+    "specialist_can_fetch_citation": {
+      "passed": true
+    },
+    "signatory_tool_executes": {
+      "passed": true
+    },
+    "employee_cannot_fetch_specialist_citation": {
+      "passed": true
+    },
+    "expired_bearer_rejected": {
+      "passed": true
+    },
+    "session_revoked": {
+      "passed": true
+    },
+    "revoked_bearer_rejected": {
+      "passed": true
+    }
+  },
+  "limitations": [
+    "Hybrid embeddings may be disabled in this local Compose profile; search was checked for authorized response shape and exact/hybrid mode.",
+    "The full web UI and an external hosted MCP client were not exercised."
+  ]
+}

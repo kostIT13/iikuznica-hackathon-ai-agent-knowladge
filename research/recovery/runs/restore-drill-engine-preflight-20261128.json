@@ -1,0 +1,18 @@
+{
+  "run_date": "2026-11-28",
+  "operation": "docker-engine-recovery-preflight",
+  "result": "blocked",
+  "source_modified": false,
+  "docker_context": "desktop-linux",
+  "engine_endpoint": "npipe:////./pipe/dockerDesktopLinuxEngine",
+  "observed_error": "Docker Engine named pipe was unavailable",
+  "docker_desktop_launch_attempted": true,
+  "compose_recovery_config_parse": "passed",
+  "restore_drill_started": false,
+  "existing_backups_used_for_restore": false,
+  "notes": [
+    "Docker Desktop backend processes appeared after launch, but the Engine endpoint remained unavailable.",
+    "Existing PostgreSQL and Qdrant backups were created at different times and were not treated as a coordinated recovery pair.",
+    "No active application data or Docker volumes were modified by the recovery preflight."
+  ]
+}

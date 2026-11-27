@@ -15,7 +15,7 @@ docker compose up -d --build --wait
 docker compose exec -T api alembic upgrade head
 ~~~
 
-Команда Compose собирает web и API images и поднимает PostgreSQL, Qdrant, FastAPI и Nginx. Backend получает `DATABASE_URL` и `QDRANT_URL` с адресами сервисов Compose, а остальные настройки, включая LLM API, — из `.env` (файл необязателен; ключи в image не копируются). API-контейнер устанавливает retrieval extra с [CPU-only PyTorch](https://download.pytorch.org/whl/cpu) для гибридного поиска; веса BGE‑M3 загружаются отдельно, если задан `BGE_M3_MODEL`.
+Команда Compose собирает web и API images и поднимает PostgreSQL, Qdrant, FastAPI и Nginx. Backend получает `DATABASE_URL` и `QDRANT_URL` с адресами сервисов Compose, а остальные настройки, включая LLM API, — из `.env` (файл необязателен; ключи в image не копируются). Локальная база использует loopback-only порт и пароль для разработки `kuznica`; при необходимости задайте URL-safe `POSTGRES_PASSWORD` в `.env` и обновите `DATABASE_URL`. Смена пароля в конфигурации не ротирует пароль в уже созданном томе PostgreSQL. Можно настроить необязательный резервный OpenAI-совместимый API; правила переключения описаны в [документации LLM failover](docs/llm-provider-failover.md). См. [правила работы с секретами](docs/secret-management.md), [резервные копии PostgreSQL](docs/postgres-backups.md), [Qdrant snapshots](docs/qdrant-backups.md) и [репетицию восстановления](docs/recovery-drill.md). API-контейнер устанавливает retrieval extra с [CPU-only PyTorch](https://download.pytorch.org/whl/cpu) для гибридного поиска; веса BGE‑M3 загружаются отдельно, если задан `BGE_M3_MODEL`.
 
 Откройте [интерфейс](http://localhost:5173). Nginx внутри Compose проксирует `/api` и `/health` в FastAPI. API-документация доступна на [порту 8000](http://127.0.0.1:8000/docs). Маршрут `/health/live` проверяет процесс API; `/health/ready` проверяет PostgreSQL, Qdrant и состояние прогрева BGE‑M3 при включённом гибридном поиске.
 
@@ -80,7 +80,7 @@ API также принимает активный непрозрачный sess
 ~~~sh
 uv sync --locked --extra retrieval
 uv run --locked --extra retrieval python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml --index
-uv run --locked --extra retrieval uvicorn ai_kuznica.bootstrap:app
+uv run --locked --extra retrieval uvicorn ai_kuznica.bootstrap:app --no-access-log
 ~~~
 
 Индекс использует UUID фрагмента и ID редакции. Текст цитат и права остаются в PostgreSQL. Смена значения `BGE_M3_MODEL` требует индексации тем же значением. Если Qdrant недоступен, поиск выдаёт доступные точные совпадения при их наличии. [Гибридные запросы Qdrant](https://qdrant.tech/documentation/search/hybrid-queries/), [BGE-M3](https://huggingface.co/BAAI/bge-m3)

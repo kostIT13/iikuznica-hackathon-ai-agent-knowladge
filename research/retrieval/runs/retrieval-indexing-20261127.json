@@ -1,0 +1,31 @@
+{
+  "checked_at_utc": "2026-11-27T14:13:20+00:00",
+  "purpose": "Record the isolated synthetic corpus setup used by the chunking-v3 retrieval evaluation.",
+  "status": "ready",
+  "data_policy": "Synthetic evaluation corpus only; no external LLM calls.",
+  "database": {
+    "name": "kuznica_eval",
+    "alembic_revision": "0019",
+    "documents": 60,
+    "versions": 96,
+    "distinct_chunking_versions": [3],
+    "parent_sections": 576,
+    "child_chunks": 192,
+    "total_chunks_from_ingestion": 768,
+    "indexed_chunks_from_ingestion": 672
+  },
+  "qdrant": {
+    "collection": "kuznica-bge-v1-d790e737453c3895",
+    "status": "green",
+    "points_count": 480,
+    "indexed_vectors_count": 672
+  },
+  "model": {
+    "id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181"
+  },
+  "limitations": [
+    "This is an isolated evaluation database and collection; it is not a production deployment.",
+    "The importer summary and Qdrant points_count are separate counters and are preserved as reported by their respective systems."
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "run_started_at_utc": "2026-11-27T13:53:26.886463+00:00",
+  "git_commit": "e2ae94f957dcc06949503aa89803057dd0393bb2",
+  "data_policy": "synthetic_golden_queries_only; search endpoint only; no LLM calls",
+  "split": "heldout",
+  "corpus_manifest_sha256": "a8621c0c749af7605a2de33f1e91168f88fced5dad98e91ca5187c7f2f367dcc",
+  "dataset_cases": 100,
+  "endpoint": "/api/v1/search",
+  "readiness": {
+    "status": "ready",
+    "postgres": "ok",
+    "qdrant": "ok",
+    "embeddings": "ready"
+  },
+  "calls_per_profile": 40,
+  "profiles": [
+    {
+      "calls": 40,
+      "concurrency": 1,
+      "wall_seconds": 49.844,
+      "latency_ms": {
+        "p50": 1178.3,
+        "p95": 1636.85
+      },
+      "successful_requests_per_second": 0.802,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 4898816,
+        "rss_peak_bytes": 4898816,
+        "rss_after_bytes": 4898816,
+        "cpu_seconds": 0.0
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 2,
+      "wall_seconds": 31.871,
+      "latency_ms": {
+        "p50": 1529.49,
+        "p95": 1998.41
+      },
+      "successful_requests_per_second": 1.255,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 4898816,
+        "rss_peak_bytes": 4898816,
+        "rss_after_bytes": 4898816,
+        "cpu_seconds": 0.0
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 4,
+      "wall_seconds": 34.458,
+      "latency_ms": {
+        "p50": 3386.82,
+        "p95": 3952.96
+      },
+      "successful_requests_per_second": 1.161,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 4898816,
+        "rss_peak_bytes": 4898816,
+        "rss_after_bytes": 4898816,
+        "cpu_seconds": 0.0
+      }
+    },
+    {
+      "calls": 40,
+      "concurrency": 8,
+      "wall_seconds": 32.65,
+      "latency_ms": {
+        "p50": 6391.79,
+        "p95": 7303.04
+      },
+      "successful_requests_per_second": 1.225,
+      "error_rate": 0.0,
+      "status_counts": {
+        "200": 40
+      },
+      "error_types": {},
+      "api_process": {
+        "rss_before_bytes": 4898816,
+        "rss_peak_bytes": 4898816,
+        "rss_after_bytes": 4898816,
+        "cpu_seconds": 0.0
+      }
+    }
+  ],
+  "api_process_id": 23516,
+  "status": "incomplete_resource_sampling",
+  "limitations": [
+    "All 160 retrieval-only requests authenticated and returned HTTP 200, but the supplied Windows PID identified the launcher process rather than the Python API child.",
+    "CPU/RSS values in this report describe the small launcher shim and are invalid for API resource analysis. Use api-search-20261127T1357Z.json, which samples the process tree."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "run_date": "2026-11-27",
+  "operation": "logical-postgresql-backup",
+  "result": "passed",
+  "source_scope": "synthetic local demo database",
+  "source_database": "kuznica",
+  "source_modified": false,
+  "backup_artifact": "backups/postgres/20261127T160124Z-f810a176",
+  "backup_artifact_gitignored": true,
+  "archive_format": "postgresql-custom",
+  "archive_size_bytes": 71848,
+  "postgres_server_version_num": "170012",
+  "pg_dump_version": "17.12",
+  "alembic_revisions": ["0020"],
+  "snapshot_consistency": "pg_export_snapshot shared by metadata reads and pg_dump",
+  "verification": {
+    "manifest": true,
+    "dump_sha256": true,
+    "manifest_sha256": true,
+    "archive_size": true,
+    "pg_restore_list": true
+  },
+  "restore_drill_performed": false,
+  "notes": [
+    "Initial Docker stdout attempt used pg_dump --file - and created an unintended container-local file; that exact file and the empty host artifact were removed.",
+    "The corrected command omits --file for Compose mode and the resulting non-empty host archive passed verification.",
+    "No credentials, row contents, prompts, or source excerpts are recorded."
+  ]
+}

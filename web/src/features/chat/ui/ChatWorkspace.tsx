@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, locatorLabel } from "../../sources/model/format";
 import { SourcePanel } from "../../sources/ui/SourcePanel";
-import { sendChat } from "../api/chat";
+import { cancelChatRun, sendChat } from "../api/chat";
 import type { ChatRequest, Result, Stage } from "../../../entities/chat";
 import { ApiError, errorText } from "../../../shared/api/http";
 import { formatRubles } from "../model/format";
@@ -36,7 +36,9 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
   const [selection, setSelection] = useState<SourceSelection | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<Submission | null>(null);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
+  const [streamedAnswer, setStreamedAnswer] = useState("");
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState<Submission | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -53,12 +55,20 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     const request = new AbortController();
     controller.current = request;
     setPending(submission);
+    setActiveRunId(null);
     setStage(null);
+    setStreamedAnswer("");
     setRetry(null);
     setProblem("");
     setSelection(null);
     try {
-      let result = await sendChat(submission.message, request.signal, setStage);
+      let result = await sendChat(
+        submission.message,
+        request.signal,
+        setStage,
+        (run) => setActiveRunId(run.run_id),
+        (delta) => setStreamedAnswer((current) => current ? `${current} ${delta.text}` : delta.text),
+      );
       if (request.signal.aborted) return;
       if (
         submission.replayClarificationId && submission.question.clarificationValue
@@ -69,9 +79,11 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
           conversation_id: result.conversation_id,
           clarification_id: result.clarification.id,
           value: submission.question.clarificationValue,
-        }, request.signal, setStage);
+        }, request.signal, setStage, (run) => setActiveRunId(run.run_id),
+        (delta) => setStreamedAnswer((current) => current ? `${current} ${delta.text}` : delta.text));
       }
       if (request.signal.aborted) return;
+      setProblem("");
       const turn = { text: submission.text, question: submission.question, result };
       setTurns((previous) => [...previous, turn]);
       onActivity();
@@ -88,11 +100,45 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
       setProblem(errorText(error));
       if (error instanceof ApiError && error.status >= 500) onActivity();
       if (!(error instanceof ApiError) || error.status >= 500 || error.code === "RUN_IN_PROGRESS") {
-        setRetry(submission);
+        const retrySubmission = error instanceof ApiError && error.runId && error.code !== "RUN_IN_PROGRESS"
+          ? {
+              ...submission,
+              message: { ...submission.message, client_message_id: crypto.randomUUID() },
+              ...(submission.replayClarificationId
+                ? { replayClarificationId: crypto.randomUUID() }
+                : {}),
+            }
+          : submission;
+        setRetry(retrySubmission);
       }
     } finally {
       controller.current = null;
-      if (!request.signal.aborted) setPending(null);
+      setPending(null);
+      setActiveRunId(null);
+      setStage(null);
+      setStreamedAnswer("");
+    }
+  }
+
+  async function stopRun() {
+    const request = controller.current;
+    if (!request || !activeRunId) return;
+    try {
+      const snapshot = await cancelChatRun(activeRunId);
+      if (snapshot.status === "cancelled") {
+        request.abort();
+        setPending(null);
+        setActiveRunId(null);
+        setStage(null);
+        setRetry(null);
+        setProblem("Выполнение запроса остановлено.");
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      setProblem(errorText(error));
     }
   }
 
@@ -142,20 +188,43 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     });
   }
 
+  function startNewConversation() {
+    if (controller.current) return;
+    setTurns([]);
+    setQuestion("");
+    setDate("");
+    setClarificationValue("");
+    setSelection(null);
+    setDismissed(null);
+    setProblem("");
+    setRetry(null);
+  }
+
+  function choosePrompt(value: string, asOf?: string) {
+    setQuestion(value);
+    setDate(asOf ?? "");
+    setProblem("");
+    setRetry(null);
+    document.getElementById("question")?.focus();
+  }
+
   return (
     <div className="workspace">
       <section className="chat-panel panel" aria-label="Чат по документам">
-        <h2>Диалог</h2>
+        <div className="chat-panel-heading">
+          <div><span className="chat-kicker">ПОИСК И ОТВЕТЫ</span><h2>Диалог по документам</h2><p>Задайте вопрос — помощник покажет ответ и проверяемые источники.</p></div>
+          <button type="button" className="secondary new-chat-button" onClick={startNewConversation} disabled={!!pending || turns.length === 0}>Новый диалог</button>
+        </div>
         <div className="transcript" aria-live="polite">
           {turns.length === 0 && !pending && (
             <div className="empty-chat">
-              <p>Начните с вопроса о подписанте агентского договора.</p>
-              <button className="secondary" type="button" onClick={() => {
-                setQuestion(EXAMPLE);
-                setDate("2026-11-15");
-                setProblem("");
-                setRetry(null);
-              }}>Заполнить пример</button>
+              <p>С чего начнём?</p>
+              <span className="muted">Попробуйте один из примеров или сформулируйте свой вопрос.</span>
+              <div className="prompt-suggestions" aria-label="Примеры вопросов">
+                <button type="button" onClick={() => choosePrompt(EXAMPLE, "2026-11-15")}>Заполнить пример · подписант договора</button>
+                <button type="button" onClick={() => choosePrompt("Какая редакция регламента действовала на 15 ноября 2026 года?", "2026-11-15")}>Проверить редакцию на дату</button>
+                <button type="button" onClick={() => choosePrompt("Найди документы о порядке согласования договора")}>Найти документы по теме</button>
+              </div>
             </div>
           )}
           {turns.map(({ text, question: origin, result }) => (
@@ -171,7 +240,14 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
           {pending && (
             <div className="turn">
               <p className="question-bubble">{pending.text}</p>
-              <p className="muted" role="status">{stage ? STAGES[stage] : "Отправляем запрос…"}</p>
+              {streamedAnswer ? (
+                <>
+                  <p className="muted" role="status">Проверенные части ответа</p>
+                  <p className="answer-text" aria-live="polite">{streamedAnswer}</p>
+                </>
+              ) : (
+                <p className="muted" role="status">{stage ? STAGES[stage] : "Отправляем запрос…"}</p>
+              )}
             </div>
           )}
         </div>
@@ -201,7 +277,14 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
               <textarea
                 id="question" value={question} onChange={(event) => setQuestion(event.target.value)}
                 maxLength={4000} required disabled={!!pending}
+                onKeyDown={(event) => {
+                  if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && question.trim() && !pending) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
               />
+              <div className="composer-hint"><span>Enter для новой строки · Ctrl/⌘ + Enter для отправки</span><span>{question.length}/4000</span></div>
             </>
           )}
           <div className="composer-actions">
@@ -219,12 +302,8 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
               }}>Задать другой вопрос</button>
             )}
             {pending ? (
-              <button type="button" className="secondary" onClick={() => {
-                controller.current?.abort();
-                setPending(null);
-                setRetry(pending);
-                setProblem("Ожидание остановлено.");
-              }}>Остановить ожидание</button>
+              <button type="button" className="secondary" onClick={() => void stopRun()}
+                disabled={!activeRunId}>Остановить запрос</button>
             ) : (
               <button className="primary" type="submit">Отправить</button>
             )}

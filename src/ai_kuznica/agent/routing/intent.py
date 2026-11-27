@@ -6,6 +6,8 @@ from typing import Literal, Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from ai_kuznica.agent.runs.application.cancellation import await_or_cancel
+from ai_kuznica.agent.runs.domain import CancellationToken
 from ai_kuznica.observability.trace import await_with_safe_trace
 from ai_kuznica.providers.llm import LlmError
 from ai_kuznica.providers.llm.client import open_llm_client
@@ -50,7 +52,9 @@ class IntentDraft(BaseModel):
 
 
 class IntentRouter(Protocol):
-    def route(self, text: str) -> IntentDecision | None: ...
+    def route(
+        self, text: str, cancellation_token: CancellationToken | None = None
+    ) -> IntentDecision | None: ...
 
 
 class LlmIntentRouter:
@@ -63,11 +67,13 @@ class LlmIntentRouter:
         self._settings = settings
         self._transport = transport
 
-    def route(self, text: str) -> IntentDecision | None:
+    def route(
+        self, text: str, cancellation_token: CancellationToken | None = None
+    ) -> IntentDecision | None:
         if not ROUTING_CANDIDATE.search(text):
             return None
         try:
-            result = asyncio.run(self._complete(text))
+            result = asyncio.run(self._complete(text, cancellation_token))
         except LlmError:
             return None
         usage = result.usage
@@ -79,7 +85,9 @@ class LlmIntentRouter:
             completion_tokens=usage.completion_tokens if usage else None,
         )
 
-    async def _complete(self, text: str) -> StructuredCompletion[IntentDraft]:
+    async def _complete(
+        self, text: str, cancellation_token: CancellationToken | None
+    ) -> StructuredCompletion[IntentDraft]:
         request = json.dumps({"question": text}, ensure_ascii=False)
 
         async def call_provider():
@@ -91,6 +99,7 @@ class LlmIntentRouter:
                     max_completion_tokens=350,
                 )
 
-        return await await_with_safe_trace(
-            call_provider, name="llm.intent_routing"
+        return await await_or_cancel(
+            await_with_safe_trace(call_provider, name="llm.intent_routing"),
+            cancellation_token,
         )
