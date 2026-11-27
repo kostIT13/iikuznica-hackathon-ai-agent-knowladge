@@ -1,0 +1,25 @@
+name: Задать вопрос
+description: Задать вопрос по проекту или его архитектуре
+title: "[Question]: "
+labels:
+  - question
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Вопрос
+      description: Опишите, что хотите понять или уточнить.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст
+      description: Укажите связанные модули, документацию или шаг плана.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Данные
+      options:
+        - label: Я не добавил секреты, API-ключи, персональные данные или содержимое корпоративных документов.
+          required: true

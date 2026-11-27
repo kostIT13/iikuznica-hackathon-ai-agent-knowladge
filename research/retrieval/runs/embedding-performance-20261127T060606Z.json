@@ -1,0 +1,247 @@
+{
+  "run_started_at_utc": "2026-11-27T06:06:06.597486+00:00",
+  "git_commit": "2eb7e0696899127ead472d90d802bfd3d34aabe5",
+  "git_worktree_dirty": true,
+  "status": "completed",
+  "data_policy": "synthetic_inputs_only; no network downloads",
+  "model": {
+    "id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "resolved_local_path": "C:\\Users\\Yaroslav\\.cache\\huggingface\\hub\\models--BAAI--bge-m3\\snapshots\\5617a9f61b028005a4858fdac845db406aefb181",
+    "missing_files": []
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.7",
+    "cpu_logical_count": 16,
+    "cpu_physical_count": 8,
+    "ram_total_bytes": 16469520384,
+    "ram_available_bytes": 4192993280,
+    "torch_version": "2.15.0+cpu",
+    "torch_threads": 4,
+    "torch_interop_threads": 8,
+    "cuda_available": false,
+    "python_implementation": "CPython",
+    "python_executable_basename": "python.exe"
+  },
+  "protocol": {
+    "calls_per_profile": 20,
+    "external_batch_sizes": [
+      1,
+      4,
+      8,
+      16
+    ],
+    "request_concurrency": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "torch_threads": 4,
+    "warmup_calls_excluded": 2
+  },
+  "cold_first_encode_ms": 16266.889,
+  "cold_first_encode_memory": {
+    "process_cpu_seconds": 18.453,
+    "rss_before_bytes": 218259456,
+    "rss_after_bytes": 1976754176,
+    "rss_peak_bytes": 1976754176
+  },
+  "profiles": {
+    "external_batch_sizes": [
+      {
+        "calls": 20,
+        "items": 20,
+        "call_latency_ms": {
+          "p50": 636.287,
+          "p95": 658.181
+        },
+        "item_latency_ms": {
+          "p50": 636.287,
+          "p95": 658.181
+        },
+        "concurrency": 1,
+        "batch_size": 1,
+        "requests_per_worker": 20,
+        "wall_seconds": 12.681,
+        "requests_per_second": 1.577,
+        "items_per_second": 1.577,
+        "process_cpu_seconds": 50.188,
+        "cpu_core_equivalents": 3.958,
+        "rss_before_bytes": 1976770560,
+        "rss_after_bytes": 1977155584,
+        "rss_peak_bytes": 1977147392
+      },
+      {
+        "calls": 20,
+        "items": 80,
+        "call_latency_ms": {
+          "p50": 1619.759,
+          "p95": 3185.28
+        },
+        "item_latency_ms": {
+          "p50": 404.94,
+          "p95": 796.32
+        },
+        "concurrency": 1,
+        "batch_size": 4,
+        "requests_per_worker": 20,
+        "wall_seconds": 39.66,
+        "requests_per_second": 0.504,
+        "items_per_second": 2.017,
+        "process_cpu_seconds": 156.828,
+        "cpu_core_equivalents": 3.954,
+        "rss_before_bytes": 1977155584,
+        "rss_after_bytes": 1991000064,
+        "rss_peak_bytes": 1993670656
+      },
+      {
+        "calls": 20,
+        "items": 160,
+        "call_latency_ms": {
+          "p50": 6378.112,
+          "p95": 7109.621
+        },
+        "item_latency_ms": {
+          "p50": 797.264,
+          "p95": 888.703
+        },
+        "concurrency": 1,
+        "batch_size": 8,
+        "requests_per_worker": 20,
+        "wall_seconds": 127.791,
+        "requests_per_second": 0.157,
+        "items_per_second": 1.252,
+        "process_cpu_seconds": 500.172,
+        "cpu_core_equivalents": 3.914,
+        "rss_before_bytes": 1991000064,
+        "rss_after_bytes": 2006364160,
+        "rss_peak_bytes": 2006671360
+      },
+      {
+        "calls": 20,
+        "items": 320,
+        "call_latency_ms": {
+          "p50": 8972.87,
+          "p95": 10175.676
+        },
+        "item_latency_ms": {
+          "p50": 560.804,
+          "p95": 635.98
+        },
+        "concurrency": 1,
+        "batch_size": 16,
+        "requests_per_worker": 20,
+        "wall_seconds": 183.656,
+        "requests_per_second": 0.109,
+        "items_per_second": 1.742,
+        "process_cpu_seconds": 725.312,
+        "cpu_core_equivalents": 3.949,
+        "rss_before_bytes": 2006347776,
+        "rss_after_bytes": 2015858688,
+        "rss_peak_bytes": 2015858688
+      }
+    ],
+    "single_item_request_concurrency": [
+      {
+        "calls": 20,
+        "items": 20,
+        "call_latency_ms": {
+          "p50": 1268.647,
+          "p95": 1335.679
+        },
+        "item_latency_ms": {
+          "p50": 1268.647,
+          "p95": 1335.679
+        },
+        "concurrency": 1,
+        "batch_size": 1,
+        "requests_per_worker": 20,
+        "wall_seconds": 25.472,
+        "requests_per_second": 0.785,
+        "items_per_second": 0.785,
+        "process_cpu_seconds": 100.875,
+        "cpu_core_equivalents": 3.96,
+        "rss_before_bytes": 2015858688,
+        "rss_after_bytes": 2016026624,
+        "rss_peak_bytes": 2016059392
+      },
+      {
+        "calls": 20,
+        "items": 20,
+        "call_latency_ms": {
+          "p50": 2539.755,
+          "p95": 2617.227
+        },
+        "item_latency_ms": {
+          "p50": 2539.755,
+          "p95": 2617.227
+        },
+        "concurrency": 2,
+        "batch_size": 1,
+        "requests_per_worker": 10,
+        "wall_seconds": 25.352,
+        "requests_per_second": 0.789,
+        "items_per_second": 0.789,
+        "process_cpu_seconds": 109.328,
+        "cpu_core_equivalents": 4.312,
+        "rss_before_bytes": 2016026624,
+        "rss_after_bytes": 2032394240,
+        "rss_peak_bytes": 2032414720
+      },
+      {
+        "calls": 20,
+        "items": 20,
+        "call_latency_ms": {
+          "p50": 5074.324,
+          "p95": 5197.675
+        },
+        "item_latency_ms": {
+          "p50": 5074.324,
+          "p95": 5197.675
+        },
+        "concurrency": 4,
+        "batch_size": 1,
+        "requests_per_worker": 5,
+        "wall_seconds": 25.629,
+        "requests_per_second": 0.78,
+        "items_per_second": 0.78,
+        "process_cpu_seconds": 110.281,
+        "cpu_core_equivalents": 4.303,
+        "rss_before_bytes": 2032394240,
+        "rss_after_bytes": 2057531392,
+        "rss_peak_bytes": 2058457088
+      },
+      {
+        "calls": 20,
+        "items": 20,
+        "call_latency_ms": {
+          "p50": 10185.337,
+          "p95": 10298.38
+        },
+        "item_latency_ms": {
+          "p50": 10185.337,
+          "p95": 10298.38
+        },
+        "concurrency": 8,
+        "batch_size": 1,
+        "requests_per_worker": 3,
+        "wall_seconds": 25.617,
+        "requests_per_second": 0.781,
+        "items_per_second": 0.781,
+        "process_cpu_seconds": 109.844,
+        "cpu_core_equivalents": 4.288,
+        "rss_before_bytes": 2057334784,
+        "rss_after_bytes": 2109857792,
+        "rss_peak_bytes": 2111004672
+      }
+    ]
+  },
+  "failure_type": null,
+  "limitations": [
+    "Synthetic text measures encoder throughput only; retrieval quality must be checked separately on the heldout golden set.",
+    "Repeat with different --torch-threads values in fresh processes for thread-count comparisons."
+  ],
+  "run_completed_at_utc": "2026-11-27T06:14:11.169035+00:00"
+}

@@ -1,0 +1,16 @@
+{
+  "run_id": "embedding-model-cache-20261127",
+  "run_date_utc": "2026-11-27",
+  "status": "completed",
+  "source": "Hugging Face public model repository",
+  "model_id": "BAAI/bge-m3",
+  "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "storage": "local Hugging Face cache outside the repository",
+  "required_files_present": true,
+  "required_file_count": 5,
+  "required_file_bytes": 2278319758,
+  "downloader": "huggingface_hub.snapshot_download with repository allowlist; hf_xet 1.8.0 installed only in the local virtual environment",
+  "project_dependencies_changed_for_download": false,
+  "credentials_recorded": false,
+  "input_data": "No documents, queries, or user data were uploaded."
+}

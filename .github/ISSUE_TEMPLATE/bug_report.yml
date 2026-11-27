@@ -1,0 +1,57 @@
+name: Сообщить об ошибке
+description: Зафиксировать воспроизводимую проблему
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Не добавляйте реальные документы, секреты, ключи API или персональные данные. Для примеров используйте синтетические данные.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Описание проблемы
+      description: Что произошло?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Шаги воспроизведения
+      description: Перечислите минимальные шаги и используемые синтетические данные.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Фактическое поведение и безопасные логи
+      description: Удалите из логов секреты, содержимое документов и идентификаторы пользователей.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия / commit
+      placeholder: develop@<commit-sha>
+  - type: dropdown
+    id: area
+    attributes:
+      label: Область проекта
+      options:
+        - Backend / API
+        - Frontend
+        - Ingestion / parsing
+        - Retrieval / RAG
+        - Agent / LLM
+        - Docker / deployment
+        - Документация
+        - Другое
+    validations:
+      required: true

@@ -1,0 +1,104 @@
+{
+  "run_started_at_utc": "2026-11-27T06:32:11.812027+00:00",
+  "git_commit": "b7e2042000c97bcd029cbe8306591a8c1a85f7f2",
+  "git_worktree_dirty": true,
+  "status": "completed",
+  "data_policy": "synthetic_inputs_only; no network downloads",
+  "model": {
+    "id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+    "resolved_local_path": "C:\\Users\\Yaroslav\\.cache\\huggingface\\hub\\models--BAAI--bge-m3\\snapshots\\5617a9f61b028005a4858fdac845db406aefb181",
+    "missing_files": []
+  },
+  "environment": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.7",
+    "cpu_logical_count": 16,
+    "cpu_physical_count": 8,
+    "ram_total_bytes": 16469520384,
+    "ram_available_bytes": 4485795840,
+    "torch_version": "2.15.0+cpu",
+    "torch_threads": 8,
+    "torch_interop_threads": 8,
+    "cuda_available": false,
+    "python_implementation": "CPython",
+    "python_executable_basename": "python.exe"
+  },
+  "protocol": {
+    "calls_per_profile": 3,
+    "inference_batch_size": 16,
+    "external_batch_sizes": [
+      8
+    ],
+    "request_concurrency": [
+      1
+    ],
+    "torch_threads": 8,
+    "warmup_calls_excluded": 2
+  },
+  "cold_first_encode_ms": 31705.45,
+  "cold_first_encode_memory": {
+    "process_cpu_seconds": 40.281,
+    "rss_before_bytes": 219373568,
+    "rss_after_bytes": 1981091840,
+    "rss_peak_bytes": 1981091840
+  },
+  "profiles": {
+    "external_batch_sizes": [
+      {
+        "calls": 3,
+        "items": 24,
+        "call_latency_ms": {
+          "p50": 3285.486,
+          "p95": 3285.651
+        },
+        "item_latency_ms": {
+          "p50": 410.686,
+          "p95": 410.706
+        },
+        "concurrency": 1,
+        "batch_size": 8,
+        "requests_per_worker": 3,
+        "wall_seconds": 9.746,
+        "requests_per_second": 0.308,
+        "items_per_second": 2.463,
+        "process_cpu_seconds": 76.594,
+        "cpu_core_equivalents": 7.859,
+        "rss_before_bytes": 1981116416,
+        "rss_after_bytes": 2008956928,
+        "rss_peak_bytes": 2008948736
+      }
+    ],
+    "single_item_request_concurrency": [
+      {
+        "calls": 3,
+        "items": 3,
+        "call_latency_ms": {
+          "p50": 917.864,
+          "p95": 932.418
+        },
+        "item_latency_ms": {
+          "p50": 917.864,
+          "p95": 932.418
+        },
+        "concurrency": 1,
+        "batch_size": 1,
+        "requests_per_worker": 3,
+        "wall_seconds": 2.742,
+        "requests_per_second": 1.094,
+        "items_per_second": 1.094,
+        "process_cpu_seconds": 21.594,
+        "cpu_core_equivalents": 7.874,
+        "rss_before_bytes": 2008956928,
+        "rss_after_bytes": 2008977408,
+        "rss_peak_bytes": 2008981504
+      }
+    ]
+  },
+  "failure_type": null,
+  "limitations": [
+    "Synthetic text measures encoder throughput only; retrieval quality must be checked separately on the heldout golden set.",
+    "Repeat with different --torch-threads values in fresh processes for thread-count comparisons."
+  ],
+  "run_completed_at_utc": "2026-11-27T06:32:59.565663+00:00"
+}
