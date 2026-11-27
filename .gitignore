@@ -2,6 +2,20 @@
 .env
 .env.*
 !.env.example
+.envrc
+
+# Local credentials, TLS keys, and generated recovery artifacts
+/secrets/
+/backups/
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+*.credentials
+*.dump
+*.backup
+*.snapshot
 
 # Python, virtual environments, and tooling caches
 __pycache__/

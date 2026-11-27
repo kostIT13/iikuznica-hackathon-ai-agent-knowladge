@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: kuznica
       POSTGRES_USER: kuznica
-      POSTGRES_PASSWORD: kuznica
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kuznica}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -32,7 +32,7 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://kuznica:kuznica@postgres:5432/kuznica
+      DATABASE_URL: postgresql+psycopg://kuznica:${POSTGRES_PASSWORD:-kuznica}@postgres:5432/kuznica
       QDRANT_URL: http://qdrant:6333
       DOCUMENT_FILES_ROOT: /app/fixtures/demo
     ports:
