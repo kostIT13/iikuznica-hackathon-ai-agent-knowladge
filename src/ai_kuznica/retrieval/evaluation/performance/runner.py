@@ -126,8 +126,7 @@ def run_profiles(
         _profile(encode, calls, 1, batch_size) for batch_size in batch_sizes
     ]
     concurrency_profiles = [
-        _profile(encode, calls * concurrency, concurrency, 1)
-        for concurrency in concurrency_levels
+        _profile(encode, calls, concurrency, 1) for concurrency in concurrency_levels
     ]
     return {
         "external_batch_sizes": batch_profiles,

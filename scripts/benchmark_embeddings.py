@@ -9,7 +9,9 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, process_time
+
+import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -24,7 +26,10 @@ from ai_kuznica.retrieval.evaluation.performance.environment import (  # noqa: E
     collect_environment,
 )
 from ai_kuznica.retrieval.evaluation.performance.protocol import synthetic_text  # noqa: E402
-from ai_kuznica.retrieval.evaluation.performance.runner import run_profiles  # noqa: E402
+from ai_kuznica.retrieval.evaluation.performance.runner import (  # noqa: E402
+    PeakMemorySampler,
+    run_profiles,
+)
 
 
 def _git_state() -> tuple[str, bool | None]:
@@ -114,9 +119,7 @@ def _parse_args() -> argparse.Namespace:
         description="Profile BGE-M3 using only pinned, locally cached model weights."
     )
     parser.add_argument("--model", default=os.getenv("BGE_M3_MODEL") or BGE_MODEL)
-    parser.add_argument(
-        "--calls", type=int, default=12, help="Calls per worker/profile"
-    )
+    parser.add_argument("--calls", type=int, default=20, help="Fixed calls per profile")
     parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 4, 8, 16])
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 2, 4, 8])
     parser.add_argument(
@@ -158,13 +161,14 @@ def main() -> int:
         },
         "environment": collect_environment(),
         "protocol": {
-            "calls_per_worker": args.calls,
+            "calls_per_profile": args.calls,
             "external_batch_sizes": args.batch_sizes,
             "request_concurrency": args.concurrency,
             "torch_threads": args.torch_threads,
             "warmup_calls_excluded": 2,
         },
         "cold_first_encode_ms": None,
+        "cold_first_encode_memory": None,
         "profiles": None,
         "failure_type": None,
         "limitations": [],
@@ -183,16 +187,28 @@ def main() -> int:
 
     try:
         encoder = BgeM3Encoder(model_path)
+        process = psutil.Process()
+        cold_rss_before = process.memory_info().rss
+        cold_cpu_before = process_time()
         started = perf_counter()
-        (probe,) = encoder.encode([synthetic_text(0)])
-        cold_encode_ms = (perf_counter() - started) * 1000
+        with PeakMemorySampler() as cold_sampler:
+            (probe,) = encoder.encode([synthetic_text(0)])
+        cold_wall_seconds = perf_counter() - started
+        cold_cpu_seconds = process_time() - cold_cpu_before
+        cold_rss_after = process.memory_info().rss
         if not probe.dense or not probe.sparse:
             raise RuntimeError(
                 "BGE-M3 returned an incomplete dense or sparse embedding"
             )
         encoder.encode([synthetic_text(1)])
         encoder.encode([synthetic_text(2)])
-        report["cold_first_encode_ms"] = round(cold_encode_ms, 3)
+        report["cold_first_encode_ms"] = round(cold_wall_seconds * 1000, 3)
+        report["cold_first_encode_memory"] = {
+            "process_cpu_seconds": round(cold_cpu_seconds, 3),
+            "rss_before_bytes": cold_rss_before,
+            "rss_after_bytes": cold_rss_after,
+            "rss_peak_bytes": cold_sampler.peak_bytes,
+        }
         report["profiles"] = run_profiles(
             encoder.encode,
             args.calls,
@@ -210,6 +226,17 @@ def main() -> int:
         _write_report(output_path, report)
         print(f"Benchmark failed ({type(error).__name__}); report={output_path}")
         return 2
+    except KeyboardInterrupt:
+        report["status"] = "interrupted"
+        report["failure_type"] = "KeyboardInterrupt"
+        report["limitations"] = [
+            "The run was interrupted before a complete profile was produced.",
+            "Partial measurements are not reported as a baseline.",
+        ]
+        report["run_completed_at_utc"] = datetime.now(UTC).isoformat()
+        _write_report(output_path, report)
+        print(f"Benchmark interrupted; report={output_path}")
+        return 130
     report["status"] = "completed"
     report["run_completed_at_utc"] = datetime.now(UTC).isoformat()
     report["limitations"] = [
