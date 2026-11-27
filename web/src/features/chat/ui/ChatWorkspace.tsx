@@ -188,20 +188,43 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     });
   }
 
+  function startNewConversation() {
+    if (controller.current) return;
+    setTurns([]);
+    setQuestion("");
+    setDate("");
+    setClarificationValue("");
+    setSelection(null);
+    setDismissed(null);
+    setProblem("");
+    setRetry(null);
+  }
+
+  function choosePrompt(value: string, asOf?: string) {
+    setQuestion(value);
+    setDate(asOf ?? "");
+    setProblem("");
+    setRetry(null);
+    document.getElementById("question")?.focus();
+  }
+
   return (
     <div className="workspace">
       <section className="chat-panel panel" aria-label="Чат по документам">
-        <h2>Диалог</h2>
+        <div className="chat-panel-heading">
+          <div><span className="chat-kicker">ПОИСК И ОТВЕТЫ</span><h2>Диалог по документам</h2><p>Задайте вопрос — помощник покажет ответ и проверяемые источники.</p></div>
+          <button type="button" className="secondary new-chat-button" onClick={startNewConversation} disabled={!!pending || turns.length === 0}>Новый диалог</button>
+        </div>
         <div className="transcript" aria-live="polite">
           {turns.length === 0 && !pending && (
             <div className="empty-chat">
-              <p>Начните с вопроса о подписанте агентского договора.</p>
-              <button className="secondary" type="button" onClick={() => {
-                setQuestion(EXAMPLE);
-                setDate("2026-11-15");
-                setProblem("");
-                setRetry(null);
-              }}>Заполнить пример</button>
+              <p>С чего начнём?</p>
+              <span className="muted">Попробуйте один из примеров или сформулируйте свой вопрос.</span>
+              <div className="prompt-suggestions" aria-label="Примеры вопросов">
+                <button type="button" onClick={() => choosePrompt(EXAMPLE, "2026-11-15")}>Заполнить пример · подписант договора</button>
+                <button type="button" onClick={() => choosePrompt("Какая редакция регламента действовала на 15 ноября 2026 года?", "2026-11-15")}>Проверить редакцию на дату</button>
+                <button type="button" onClick={() => choosePrompt("Найди документы о порядке согласования договора")}>Найти документы по теме</button>
+              </div>
             </div>
           )}
           {turns.map(({ text, question: origin, result }) => (
@@ -254,7 +277,14 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
               <textarea
                 id="question" value={question} onChange={(event) => setQuestion(event.target.value)}
                 maxLength={4000} required disabled={!!pending}
+                onKeyDown={(event) => {
+                  if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && question.trim() && !pending) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
               />
+              <div className="composer-hint"><span>Enter для новой строки · Ctrl/⌘ + Enter для отправки</span><span>{question.length}/4000</span></div>
             </>
           )}
           <div className="composer-actions">
