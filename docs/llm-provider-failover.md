@@ -46,7 +46,18 @@ Live evaluation workflow читает резервные значения из A
 primary-only и dual-provider конфигурациями и сохраняйте обезличенные отчёты
 в `research/live-eval/runs/`. Не записывайте ответы, ключи или исходные выдержки.
 
-Проверки runtime failover ещё не запускались в этой итерации. До включения
-резерва на демонстрационном стенде нужно выполнить отказ primary (timeout,
-429/503), проверить выбор резервной модели и затем проверить отказ обоих
-endpoint: точный поиск и безопасный `search_only` должны сохраниться.
+Runtime policy прошла offline-симуляцию на синтетических ответах:
+primary success, fallback после 429/503, timeout и сетевого отказа, отсутствие
+fallback после 400 и нарушения JSON Schema, а также ошибка при отказе обоих
+endpoint. Ответ, полученный через fallback, прошёл ту же проверку structured
+schema и grounding. Запросы к реальным провайдерам и credentials не использовались.
+Отчёт и воспроизводимый скрипт находятся в
+[`research/recovery/runs/llm-failover-simulation-20261128.json`](../research/recovery/runs/llm-failover-simulation-20261128.json)
+и [`research/recovery/evaluate_llm_failover.py`](../research/recovery/evaluate_llm_failover.py).
+
+Путь workflow при `AnswerGenerator` error возвращает найденные доступные
+выдержки в `search_only`; эта деградация подтверждается кодом
+`ChatWorkflow._generate`, но в данной симуляции изолированно проверялась ошибка
+LLM-клиента, без запуска полного API workflow. До демо остаются live-проверка
+primary-only/dual-provider конфигураций с разрешёнными credentials и запуск
+качественного eval на synthetic acceptance corpus, когда он будет подготовлен.

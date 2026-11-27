@@ -1,0 +1,107 @@
+{
+  "run_date": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "operation": "synthetic-llm-failover-simulation",
+  "result": "passed",
+  "network_requests_sent": false,
+  "real_credentials_used": false,
+  "cases": {
+    "primary_success": {
+      "passed": true,
+      "primary_behavior": "success",
+      "fallback_behavior": null,
+      "calls": [
+        "primary"
+      ],
+      "grounded_structured_answer": true,
+      "error_kind": null,
+      "auth_and_model_valid": true
+    },
+    "fallback_on_503": {
+      "passed": true,
+      "primary_behavior": "http_503",
+      "fallback_behavior": "success",
+      "calls": [
+        "primary",
+        "fallback"
+      ],
+      "grounded_structured_answer": true,
+      "error_kind": null,
+      "auth_and_model_valid": true
+    },
+    "fallback_on_429": {
+      "passed": true,
+      "primary_behavior": "http_429",
+      "fallback_behavior": "success",
+      "calls": [
+        "primary",
+        "fallback"
+      ],
+      "grounded_structured_answer": true,
+      "error_kind": null,
+      "auth_and_model_valid": true
+    },
+    "fallback_on_timeout": {
+      "passed": true,
+      "primary_behavior": "timeout",
+      "fallback_behavior": "success",
+      "calls": [
+        "primary",
+        "fallback"
+      ],
+      "grounded_structured_answer": true,
+      "error_kind": null,
+      "auth_and_model_valid": true
+    },
+    "fallback_on_connect_error": {
+      "passed": true,
+      "primary_behavior": "unavailable",
+      "fallback_behavior": "success",
+      "calls": [
+        "primary",
+        "fallback"
+      ],
+      "grounded_structured_answer": true,
+      "error_kind": null,
+      "auth_and_model_valid": true
+    },
+    "no_fallback_on_400": {
+      "passed": true,
+      "primary_behavior": "http_400",
+      "fallback_behavior": "success",
+      "calls": [
+        "primary"
+      ],
+      "grounded_structured_answer": false,
+      "error_kind": "http_error",
+      "auth_and_model_valid": true
+    },
+    "no_fallback_on_invalid_schema": {
+      "passed": true,
+      "primary_behavior": "invalid_schema",
+      "fallback_behavior": "success",
+      "calls": [
+        "primary"
+      ],
+      "grounded_structured_answer": false,
+      "error_kind": "invalid_response",
+      "auth_and_model_valid": true
+    },
+    "both_failed": {
+      "passed": true,
+      "primary_behavior": "http_503",
+      "fallback_behavior": "http_503",
+      "calls": [
+        "primary",
+        "fallback"
+      ],
+      "grounded_structured_answer": false,
+      "error_kind": "http_error",
+      "auth_and_model_valid": true
+    }
+  },
+  "limitations": [
+    "In-process httpx MockTransport simulation only; no provider API was called.",
+    "The acceptance fixture evals/demo/acceptance.json is absent, so retrieval and answer quality were not benchmarked."
+  ]
+}
