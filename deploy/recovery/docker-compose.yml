@@ -1,0 +1,59 @@
+name: ai-kuznica-recovery
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: kuznica
+      POSTGRES_USER: kuznica
+      POSTGRES_PASSWORD: kuznica-recovery-only
+    ports:
+      - "127.0.0.1:${RECOVERY_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - recovery_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kuznica -d kuznica"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    ports:
+      - "127.0.0.1:${RECOVERY_QDRANT_PORT:-16333}:6333"
+    volumes:
+      - recovery_qdrant:/qdrant/storage
+
+  api:
+    image: ai-kuznica-api:latest
+    build:
+      context: ../..
+      dockerfile: Dockerfile.api
+    environment:
+      DATABASE_URL: postgresql+psycopg://kuznica:kuznica-recovery-only@postgres:5432/kuznica
+      QDRANT_URL: http://qdrant:6333
+      DOCUMENT_FILES_ROOT: /app/fixtures/demo
+      BGE_M3_MODEL: ""
+      DEMO_EMPLOYEE_CODE: recovery-only-employee
+      DEMO_SPECIALIST_CODE: recovery-only-specialist
+    ports:
+      - "127.0.0.1:${RECOVERY_API_PORT:-18000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live', timeout=2)
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  recovery_postgres:
+  recovery_qdrant:

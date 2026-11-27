@@ -1,0 +1,21 @@
+{
+  "run_date": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "operation": "isolated-postgres-qdrant-restore-drill",
+  "result": "failed-cross-store-mismatch",
+  "project": "ai-kuznica-restore-20261128",
+  "postgres_backup_argument": "20261127T174927Z-0b82fa88",
+  "qdrant_backup_argument": "20261127T174940Z-d05c9184",
+  "failure_reason": "restored PostgreSQL chunks did not match the candidate Qdrant point IDs",
+  "postgres_chunks": 21,
+  "qdrant_points": 480,
+  "matching_chunk_ids": 0,
+  "qdrant_dense_self_query": true,
+  "api_started_for_smoke": false,
+  "source_modified": false,
+  "notes": [
+    "The detailed exception message is omitted to avoid recording local paths or connection data.",
+    "Restoration stopped before API smoke because the two default-project snapshots represented different synthetic datasets.",
+    "The acceptance evaluator could not be used because evals/demo/acceptance.json is absent; later attempts replaced it with a targeted API smoke."
+  ]
+}

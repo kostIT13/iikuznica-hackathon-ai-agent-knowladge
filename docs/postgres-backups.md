@@ -11,7 +11,9 @@ uv run --locked --env-file .env python scripts/backup_postgres.py --docker-compo
 ```
 
 The Compose mode requires the matching local PostgreSQL service to be running
-and the host `DATABASE_URL` to point to its default `kuznica` database. When the
+and the host `DATABASE_URL` to point to its default `kuznica` database. If
+`DATABASE_URL` is unset, Compose mode builds that URL from `POSTGRES_PASSWORD`
+loaded by `uv --env-file .env` (or the Compose default `kuznica`). When the
 stack uses `docker compose -p <name>`, append `--compose-project <name>`. The
 mode runs the PostgreSQL 17 client tools inside the service and exports the
 archive to the host without exposing the database URL to the Docker process.
@@ -41,13 +43,12 @@ secrets.
 - `--verify` checks the manifest, file size, both checksums, and archive table
   of contents. It does not connect to or restore into a database.
 
-Keep backup folders access-controlled and outside Git. This step does not add
-encryption, remote storage, retention cleanup, or a restore command. The local
-demo corpus is synthetic; for any other data classification, encrypt and store
-copies under an approved policy. PostgreSQL and Qdrant backups are not yet
-coordinated; cross-store consistency and isolated restore are the next recovery
-substeps.
+Keep backup folders access-controlled and outside Git. The recovery tooling
+does not add encryption, remote storage, or retention cleanup. The local demo
+corpus is synthetic; for any other data classification, encrypt and store
+copies under an approved policy. PostgreSQL and Qdrant snapshots have no shared
+transaction; stop API and indexing writers while capturing a paired set.
 
-Do not point a restore operation at the active database. Step 33.5 will add an
-isolated restore drill after the PostgreSQL and Qdrant backup formats are
-settled.
+The restore rehearsal uses a separate Compose project and its own volumes. See
+the [isolated recovery instructions](recovery-drill.md). Do not point a restore
+operation at the active database or Qdrant service.

@@ -1,0 +1,61 @@
+{
+  "run_date_utc": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "operation": "synthetic-postgres-qdrant-id-alignment",
+  "result": "candidate-pair-identified",
+  "source_modified": false,
+  "output_policy": "aggregate counts and IDs only; no document text or vector values",
+  "candidate_pairs": [
+    {
+      "compose_project": "ai-kuznica",
+      "database": "kuznica",
+      "postgres_revision": "0020",
+      "postgres_chunks": 21,
+      "qdrant_collection": "kuznica-bge-v1-d790e737453c3895",
+      "qdrant_points": 480,
+      "matching_chunk_ids": 0,
+      "version_payload_matches": 0,
+      "postgres_only": 21,
+      "qdrant_only": 480,
+      "pair_usable": false
+    },
+    {
+      "compose_project": "ai-kuznica-baseline",
+      "database": "kuznica",
+      "postgres_revision": "0006",
+      "postgres_chunks": 18,
+      "qdrant_collection": "kuznica-bge-v1-d790e737453c3895",
+      "qdrant_points": 594,
+      "matching_chunk_ids": 18,
+      "version_payload_matches": 18,
+      "missing_postgres_chunks": 0,
+      "unreferenced_qdrant_points": 576,
+      "unreferenced_points_in_database_version_scope": 0,
+      "pair_usable_after_alembic_upgrade": true
+    },
+    {
+      "compose_project": "ai-kuznica-baseline",
+      "database": "kuznica_eval_corpus",
+      "postgres_chunks": 576,
+      "qdrant_points": 594,
+      "matching_chunk_ids": 576,
+      "version_payload_matches": 576,
+      "unreferenced_qdrant_points": 18
+    },
+    {
+      "compose_project": "ai-kuznica-baseline",
+      "database": "kuznica_eval_final",
+      "postgres_chunks": 576,
+      "qdrant_points": 594,
+      "matching_chunk_ids": 576,
+      "version_payload_matches": 576,
+      "unreferenced_qdrant_points": 18
+    }
+  ],
+  "selection": "ai-kuznica-baseline/kuznica plus its Qdrant volume; all 18 demo chunks map, and all other points are outside the database version scope",
+  "notes": [
+    "The default project's PostgreSQL and Qdrant volumes were inconsistent and were not used for the successful recovery drill.",
+    "Baseline database was restored into an isolated recovery project and upgraded from 0006 to 0020 before API smoke.",
+    "The Qdrant baseline volume is a superset containing other synthetic evaluation vectors; do not reuse outside this synthetic perimeter without cleaning and rebuilding the index."
+  ]
+}

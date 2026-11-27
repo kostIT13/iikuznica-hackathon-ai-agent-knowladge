@@ -1,0 +1,51 @@
+{
+  "run_date": "2026-11-27",
+  "run_date_local": "2026-11-28",
+  "operation": "isolated-postgres-qdrant-restore-drill",
+  "result": "failed",
+  "failure_reason": "postgres_qdrant_point_map_mismatch",
+  "project": "ai-kuznica-restore-20261128c",
+  "source_scope": "synthetic demo backups",
+  "source_modified": false,
+  "postgres_backup": "backups\\postgres\\20261127T174927Z-0b82fa88",
+  "qdrant_backup": "backups\\qdrant\\20261127T174940Z-d05c9184",
+  "alembic_revisions": [
+    "0020"
+  ],
+  "database_chunks": 21,
+  "qdrant_points": 480,
+  "postgres_qdrant_point_map_match": false,
+  "postgres_qdrant_point_map": {
+    "kuznica-bge-v1-d790e737453c3895": {
+      "points": 480,
+      "matching_chunk_ids": 0,
+      "missing_from_qdrant": 21,
+      "extra_in_qdrant": 480,
+      "version_payload_mismatches": 0
+    }
+  },
+  "qdrant_dense_self_query": {
+    "kuznica-bge-v1-d790e737453c3895": true
+  },
+  "api_evaluation": {
+    "passed": true,
+    "search_mode": "exact",
+    "llm": "off",
+    "employee_login": true,
+    "specialist_login": true,
+    "review_citation": true,
+    "citation_endpoint": true,
+    "restricted_search_hidden": true,
+    "restricted_history_denied": true,
+    "specialist_restricted_access": true
+  },
+  "qdrant_hybrid_query": "not performed; API recovery profile uses exact search without model weights",
+  "cleanup": "isolated project and its project-scoped volumes were removed after the failed mismatch was recorded",
+  "notes": [
+    "This drill restores into a unique Compose project with separate named volumes and loopback-only ports.",
+    "The API smoke checks citation behavior and employee/specialist access using synthetic demo documents.",
+    "This candidate source pair had 0 matching IDs between 21 PostgreSQL chunks and 480 Qdrant points; all 21 chunks were missing from the collection.",
+    "The Qdrant self-query and exact API smoke passed, including citations and ACL, but the cross-store map check failed, so the overall drill was rejected.",
+    "The project does not load or send credentials to an LLM provider."
+  ]
+}

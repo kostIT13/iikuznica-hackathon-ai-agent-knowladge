@@ -75,6 +75,15 @@ def create_backup(
     compose_project: str | None = None,
 ) -> Path:
     database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url and docker_compose:
+        database_url = URL.create(
+            "postgresql+psycopg",
+            username="kuznica",
+            password=os.getenv("POSTGRES_PASSWORD") or "kuznica",
+            host="127.0.0.1",
+            port=5432,
+            database="kuznica",
+        ).render_as_string(hide_password=False)
     if not database_url:
         raise ValueError("DATABASE_URL is required")
     url = make_url(database_url)
