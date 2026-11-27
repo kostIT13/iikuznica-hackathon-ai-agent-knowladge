@@ -1,0 +1,51 @@
+name: Предложить улучшение
+description: Предложить новую возможность или улучшение существующего поведения
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу нужно решить?
+      description: Опишите сценарий пользователя и текущую проблему.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+      description: Как должно работать улучшение?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии готовности
+      description: Как проверить, что задача решена?
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Область проекта
+      options:
+        - Backend / API
+        - Frontend
+        - Ingestion / parsing
+        - Retrieval / RAG
+        - Agent / LLM
+        - Docker / deployment
+        - Документация
+        - Другое
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Данные
+      options:
+        - label: Я не приложил секреты, API-ключи, персональные данные или содержимое корпоративных документов.
+          required: true

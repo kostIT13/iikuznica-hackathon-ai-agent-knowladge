@@ -1,0 +1,23 @@
+{
+  "checked_at_utc": "2026-11-27T08:00:07+00:00",
+  "purpose": "Check whether the heldout retrieval quality and ACL regression can run on the local PostgreSQL/Qdrant stack.",
+  "status": "blocked_dependencies_unavailable",
+  "data_policy": "No corpus data or external LLM provider used.",
+  "checks": {
+    "docker_engine": {
+      "available": false,
+      "error": "Docker CLI could not open npipe:////./pipe/dockerDesktopLinuxEngine; the system could not find the file specified."
+    },
+    "postgresql_127_0_0_1_5432": {
+      "reachable": false
+    },
+    "qdrant_127_0_0_1_6333": {
+      "reachable": false
+    }
+  },
+  "evaluation_started": false,
+  "limitations": [
+    "Heldout Recall@5/10, MRR@10 and ACL leakage checks were not run because the local dependencies were unavailable.",
+    "No application runtime or production configuration was changed."
+  ]
+}

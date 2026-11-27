@@ -2,9 +2,13 @@
 
 Дата: 2026-11-27
 
-Статус: 31.1 готов; первый encoder-only CPU baseline и короткая оценка Torch
-threads выполнены. Heldout quality check и API load acceptance ожидают доступный
-PostgreSQL/Qdrant стенд. Production конфигурация не менялась.
+Статус: 31.1 готов; encoder-only CPU baseline и повторные профили Torch threads
+и внутреннего inference batch выполнены. Они показывают кандидатов для следующего
+quality gate, но не подтверждают production-настройку. Heldout quality check и API
+load acceptance ожидают доступный PostgreSQL/Qdrant стенд. Повторный preflight
+2026-11-27 подтвердил, что Docker Engine и порты PostgreSQL/Qdrant недоступны;
+[отчёт](runs/retrieval-quality-preflight-20261127.json). Production конфигурация
+не менялась.
 
 ## Цель и разбиение работы
 
@@ -128,6 +132,38 @@ benchmark был остановлен до завершения, и его ча�
 рассмотреть batching queue/worker, а не просто убрать lock — безопасность
 параллельного вызова модели надо доказать. Пик RSS в процессе серии — около
 1.97 GiB; GPU не был доступен.
+
+## Повторное сравнение кандидатов — 2026-11-27
+
+Чтобы проверить предварительные результаты на большей выборке, каждый процесс
+ниже выполнил 20 измеряемых вызовов после двух исключённых warmup calls. Torch
+thread сравнивался на одном synthetic query за вызов; inference batch — на
+внешнем запросе из 8 строк. В каждом профиле concurrency равна 1. Профили
+запускались последовательно в порядке, указанном временем в именах JSON; это
+небольшой локальный эксперимент, а не контроль температуры/частоты CPU.
+
+| Сравнение | Настройка | p50 вызова | p95 вызова | Элементов/с | CPU cores | Cold encode |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Torch threads, batch 1 | 4 | 706 ms | 747 ms | 1.42 | 3.93 | 33.67 s |
+| Torch threads, batch 1 | 8 | 626 ms | 668 ms | 1.57 | 7.86 | 14.54 s |
+| Internal inference batch, 8 внешних строк | 8 | 3.32 s | 3.43 s | 2.40 | 3.91 | 15.00 s |
+| Internal inference batch, 8 внешних строк | 4 | 2.42 s | 2.71 s | 3.27 | 3.94 | 16.15 s |
+
+В этой серии 8 Torch threads улучшили прогретый single-query throughput примерно
+на 11% относительно 4 threads, одновременно почти удвоив занятость CPU-ядер.
+Internal batch 4 показал примерно на 36% больше throughput, чем 8, при меньшей
+latency на вызов; число входов одинаково (160 в каждой серии). Отдельный короткий
+эксперимент ранее показал меньший выигрыш, поэтому размер эффекта пока нестабилен.
+Cold-start для 4-thread профиля заметно выбивается и подчёркивает вариативность
+среды. Эти результаты дают направление для проверки на реальной retrieval
+нагрузке, но сами по себе не оправдывают изменения приложения: нет оценки
+Recall/MRR, ACL и профиля при целевой конкурентности.
+
+Raw run reports:
+[threads 4](runs/embedding-performance-20261127T075152Z.json),
+[threads 8](runs/embedding-performance-20261127T075305Z.json),
+[internal batch 8](runs/embedding-performance-20261127T075354Z.json),
+[internal batch 4](runs/embedding-performance-20261127T075538Z.json).
 
 ## Короткая Torch threads разведка
 
