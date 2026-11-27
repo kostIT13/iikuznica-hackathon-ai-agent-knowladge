@@ -12,6 +12,7 @@ export function DuplicateReviewWorkspace({ onSessionExpired }: { onSessionExpire
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,16 +20,21 @@ export function DuplicateReviewWorkspace({ onSessionExpired }: { onSessionExpire
 
   useEffect(() => {
     const controller = new AbortController();
-    getDuplicateCandidates(offset, 20, controller.signal).then((report) => {
+    setLoading(true);
+    setError("");
+    void getDuplicateCandidates(offset, 20, controller.signal).then((report) => {
+      if (controller.signal.aborted) return;
       setItems(report.candidates);
       setHasMore(report.has_more);
       setSelectedId((current) => report.candidates.some((item) => item.candidate_id === current)
         ? current
         : report.candidates[0]?.candidate_id ?? null);
-    }, (reason: unknown) => {
+    }).catch((reason: unknown) => {
       if (controller.signal.aborted) return;
       if (reason instanceof ApiError && reason.status === 401) onSessionExpired();
       else setError(errorText(reason));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
   }, [offset, refresh, onSessionExpired]);
@@ -56,8 +62,12 @@ export function DuplicateReviewWorkspace({ onSessionExpired }: { onSessionExpire
       <h2 id="duplicate-title">Совпадения содержимого</h2>
       <p className="muted">Совпадающий hash — сигнал для проверки. Записи и права доступа не объединяются автоматически.</p>
     </div></header>
-    {error && <p className="problem" role="alert">{error}</p>}
-    {items.length === 0 ? <p className="metadata-empty muted">В этой очереди пока нет совпадений.</p> : <div className="metadata-layout">
+    {error && <div className="metadata-error" role="alert"><p className="problem">{error}</p>
+      <button type="button" className="secondary" onClick={() => setRefresh((value) => value + 1)}>Повторить</button>
+    </div>}
+    {loading ? <p className="metadata-empty muted" role="status">Загружаем совпадения…</p>
+      : error ? null
+      : items.length === 0 ? <p className="metadata-empty muted">В этой очереди пока нет совпадений.</p> : <div className="metadata-layout">
       <ul className="metadata-candidate-list" aria-label="Совпадения документов">
         {items.map((item) => <li key={item.candidate_id}>
           <button type="button" className="metadata-candidate-card" aria-pressed={selectedId === item.candidate_id}

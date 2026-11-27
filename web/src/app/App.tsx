@@ -47,6 +47,7 @@ function Icon({ name }: { name: string }) {
     sliders: <><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="2" /><circle cx="15" cy="12" r="2" /><circle cx="10" cy="18" r="2" /></>,
     layers: <><path d="m12 3 9 5-9 5-9-5z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>,
     inbox: <><path d="M4 4h16l1 12H3z" /><path d="M3.5 13h5l1.5 3h4l1.5-3h5" /><path d="M12 4v6m-2-2 2 2 2-2" /></>,
+    pulse: <><path d="M3 12h4l2.3-6.5L14 19l2.5-7H21" /><path d="M4 4h16v16H4z" /></>,
   };
   return <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name] ?? paths.document}</svg>;
 }
@@ -58,6 +59,10 @@ export function App() {
   const [activity, setActivity] = useState(0);
   const [logoutError, setLogoutError] = useState("");
   const onActivity = useCallback(() => setActivity((previous) => previous + 1), []);
+  const navigateTo = useCallback((next: View) => {
+    setView(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
   const onSessionExpired = useCallback(() => {
     setProfile(null);
     setView("chat");
@@ -103,15 +108,16 @@ export function App() {
             <nav className="app-tabs" aria-label="Разделы приложения">
               <div className="nav-group">
                 <span className="nav-group-label">Помощник</span>
-                {items.slice(0, 3).map((item) => <NavButton key={item.id} item={item} active={view === item.id} onClick={() => setView(item.id)} />)}
+                {items.slice(0, 3).map((item) => <NavButton key={item.id} item={item} active={view === item.id} onClick={() => navigateTo(item.id)} />)}
               </div>
               {profile === "specialist" && <div className="nav-group specialist-nav">
                 <span className="nav-group-label">Экспертная зона</span>
-                {items.slice(3).map((item) => <NavButton key={item.id} item={item} active={view === item.id} onClick={() => setView(item.id)} />)}
+                {items.slice(3).map((item) => <NavButton key={item.id} item={item} active={view === item.id} onClick={() => navigateTo(item.id)} />)}
               </div>}
             </nav>
             <div className="sidebar-bottom">
               <div className="privacy-note"><span aria-hidden="true">✳</span><p><strong>Поиск с проверкой доступа</strong><small>Ответы со ссылками на источники и редакции.</small></p></div>
+              <LocalObservabilityLinks />
               <ServiceHealth />
             </div>
           </aside>
@@ -164,4 +170,18 @@ function NavButton({ item, active, onClick }: { item: NavigationItem; active: bo
   return <button type="button" className={`nav-item${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined} onClick={onClick}>
     <Icon name={item.icon} /><span>{item.label}</span>{active && <span className="nav-indicator" aria-hidden="true" />}
   </button>;
+}
+
+function LocalObservabilityLinks() {
+  const hostname = window.location.hostname;
+  if (hostname !== "localhost" && hostname !== "127.0.0.1") return null;
+  return <details className="local-tools">
+    <summary><span><Icon name="pulse" />Инструменты стенда</span><small>локально</small></summary>
+    <p>Ссылки открывают отдельные панели, если запущен observability Compose.</p>
+    <div className="local-tools-links">
+      <a href={`http://${hostname}:3001`} target="_blank" rel="noreferrer"><strong>Langfuse</strong><small>Трейсы и генерации</small><span aria-hidden="true">↗</span></a>
+      <a href={`http://${hostname}:3003`} target="_blank" rel="noreferrer"><strong>Grafana</strong><small>Метрики и дашборды</small><span aria-hidden="true">↗</span></a>
+      <a href={`http://${hostname}:9092`} target="_blank" rel="noreferrer"><strong>Prometheus</strong><small>Запросы и алерты</small><span aria-hidden="true">↗</span></a>
+    </div>
+  </details>;
 }
