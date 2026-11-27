@@ -18,7 +18,7 @@ class FixedIntentRouter:
         self.decision = IntentDecision(intent=intent, confidence=confidence)
         self.calls = 0
 
-    def route(self, text: str) -> IntentDecision:
+    def route(self, text: str, cancellation_token=None) -> IntentDecision:
         self.calls += 1
         return self.decision
 

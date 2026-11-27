@@ -122,6 +122,18 @@ def create_chat_router(
             }
         return payload
 
+    @router.post("/runs/{run_id}/cancel", responses=errors)
+    def cancel(
+        run_id: UUID, principal: AuthenticatedPrincipal, response: Response
+    ) -> dict:
+        snapshot = chat.cancel(principal, run_id)
+        response.headers["Cache-Control"] = "no-store"
+        return {
+            "run_id": str(snapshot.run_id),
+            "conversation_id": str(snapshot.conversation_id),
+            "status": snapshot.status.value,
+        }
+
     return router
 
 
@@ -228,6 +240,9 @@ async def _live_frames(
             )
             publish({"type": "result", "result": _render(result, today)})
         except ChatError as error:
+            if error.code == "RUN_CANCELLED":
+                publish({"type": "cancelled"})
+                return
             messages = {
                 "RUN_IN_PROGRESS": "Запрос ещё выполняется.",
                 "RUN_FAILED": "Не удалось выполнить запрос.",
@@ -261,15 +276,26 @@ async def _live_frames(
             )
 
     worker = asyncio.create_task(asyncio.to_thread(execute))
+    terminal_sent = False
     sequence = 1
-    yield _encode_sse({"type": "run_started", **ids, "sequence": sequence})
-    while True:
-        event = await events.get()
-        sequence += 1
-        yield _encode_sse({**event, **ids, "sequence": sequence})
-        if event["type"] in {"result", "error"}:
-            break
-    await worker
+    try:
+        yield _encode_sse({"type": "run_started", **ids, "sequence": sequence})
+        while True:
+            event = await events.get()
+            sequence += 1
+            yield _encode_sse({**event, **ids, "sequence": sequence})
+            if event["type"] in {"result", "error", "cancelled"}:
+                terminal_sent = True
+                break
+        await worker
+    finally:
+        if not terminal_sent:
+            try:
+                await asyncio.shield(
+                    asyncio.to_thread(chat.cancel, principal, record.run_id)
+                )
+            except Exception:
+                pass
 
 
 def _encode_sse(event: dict) -> str:

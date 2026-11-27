@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from hashlib import sha256
+from threading import Event, Lock, Thread
 from typing import Callable, Literal
 from uuid import UUID, uuid4
 
@@ -27,7 +28,12 @@ from ai_kuznica.agent.runs.application.lifecycle import (
     RunIdempotencyConflict,
     RunLifecycle,
 )
-from ai_kuznica.agent.runs.domain import RunState, StartedRun
+from ai_kuznica.agent.runs.domain import (
+    CancellationToken,
+    RunCancelled,
+    RunState,
+    StartedRun,
+)
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
@@ -152,6 +158,8 @@ class Chat:
         if run_lifecycle is None:
             raise ValueError("run_lifecycle service must be provided")
         self._run_lifecycle = run_lifecycle
+        self._run_tokens: dict[tuple[str, UUID], CancellationToken] = {}
+        self._run_tokens_lock = Lock()
 
     def submit(
         self,
@@ -186,6 +194,11 @@ class Chat:
             )
         except RunIdempotencyConflict:
             raise ChatError("IDEMPOTENCY_CONFLICT") from None
+        if started.created:
+            with self._run_tokens_lock:
+                self._run_tokens[(owner.session_id, started.record.run_id)] = (
+                    CancellationToken()
+                )
         return started
 
     def execute(
@@ -216,6 +229,19 @@ class Chat:
                 raise ChatError(record.error_code, record.run_id)
             raise ChatError("RUN_FAILED", record.run_id)
 
+        token = self._token_for(owner.session_id, record.run_id)
+        if token is None:
+            token = CancellationToken()
+            with self._run_tokens_lock:
+                self._run_tokens[(owner.session_id, record.run_id)] = token
+        stop_watcher = Event()
+        watcher = Thread(
+            target=self._watch_cancellation,
+            args=(owner.session_id, record.run_id, token, stop_watcher),
+            name="chat-run-cancel-watch",
+            daemon=True,
+        )
+        watcher.start()
         try:
             run = self._submit(
                 owner,
@@ -225,6 +251,7 @@ class Chat:
                 today,
                 record.run_id,
                 on_stage,
+                token,
             )
             if run is None:
                 self._run_lifecycle.fail(
@@ -242,9 +269,17 @@ class Chat:
         except ChatError as error:
             self._run_lifecycle.fail(owner.session_id, record.run_id, error.code)
             raise
+        except RunCancelled:
+            self._run_lifecycle.cancel(owner.session_id, record.run_id)
+            raise ChatError("RUN_CANCELLED", record.run_id) from None
         except Exception:
             self._run_lifecycle.fail(owner.session_id, record.run_id, "INTERNAL_ERROR")
             raise
+        finally:
+            stop_watcher.set()
+            watcher.join(timeout=1)
+            with self._run_tokens_lock:
+                self._run_tokens.pop((owner.session_id, record.run_id), None)
 
     def _submit(
         self,
@@ -255,11 +290,18 @@ class Chat:
         today: date,
         run_id: UUID,
         on_stage: Callable[[Stage], None] | None,
+        cancellation_token: CancellationToken,
     ) -> CompletedRun | None:
+        def report_stage(stage: Stage) -> None:
+            self._report_stage(
+                owner.session_id, run_id, cancellation_token, stage, on_stage
+            )
+
         with (
             self._engine.connect() as connection,
             _session_lock(connection, owner.session_id),
         ):
+            self._check_cancellation(owner.session_id, run_id, cancellation_token)
             previous = None
             question = None
             process_scope = None
@@ -304,14 +346,13 @@ class Chat:
             try:
                 verified = None
                 if self._quality_answers is not None and isinstance(message, Question):
-                    if on_stage is not None:
-                        on_stage("routing")
-                        on_stage("retrieving")
+                    report_stage("routing")
+                    report_stage("retrieving")
                     verified = self._quality_answers.find(
                         text, owner.profile, on_date, connection=connection
                     )
-                    if verified is not None and on_stage is not None:
-                        on_stage("checking_versions")
+                    if verified is not None:
+                        report_stage("checking_versions")
                 if verified is not None:
                     answer, citations = verified
                     decision = WorkflowResult(
@@ -328,7 +369,8 @@ class Chat:
                             WorkflowInput(text, on_date, entity, amount, process_scope),
                             connection,
                             owner.profile,
-                            on_stage,
+                            report_stage,
+                            cancellation_token,
                         )
                         sub_results = []
                     else:
@@ -359,7 +401,8 @@ class Chat:
                                 ),
                                 connection,
                                 owner.profile,
-                                on_stage,
+                                report_stage,
+                                cancellation_token,
                             )
                             outcomes.append((part, part_decision))
                             all_stages.extend(part_stages)
@@ -419,6 +462,7 @@ class Chat:
                 answer_mode=decision.answer_mode,
                 sub_results=sub_results if verified is None else [],
             )
+            self._check_cancellation(owner.session_id, run_id, cancellation_token)
             completed = connection.execute(
                 update(runs)
                 .where(
@@ -518,6 +562,60 @@ class Chat:
             result=result,
             error_code=record.error_code,
         )
+
+    def cancel(self, owner: Principal, run_id: UUID) -> RunSnapshot:
+        record = self._run_lifecycle.cancel(owner.session_id, run_id)
+        if record is None:
+            raise ChatError("NOT_FOUND")
+        if record.status is RunState.CANCELLED:
+            token = self._token_for(owner.session_id, run_id)
+            if token is not None:
+                token.cancel()
+        return RunSnapshot(
+            run_id=record.run_id,
+            conversation_id=record.conversation_id,
+            status=record.status,
+            error_code=record.error_code,
+        )
+
+    def _token_for(self, owner: str, run_id: UUID) -> CancellationToken | None:
+        with self._run_tokens_lock:
+            return self._run_tokens.get((owner, run_id))
+
+    def _watch_cancellation(
+        self, owner: str, run_id: UUID, token: CancellationToken, stop: Event
+    ) -> None:
+        while not stop.wait(0.2):
+            try:
+                record = self._run_lifecycle.get(owner, run_id)
+            except Exception:
+                continue
+            if record is None or record.status is RunState.CANCELLED:
+                token.cancel()
+                return
+            if record.status is not RunState.RUNNING:
+                return
+
+    def _check_cancellation(
+        self, owner: str, run_id: UUID, token: CancellationToken
+    ) -> None:
+        token.checkpoint()
+        record = self._run_lifecycle.get(owner, run_id)
+        if record is None or record.status is RunState.CANCELLED:
+            token.cancel()
+            token.checkpoint()
+
+    def _report_stage(
+        self,
+        owner: str,
+        run_id: UUID,
+        token: CancellationToken,
+        stage: Stage,
+        callback: Callable[[Stage], None] | None,
+    ) -> None:
+        self._check_cancellation(owner, run_id, token)
+        if callback is not None:
+            callback(stage)
 
     def rate(self, owner: Principal, run_id: UUID, vote: Vote) -> None:
         with self._engine.begin() as connection:

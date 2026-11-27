@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDate, locatorLabel } from "../../sources/model/format";
 import { SourcePanel } from "../../sources/ui/SourcePanel";
-import { sendChat } from "../api/chat";
+import { cancelChatRun, sendChat } from "../api/chat";
 import type { ChatRequest, Result, Stage } from "../../../entities/chat";
 import { ApiError, errorText } from "../../../shared/api/http";
 import { formatRubles } from "../model/format";
@@ -36,6 +36,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
   const [selection, setSelection] = useState<SourceSelection | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<Submission | null>(null);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState<Submission | null>(null);
@@ -53,12 +54,18 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     const request = new AbortController();
     controller.current = request;
     setPending(submission);
+    setActiveRunId(null);
     setStage(null);
     setRetry(null);
     setProblem("");
     setSelection(null);
     try {
-      let result = await sendChat(submission.message, request.signal, setStage);
+      let result = await sendChat(
+        submission.message,
+        request.signal,
+        setStage,
+        (run) => setActiveRunId(run.run_id),
+      );
       if (request.signal.aborted) return;
       if (
         submission.replayClarificationId && submission.question.clarificationValue
@@ -69,9 +76,10 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
           conversation_id: result.conversation_id,
           clarification_id: result.clarification.id,
           value: submission.question.clarificationValue,
-        }, request.signal, setStage);
+        }, request.signal, setStage, (run) => setActiveRunId(run.run_id));
       }
       if (request.signal.aborted) return;
+      setProblem("");
       const turn = { text: submission.text, question: submission.question, result };
       setTurns((previous) => [...previous, turn]);
       onActivity();
@@ -92,7 +100,31 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
       }
     } finally {
       controller.current = null;
-      if (!request.signal.aborted) setPending(null);
+      setPending(null);
+      setActiveRunId(null);
+      setStage(null);
+    }
+  }
+
+  async function stopRun() {
+    const request = controller.current;
+    if (!request || !activeRunId) return;
+    try {
+      const snapshot = await cancelChatRun(activeRunId);
+      if (snapshot.status === "cancelled") {
+        request.abort();
+        setPending(null);
+        setActiveRunId(null);
+        setStage(null);
+        setRetry(null);
+        setProblem("Выполнение запроса остановлено.");
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      setProblem(errorText(error));
     }
   }
 
@@ -219,12 +251,8 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
               }}>Задать другой вопрос</button>
             )}
             {pending ? (
-              <button type="button" className="secondary" onClick={() => {
-                controller.current?.abort();
-                setPending(null);
-                setRetry(pending);
-                setProblem("Ожидание остановлено.");
-              }}>Остановить ожидание</button>
+              <button type="button" className="secondary" onClick={() => void stopRun()}
+                disabled={!activeRunId}>Остановить запрос</button>
             ) : (
               <button className="primary" type="submit">Отправить</button>
             )}

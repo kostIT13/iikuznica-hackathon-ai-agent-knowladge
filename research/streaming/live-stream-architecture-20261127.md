@@ -9,8 +9,11 @@ response, then sends `run_started` before starting work in a worker thread.
 LangGraph emits `stage_changed` callbacks when routing, retrieval, version
 checks, and generation actually begin. A terminal `result` or safe `error`
 event is sent after the work finishes. The browser already consumes stage
-events. Aborting `fetch` still stops only the browser reader; it does not cancel
-the worker. Migration `0020` and the lifecycle repository persist
+events. Aborting `fetch` triggers an owner-scoped run cancellation. The
+worker's cooperative token stops subsequent stages and cancels active answer
+generation/claim-review HTTP requests. A database watcher observes cancellation
+across API processes; the database remains authoritative. Migration `0020`
+and the lifecycle repository persist
 `running`, `completed`, `failed`, and `cancelled` states. `GET /runs` returns
 the owner-scoped state and revalidates citations for completed results.
 
@@ -19,9 +22,9 @@ the provider. The worker keeps a PostgreSQL session-level advisory lock for the
 owner so clarification and conversation turns remain serialized. The lock is
 released in a `finally` block when the worker completes or fails.
 
-This is a replayable SSE response, not live streaming. The implementation plan
-must treat the feature as a cross-module lifecycle change, not as a router-only
-change.
+Stage progress is now live, while the verified answer is still delivered
+atomically as the final result. This remains a cross-module lifecycle feature;
+it is not a router-only change.
 
 ## Goals and non-goals
 
@@ -156,7 +159,10 @@ database lifecycle record is authoritative.
    substeps.
 4. **32.4 — cooperative cancellation:** cancel endpoint, disconnect-to-cancel
    flow, provider request cancellation, and deterministic completion/cancel
-   race behavior.
+   race behavior. Implemented. The owner-scoped `POST /runs/{run_id}/cancel`
+   and disconnect cleanup share an atomic lifecycle transition; a lightweight
+   database watcher feeds the worker cancellation token for cross-process
+   requests.
 5. **32.5 — verified answer deltas:** only after async structured generation,
    incremental parsing, grounding, citation checks, and semantic review can
    prove each emitted unit safe. Otherwise keep atomic verified final answer.
@@ -171,7 +177,8 @@ Each case must assert both HTTP/UI behavior and the final persisted state:
 - Normal completion emits the started event, actual stages, and one result;
   result citations remain accessible and valid.
 - Exact retry returns the existing run; same key with a changed body conflicts.
-- Disconnect during retrieval prevents later expensive stages where possible.
+- Disconnect during retrieval requests cancellation and prevents later stages
+  at the next cooperative checkpoint.
 - Cancel during provider generation cancels the request and persists
   `cancelled`.
 - Cancel racing with completion yields exactly one terminal status; a committed

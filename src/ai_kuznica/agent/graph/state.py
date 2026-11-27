@@ -8,6 +8,7 @@ from sqlalchemy import Connection
 
 from ai_kuznica.access.domain.models import Profile
 from ai_kuznica.agent.routing.intent import RoutedIntent
+from ai_kuznica.agent.runs.domain import CancellationToken
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.processes.domain.signatory import DecisionStatus, RuleStep
 
@@ -30,6 +31,7 @@ class WorkflowContext:
     connection: Connection
     profile: Profile
     on_stage: Callable[[Stage], None] | None = None
+    cancellation_token: CancellationToken | None = None
 
 
 @dataclass(frozen=True)

@@ -52,9 +52,29 @@ def test_postgres_run_lifecycle_is_owner_scoped_and_terminal_is_immutable() -> N
         )
         later_cancel = repository.finish(owner, first.record.run_id, RunState.CANCELLED)
 
+        cancellable = repository.start(
+            run_id=uuid4(),
+            owner=owner,
+            client_message_id=uuid4(),
+            conversation_id=conversation_id,
+            request_hash="b" * 64,
+            question="another synthetic question",
+        )
+        cancelled = repository.finish(
+            owner, cancellable.record.run_id, RunState.CANCELLED
+        )
+        late_completion = repository.finish(
+            owner,
+            cancellable.record.run_id,
+            RunState.COMPLETED,
+            result={"answer": "must not overwrite cancellation"},
+        )
+
         assert completed is not None and completed.status is RunState.COMPLETED
         assert later_cancel == completed
         assert completed.finished_at is not None
+        assert cancelled is not None and cancelled.status is RunState.CANCELLED
+        assert late_completion == cancelled
     finally:
         with engine.begin() as connection:
             connection.execute(delete(runs).where(runs.c.owner == owner))

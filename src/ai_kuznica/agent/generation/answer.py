@@ -12,6 +12,8 @@ from ai_kuznica.agent.generation.grounding import (
     requires_semantic_review,
     reviews_are_accepted,
 )
+from ai_kuznica.agent.runs.application.cancellation import await_or_cancel
+from ai_kuznica.agent.runs.domain import CancellationToken
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.observability.trace import await_with_safe_trace
 from ai_kuznica.providers.llm import LlmError
@@ -95,7 +97,11 @@ class AnswerGenerator:
         question: str,
         as_of: date,
         citations: tuple[Citation, ...],
+        *,
+        cancellation_token: CancellationToken | None = None,
     ) -> GeneratedAnswer | None:
+        if cancellation_token is not None:
+            cancellation_token.checkpoint()
         sources = {f"S{index}": citation for index, citation in enumerate(citations, 1)}
         request = json.dumps(
             {
@@ -113,7 +119,7 @@ class AnswerGenerator:
             ensure_ascii=False,
         )
         try:
-            draft = asyncio.run(self._complete(request))
+            draft = asyncio.run(self._complete(request, cancellation_token))
         except LlmError:
             return None
 
@@ -144,7 +150,9 @@ class AnswerGenerator:
             return None
         if review_claims:
             try:
-                review_result = asyncio.run(self._review_claims(review_claims, sources))
+                review_result = asyncio.run(
+                    self._review_claims(review_claims, sources, cancellation_token)
+                )
             except LlmError:
                 return None
             if review_result is None or not reviews_are_accepted(
@@ -153,7 +161,9 @@ class AnswerGenerator:
                 return None
         return GeneratedAnswer(summary, tuple(citation_ids))
 
-    async def _complete(self, request: str) -> AnswerDraft:
+    async def _complete(
+        self, request: str, cancellation_token: CancellationToken | None
+    ) -> AnswerDraft:
         async def call_provider():
             async with open_llm_client(self._settings, self._transport) as client:
                 return await client.complete(
@@ -163,8 +173,9 @@ class AnswerGenerator:
                     max_completion_tokens=900,
                 )
 
-        result = await await_with_safe_trace(
-            call_provider, name="llm.answer_generation"
+        result = await await_or_cancel(
+            await_with_safe_trace(call_provider, name="llm.answer_generation"),
+            cancellation_token,
         )
         return result.output
 
@@ -172,6 +183,7 @@ class AnswerGenerator:
         self,
         claims: list[tuple[Claim, list[str]]],
         sources: dict[str, Citation],
+        cancellation_token: CancellationToken | None = None,
     ) -> ClaimReviewResult | None:
         payload = json.dumps(
             {
@@ -196,6 +208,7 @@ class AnswerGenerator:
             self._settings,
             timeout_seconds=self._settings.claim_review_timeout_seconds,
         )
+
         async def call_provider():
             async with open_llm_client(review_settings, self._transport) as client:
                 return await client.complete(
@@ -205,8 +218,9 @@ class AnswerGenerator:
                     max_completion_tokens=1800,
                 )
 
-        result = await await_with_safe_trace(
-            call_provider, name="llm.claim_review"
+        result = await await_or_cancel(
+            await_with_safe_trace(call_provider, name="llm.claim_review"),
+            cancellation_token,
         )
         if len(result.output.reviews) != len(claims):
             return None

@@ -9,6 +9,7 @@ type StreamEvent = Ids & { sequence: number } & (
   | { type: "run_started" }
   | { type: "stage_changed"; stage: Stage }
   | { type: "result"; result: Result }
+  | { type: "cancelled" }
   | { type: "error"; error: Failure }
 );
 type RunSnapshot =
@@ -20,6 +21,7 @@ export async function sendChat(
   message: ChatRequest,
   signal: AbortSignal,
   onStage: (stage: Stage) => void,
+  onRunStarted?: (run: Ids) => void,
 ): Promise<Result> {
   let run: Ids | undefined;
   try {
@@ -41,12 +43,16 @@ export async function sendChat(
       }
       if (!run && event.type === "run_started") {
         run = { run_id: event.run_id, conversation_id: event.conversation_id };
+        onRunStarted?.(run);
         continue;
       }
       if (!run || event.type === "run_started" || event.run_id !== run.run_id || event.conversation_id !== run.conversation_id) {
         throw new Error("Unknown run");
       }
       if (event.type === "stage_changed") onStage(event.stage);
+      if (event.type === "cancelled") {
+        throw new ApiError(409, "RUN_CANCELLED", "Выполнение остановлено.", event.run_id);
+      }
       if (event.type === "result") {
         if (event.result.run_id !== run.run_id || event.result.conversation_id !== run.conversation_id) {
           throw new Error("Result belongs to another run");
@@ -73,6 +79,14 @@ export async function sendChat(
     if (run) return restoreRun(run.run_id, signal);
     throw error;
   }
+}
+
+export async function cancelChatRun(runId: string): Promise<{ status: string }> {
+  const response = await requireSuccess(await fetch(
+    "/api/v1/runs/" + encodeURIComponent(runId) + "/cancel",
+    { method: "POST", cache: "no-store" },
+  ));
+  return response.json();
 }
 
 async function restoreRun(runId: string, signal: AbortSignal): Promise<Result> {

@@ -19,6 +19,7 @@ from ai_kuznica.agent.graph.state import (
 )
 from ai_kuznica.agent.routing.deterministic import classify_intent
 from ai_kuznica.agent.routing.intent import CONFIDENCE_THRESHOLD, IntentRouter
+from ai_kuznica.agent.runs.domain import CancellationToken
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.observability.trace import invoke_with_safe_trace
@@ -96,7 +97,14 @@ class ChatWorkflow:
             # The owner-scoped session lock remains held, but release the
             # PostgreSQL transaction while waiting on the external LLM API.
             runtime.context.connection.commit()
-            decision = self._intent_router.route(question.text)
+            if runtime.context.cancellation_token is None:
+                decision = self._intent_router.route(question.text)
+            else:
+                decision = self._intent_router.route(
+                    question.text,
+                    cancellation_token=runtime.context.cancellation_token,
+                )
+            self._emit_stage(runtime, "routing")
             if decision is not None and decision.confidence >= CONFIDENCE_THRESHOLD:
                 # The deterministic signatory resolver requires a verified entity.
                 if decision.intent != "signatory" or question.entity is not None:
@@ -113,6 +121,7 @@ class ChatWorkflow:
         connection: Connection,
         profile: Profile,
         on_stage: Callable[[Stage], None] | None = None,
+        cancellation_token: CancellationToken | None = None,
     ) -> tuple[WorkflowResult, tuple[Stage, ...]]:
         # Graph nodes execute linearly, with no concurrent use of this transaction.
         # Keep LangGraph's automatic LangSmith export disabled: this app records
@@ -121,7 +130,9 @@ class ChatWorkflow:
             state = invoke_with_safe_trace(
                 lambda: self._graph.invoke(
                     {"question": question},
-                    context=WorkflowContext(connection, profile, on_stage),
+                    context=WorkflowContext(
+                        connection, profile, on_stage, cancellation_token
+                    ),
                 )
             )
         return state["result"], state["stages"]
@@ -140,6 +151,8 @@ class ChatWorkflow:
 
     @staticmethod
     def _emit_stage(runtime: Runtime[WorkflowContext], stage: Stage) -> None:
+        if runtime.context.cancellation_token is not None:
+            runtime.context.cancellation_token.checkpoint()
         if runtime.context.on_stage is not None:
             runtime.context.on_stage(stage)
 
@@ -158,6 +171,7 @@ class ChatWorkflow:
             question.as_of,
             question.amount,
         )
+        self._emit_stage(runtime, "checking_versions")
         return {
             "result": WorkflowResult(
                 decision.status,
@@ -302,7 +316,16 @@ class ChatWorkflow:
         self._emit_stage(runtime, "generating")
         # Do not keep a PostgreSQL transaction open while waiting for provider I/O.
         runtime.context.connection.commit()
-        draft = self._generator.generate(question.text, question.as_of, context)
+        if runtime.context.cancellation_token is None:
+            draft = self._generator.generate(question.text, question.as_of, context)
+        else:
+            draft = self._generator.generate(
+                question.text,
+                question.as_of,
+                context,
+                cancellation_token=runtime.context.cancellation_token,
+            )
+        self._emit_stage(runtime, "generating")
         after = visible()
         if draft is None or any(
             after.get(citation.chunk_id) != citation for citation in context
