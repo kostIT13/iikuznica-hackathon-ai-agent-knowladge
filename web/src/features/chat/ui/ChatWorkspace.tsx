@@ -100,7 +100,16 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
       setProblem(errorText(error));
       if (error instanceof ApiError && error.status >= 500) onActivity();
       if (!(error instanceof ApiError) || error.status >= 500 || error.code === "RUN_IN_PROGRESS") {
-        setRetry(submission);
+        const retrySubmission = error instanceof ApiError && error.runId && error.code !== "RUN_IN_PROGRESS"
+          ? {
+              ...submission,
+              message: { ...submission.message, client_message_id: crypto.randomUUID() },
+              ...(submission.replayClarificationId
+                ? { replayClarificationId: crypto.randomUUID() }
+                : {}),
+            }
+          : submission;
+        setRetry(retrySubmission);
       }
     } finally {
       controller.current = null;

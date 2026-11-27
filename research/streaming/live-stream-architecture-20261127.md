@@ -173,9 +173,27 @@ database lifecycle record is authoritative.
    semantic review, and withheld unless citations remain accessible at the
    requested date. No raw provider tokens are exposed. The client checks the
    reconstructed answer and citation set against the terminal result.
-6. **32.6 — React interaction and acceptance:** stop action and live display of
-   verified claims are wired; finish the typed event-state review, recovery and
-   terminal behavior audit, desktop/mobile acceptance, and privacy-safe report.
+6. **32.6 — React interaction and acceptance:** implemented. Runtime SSE shape,
+   identity, sequence, stage ordering, final-answer reconstruction, and citation
+   membership are checked. EOF recovery polls owner-scoped run state for up to
+   two seconds; if the client never learned the run ID, it retries the original
+   POST once with the same idempotency key. Mobile CSS collapses the workspace
+   to one column at 850 px and adjusts composer actions at 520 px. TypeScript
+   typecheck passes. Desktop/mobile E2E was not run in this iteration and stays
+   on the pre-demo acceptance checklist.
+
+## 32.6 implementation review
+
+The client accepts only known event shapes with matching event names, stable run
+IDs, and monotonic sequence numbers. A verified claim cannot arrive before the
+generation stage or after a claim has started. At completion, the joined claim
+text must equal the persisted answer and every referenced citation must be in
+the final accessible citation set. Malformed or interrupted streams recover
+from the durable run endpoint. When the run ID was never received, one replay
+with the original message ID relies on server idempotency to avoid duplicate
+work. The desktop/mobile layout rules were inspected in source; browser E2E and
+visual viewport checks remain pending. No user or source document content was
+added to this note.
 
 ## Acceptance matrix
 

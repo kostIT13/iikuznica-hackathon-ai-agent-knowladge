@@ -14,9 +14,9 @@ type StreamEvent = Ids & { sequence: number } & (
   | { type: "error"; error: Failure }
 );
 type RunSnapshot =
-  | { status: "completed"; result: Result }
-  | { status: "failed"; error: Failure }
-  | { status: "running" | "cancelled" };
+  | { run_id: string; conversation_id: string; status: "completed"; result: Result }
+  | { run_id: string; conversation_id: string; status: "failed"; error: Failure }
+  | { run_id: string; conversation_id: string; status: "running" | "cancelled" };
 
 export async function sendChat(
   message: ChatRequest,
@@ -24,6 +24,7 @@ export async function sendChat(
   onStage: (stage: Stage) => void,
   onRunStarted?: (run: Ids) => void,
   onAnswerDelta?: (delta: { text: string; citation_ids: string[] }) => void,
+  retriedWithoutRun = false,
 ): Promise<Result> {
   let run: Ids | undefined;
   try {
@@ -38,11 +39,13 @@ export async function sendChat(
     }
 
     let sequence = 0;
+    let generatingStarted = false;
+    let answerStarted = false;
     const answerDeltas: string[] = [];
     const answerCitationIds = new Set<string>();
     for await (const frame of readSse(response.body)) {
-      const event: StreamEvent = JSON.parse(frame.data);
-      if (frame.event !== event.type || event.sequence !== ++sequence) {
+      const event = parseStreamEvent(frame.event, frame.data);
+      if (event.sequence !== ++sequence) {
         throw new Error("Unexpected stream event");
       }
       if (!run && event.type === "run_started") {
@@ -53,11 +56,16 @@ export async function sendChat(
       if (!run || event.type === "run_started" || event.run_id !== run.run_id || event.conversation_id !== run.conversation_id) {
         throw new Error("Unknown run");
       }
-      if (event.type === "stage_changed") onStage(event.stage);
+      if (event.type === "stage_changed") {
+        if (answerStarted) throw new Error("Stage event after answer delta");
+        if (event.stage === "generating") generatingStarted = true;
+        onStage(event.stage);
+      }
       if (event.type === "answer_delta") {
-        if (!event.text || event.citation_ids.length === 0) {
+        if (!generatingStarted || !event.text || event.citation_ids.length === 0) {
           throw new Error("Unverified answer delta");
         }
+        answerStarted = true;
         answerDeltas.push(event.text);
         event.citation_ids.forEach((id) => answerCitationIds.add(id));
         onAnswerDelta?.({ text: event.text, citation_ids: event.citation_ids });
@@ -98,6 +106,9 @@ export async function sendChat(
       throw error;
     }
     if (run) return restoreRun(run.run_id, signal);
+    if (!retriedWithoutRun) {
+      return sendChat(message, signal, onStage, onRunStarted, onAnswerDelta, true);
+    }
     throw error;
   }
 }
@@ -111,15 +122,129 @@ export async function cancelChatRun(runId: string): Promise<{ status: string }> 
 }
 
 async function restoreRun(runId: string, signal: AbortSignal): Promise<Result> {
-  const response = await requireSuccess(await fetch("/api/v1/runs/" + encodeURIComponent(runId), {
-    signal,
-    cache: "no-store",
-  }));
-  const snapshot: RunSnapshot = await response.json();
-  if (snapshot.status === "completed") return snapshot.result;
-  if (snapshot.status === "failed") throw new ApiError(0, snapshot.error.code, snapshot.error.message);
-  if (snapshot.status === "running") {
-    throw new ApiError(409, "RUN_IN_PROGRESS", "Запрос ещё выполняется. Проверьте результат повторно.", runId);
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const response = await requireSuccess(await fetch("/api/v1/runs/" + encodeURIComponent(runId), {
+      signal,
+      cache: "no-store",
+    }));
+    const snapshot = parseRunSnapshot(await response.json(), runId);
+    if (snapshot.status === "completed") return snapshot.result;
+    if (snapshot.status === "failed") {
+      const retryable = snapshot.error.code === "INTERNAL_ERROR" ||
+        snapshot.error.code === "SERVICE_UNAVAILABLE";
+      throw new ApiError(retryable ? 503 : 0, snapshot.error.code, snapshot.error.message, runId);
+    }
+    if (snapshot.status === "cancelled") {
+      throw new ApiError(409, "RUN_CANCELLED", "Выполнение прервано. Отправьте запрос заново.", runId);
+    }
+    if (attempt < 5) await waitForRecovery(signal);
   }
-  throw new ApiError(409, "RUN_CANCELLED", "Выполнение прервано. Отправьте запрос заново.");
+  throw new ApiError(409, "RUN_IN_PROGRESS", "Запрос ещё выполняется. Проверьте результат повторно.", runId);
+}
+
+function parseStreamEvent(eventName: string, data: string): StreamEvent {
+  const value: unknown = JSON.parse(data);
+  if (!isRecord(value) || typeof value.type !== "string" || eventName !== value.type) {
+    throw new Error("Unexpected stream event shape");
+  }
+  if (
+    typeof value.run_id !== "string" ||
+    value.run_id.length === 0 || typeof value.conversation_id !== "string" ||
+    value.conversation_id.length === 0 || typeof value.sequence !== "number" ||
+    !Number.isInteger(value.sequence) || value.sequence < 1
+  ) {
+    throw new Error("Invalid stream event identity");
+  }
+  switch (value.type) {
+    case "run_started":
+    case "cancelled":
+      return value as StreamEvent;
+    case "stage_changed":
+      if (!isStage(value.stage)) throw new Error("Invalid stage event");
+      return value as StreamEvent;
+    case "answer_delta":
+      if (
+        typeof value.text !== "string" || value.text.length === 0 || value.text.length > 4000 ||
+        !Array.isArray(value.citation_ids) || value.citation_ids.length === 0 ||
+        !value.citation_ids.every((id) => typeof id === "string" && id.length > 0)
+      ) throw new Error("Invalid answer delta");
+      return value as StreamEvent;
+    case "result":
+      if (!isResult(value.result)) {
+        throw new Error("Invalid result event");
+      }
+      return value as StreamEvent;
+    case "error":
+      if (
+        !isRecord(value.error) || typeof value.error.code !== "string" ||
+        typeof value.error.message !== "string"
+      ) throw new Error("Invalid error event");
+      return value as StreamEvent;
+    default:
+      throw new Error("Unknown stream event");
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isStage(value: unknown): value is Stage {
+  return value === "routing" || value === "retrieving" ||
+    value === "checking_versions" || value === "generating";
+}
+
+function parseRunSnapshot(value: unknown, runId: string): RunSnapshot {
+  if (
+    !isRecord(value) || value.run_id !== runId || typeof value.conversation_id !== "string" ||
+    value.conversation_id.length === 0 || typeof value.status !== "string"
+  ) {
+    throw new Error("Invalid run snapshot");
+  }
+  if (
+    value.status === "completed" && isResult(value.result) && value.result.run_id === runId &&
+    value.result.conversation_id === value.conversation_id
+  ) {
+    return value as RunSnapshot;
+  }
+  if (
+    value.status === "failed" && isRecord(value.error) &&
+    typeof value.error.code === "string" && typeof value.error.message === "string"
+  ) return value as RunSnapshot;
+  if (value.status === "running" || value.status === "cancelled") return value as RunSnapshot;
+  throw new Error("Invalid run snapshot state");
+}
+
+function isResult(value: unknown): value is Result {
+  const statuses = [
+    "answered", "needs_clarification", "insufficient_evidence",
+    "conflicting_sources", "search_only",
+  ];
+  if (
+    !isRecord(value) || typeof value.run_id !== "string" ||
+    typeof value.conversation_id !== "string" || typeof value.status !== "string" ||
+    !statuses.includes(value.status) ||
+    !Array.isArray(value.citations) ||
+    !value.citations.every((citation) => isRecord(citation) && typeof citation.chunk_id === "string")
+  ) return false;
+  return value.status !== "answered" ||
+    (isRecord(value.answer) && typeof value.answer.summary === "string");
+}
+
+function waitForRecovery(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    }, 400);
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+  });
 }
