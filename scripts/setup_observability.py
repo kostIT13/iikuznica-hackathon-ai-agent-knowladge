@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import secrets
 from pathlib import Path
 
@@ -62,16 +63,19 @@ def ensure_local_secrets(env_path: Path) -> int:
     for name, default in LOCAL_DEFAULTS.items():
         if name in {"LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"}:
             continue
-        if name in {"LANGFUSE_INIT_PROJECT_PUBLIC_KEY", "LANGFUSE_INIT_PROJECT_SECRET_KEY"}:
+        if name in {
+            "LANGFUSE_INIT_PROJECT_PUBLIC_KEY",
+            "LANGFUSE_INIT_PROJECT_SECRET_KEY",
+        }:
             continue
         if not default:
             continue
         index = indexes.get(name)
         if index is None:
-            lines.append(f"{name}={default}")
+            lines.append(f"{name}={_format_env_value(default)}")
             generated += 1
         elif not lines[index].split("=", maxsplit=1)[1].strip():
-            lines[index] = f"{name}={default}"
+            lines[index] = f"{name}={_format_env_value(default)}"
             generated += 1
 
     env_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
@@ -94,15 +98,22 @@ def _value(lines: list[str], indexes: dict[str, int], name: str) -> str:
 
 
 def _set_value(lines: list[str], indexes: dict[str, int], name: str, value: str) -> int:
+    formatted = _format_env_value(value)
     index = indexes.get(name)
     if index is None:
-        lines.append(f"{name}={value}")
+        lines.append(f"{name}={formatted}")
         indexes[name] = len(lines) - 1
         return 1
     if not lines[index].split("=", maxsplit=1)[1].strip():
-        lines[index] = f"{name}={value}"
+        lines[index] = f"{name}={formatted}"
         return 1
     return 0
+
+
+def _format_env_value(value: str) -> str:
+    return (
+        json.dumps(value) if any(character.isspace() for character in value) else value
+    )
 
 
 if __name__ == "__main__":
