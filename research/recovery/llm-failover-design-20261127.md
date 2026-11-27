@@ -43,7 +43,8 @@ which avoids using a different model to hide quality/schema problems.
 
 ## Validation status
 
-- Static lint/format checks are planned for the implementation commit.
+- Ruff lint and formatting checks passed for the provider settings/client changes.
+- Tests were not run in this iteration.
 - No live primary or secondary credential is present in the repository; no
   provider request or comparative live eval was run for this design.
 - Before enabling the secondary on the demo stand, exercise primary timeout,
