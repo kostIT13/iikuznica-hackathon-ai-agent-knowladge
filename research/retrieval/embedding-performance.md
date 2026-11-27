@@ -2,8 +2,9 @@
 
 Дата: 2026-11-27
 
-Статус: подшаг 31.1 готов; измерение текущей BGE-M3 конфигурации ожидает
-доступный локальный snapshot закреплённой ревизии.
+Статус: 31.1 готов; первый encoder-only CPU baseline и короткая оценка Torch
+threads выполнены. Heldout quality check и API load acceptance ожидают доступный
+PostgreSQL/Qdrant стенд. Production конфигурация не менялась.
 
 ## Цель и разбиение работы
 
@@ -37,10 +38,11 @@
 В отчёт не попадают тексты запросов/документов и значения переменных окружения.
 
 Измеряются холодный первый вызов (включая lazy load модели), затем прогретые
-вызовы с разными размерами входного batch и уровнями конкурентности. Для профиля
-сохраняются p50/p95 задержки вызова и элемента, items/second, process CPU time,
-эквивалент занятых CPU-ядер и RSS до/после/пик. CPU thread count задаётся для
-всего отдельного процесса; каждый вариант thread count нужно запускать заново.
+вызовы с разными размерами входного batch и уровнями конкурентности. Сохраняются
+cold load и per-profile RSS до/после/пик, p50/p95 задержки вызова и элемента,
+items/second, process CPU time и эквивалент занятых CPU-ядер. CPU thread count
+задаётся для всего отдельного процесса; каждый вариант thread count нужно
+запускать заново.
 Размеры в профиле — размер запроса к адаптеру; внутренний `batch_size=8` в
 FlagEmbedding остаётся неизменным и проверяется отдельно на следующем подшаге.
 
@@ -48,8 +50,12 @@ FlagEmbedding остаётся неизменным и проверяется о
 
 ```powershell
 uv run --locked --extra retrieval --extra benchmark python scripts/benchmark_embeddings.py `
-  --calls 12 --batch-sizes 1 4 8 16 --concurrency 1 2 4 8 --torch-threads 4
+  --calls 20 --batch-sizes 1 4 8 16 --concurrency 1 2 4 8 --torch-threads 4
 ```
+
+`--calls` задаёт фиксированное число запросов для каждого профиля; оно не
+умножается на concurrency, чтобы сравнение уровней конкурентности не меняло
+общее число операций.
 
 Для сравнения CPU thread counts запустить процесс отдельно с `--torch-threads 1`,
 `2`, `4` и `8`. По умолчанию отчёт автоматически создаётся в
@@ -76,17 +82,83 @@ count и пиковом RSS, поэтому результат остаётся 
 1.16–1.85 s в двух небольших сериях. Эти значения включают retrieval и запрос
 к Qdrant, а не только encode, и не объединяются с encoder-only метриками.
 
-## Preflight 2026-11-27
+## Preflight и подготовка весов 2026-11-27
 
 Текущий стенд: Windows 11, Python 3.12.7, 8 физических / 16 логических CPU,
 15.34 GiB RAM, Torch `2.15.0+cpu`, без CUDA. Snapshot
-`BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181` не найден в локальном
-Hugging Face cache. Текущий preflight намеренно не обращался к сети и не скачивал
-weights. Активный локальный observability stack уменьшал свободную RAM примерно
-до 3.7 GiB во время записи отчёта; это нужно учитывать при будущих замерах.
+`BAAI/bge-m3@5617a9f61b028005a4858fdac845db406aefb181` первоначально не был в
+локальном cache; offline-проверка это зафиксировала. Затем публичный snapshot был
+скачан в локальный Hugging Face cache, вне репозитория: суммарный размер пяти
+обязательных файлов — 2,278,319,758 bytes. Запись этого действия:
+[model cache run](runs/embedding-model-cache-20261127.json). Краткий первый
+benchmark был остановлен до завершения, и его частичные значения отброшены:
+[interrupted run](runs/embedding-profile-interrupted-20261127.json).
 
-Результат и команды: [preflight run](runs/embedding-performance-20261127T054031Z.json).
-Фактических encode latency/throughput/RSS чисел в этом прогоне нет; harness
-сохранил статус `blocked_missing_local_model_weights`. Для продолжения нужен
-полный локальный snapshot либо путь `--model` к закреплённой копии. После этого
-выполнить baseline и heldout quality regression прежде любого изменения runtime.
+Первый offline preflight до загрузки: [missing weights report](runs/embedding-performance-20261127T054031Z.json).
+
+## Encoder-only CPU baseline
+
+Запуск: 20 вызовов на каждую конфигурацию, query batches 1/4/8/16, concurrency
+1/2/4/8, Torch threads 4. Полный JSON:
+[BGE-M3 encoder baseline](runs/embedding-performance-20261127T060606Z.json).
+
+| Конфигурация | p50 на вызов | p95 на вызов | Входов/с | Комментарий |
+| --- | ---: | ---: | ---: | --- |
+| Холодный первый encode | 16.27 с | — | — | Первый load + один synthetic query; RSS вырос примерно с 208 MiB до 1.84 GiB. |
+| Query batch 1 | 0.64 с | 0.66 с | 1.58 | 20 вызовов. |
+| Query batch 4 | 1.62 с | 3.19 с | 2.02 | Лучший throughput в этой серии, но больше latency на вызов. |
+| Query batch 8 | 6.38 с | 7.11 с | 1.25 | FlagEmbedding внутренний batch 8. |
+| Query batch 16 | 8.97 с | 10.18 с | 1.74 | Внутри два inference batches; высокий latency для одного вызова. |
+
+Вызовы были прогретыми. Профили шли последовательно в фиксированном порядке, а
+система показала колебание CPU latency между сериями; это начальная точка, не
+финальный tuning verdict. Для p95 использовалось только 20 наблюдений, поэтому
+это примерно максимальный образец серии, а не точная оценка хвоста.
+
+| Параллельные запросы к одному encoder | p50 одного request с ожиданием lock | p95 | Всего запросов/с |
+| ---: | ---: | ---: | ---: |
+| 1 | 1.27 с | 1.34 с | 0.79 |
+| 2 | 2.54 с | 2.62 с | 0.79 |
+| 4 | 5.07 с | 5.20 с | 0.78 |
+| 8 | 10.19 с | 10.30 с | 0.78 |
+
+Эта форма согласуется с явной блокировкой в `BgeM3Encoder`: конкурентные
+вычисления сериализуются и throughput не растёт. Для устранения нужно отдельно
+рассмотреть batching queue/worker, а не просто убрать lock — безопасность
+параллельного вызова модели надо доказать. Пик RSS в процессе серии — около
+1.97 GiB; GPU не был доступен.
+
+## Короткая Torch threads разведка
+
+Чтобы понять направление для tuning, выполнены короткие изолированные прогоны
+`calls=4`, batches 1/4 и concurrency 1/4:
+
+| Torch threads | Cold first encode | Single query p50 | Throughput at concurrency 1 | Single query p50 at concurrency 4 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 34.52 с | 2.57 с | 0.38 requests/с | 5.14 с |
+| 2 | 33.10 с | 2.01 с | 0.48 requests/с | 4.12 с |
+| 4 | 16.27 с | 1.27 с* | 0.79 requests/с* | 5.07 с* |
+| 8 | 31.10 с | 0.93 с | 1.08 requests/с | 1.86 с |
+
+`*` — полная серия 20 calls с отдельным JSON; малые thread-прогоны имеют всего
+четыре вызова на профиль и выполнены позже, поэтому машинный нагрев/текущая
+нагрузка могли повлиять на результаты. Их JSON: [1 thread](runs/embedding-performance-20261127T061753Z.json),
+[2 threads](runs/embedding-performance-20261127T061946Z.json),
+[8 threads](runs/embedding-performance-20261127T062121Z.json). Восемь threads —
+кандидат на повтор, не принятое production значение: cold load у него медленнее,
+а качество и более длинные серии ещё не проверены.
+
+## Оставшиеся проверки
+
+1. Повторить heldout retrieval regression с зафиксированной BGE-M3 моделью и
+   сравнить Recall@5/10, MRR@10, latency и ACL leak rate.
+2. Для этого нужны PostgreSQL и Qdrant. Docker Desktop был запущен, но Docker
+   Engine pipe не появился; loopback ports 5432 и 6333 также не слушали. API/DB/Qdrant
+   acceptance не выполнялся.
+3. Повторить thread count в новом прогоне с большим числом образцов и сменить
+   порядок профилей; отдельно измерить внутренний FlagEmbedding `batch_size` — в
+   текущем baseline он оставался равен 8.
+4. Только после quality check решать, нужны ли dynamic batching, query cache,
+   отдельный сервис или альтернативный runtime.
+
+До этих проверок PyTorch/BGE-M3 production путь остаётся без изменений.

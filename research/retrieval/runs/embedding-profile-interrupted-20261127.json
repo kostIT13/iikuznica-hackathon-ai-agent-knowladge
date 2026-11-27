@@ -1,0 +1,23 @@
+{
+  "run_id": "embedding-profile-interrupted-20261127",
+  "run_date_utc": "2026-11-27",
+  "started_at_utc": null,
+  "stopped_at_utc": "2026-11-27T06:03:49Z",
+  "timestamp_accuracy": "stop time approximate; exact start was not recorded by the runner",
+  "git_commit": "df539ad",
+  "git_worktree_dirty": true,
+  "status": "interrupted",
+  "model": {
+    "id": "BAAI/bge-m3",
+    "revision": "5617a9f61b028005a4858fdac845db406aefb181"
+  },
+  "protocol_attempted": {
+    "calls_per_worker": 50,
+    "external_batch_sizes": [1, 4, 8, 16],
+    "request_concurrency": [1, 2, 4, 8],
+    "torch_threads": 4,
+    "data_policy": "synthetic inputs only"
+  },
+  "partial_metrics_saved": false,
+  "reason": "The initial workload multiplied calls by concurrency and was taking too long for this CPU host. The run was stopped before producing a complete comparable profile. No partial values are used as benchmark results."
+}
