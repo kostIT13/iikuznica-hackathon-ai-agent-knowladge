@@ -1,0 +1,36 @@
+{
+  "run_date": "2026-11-27",
+  "operation": "qdrant-collection-snapshot",
+  "result": "passed",
+  "source_scope": "synthetic local demo index",
+  "source_modified": false,
+  "qdrant_version": "1.15.5",
+  "backup_artifact": "backups/qdrant/20261127T160926Z-3f816822",
+  "backup_artifact_gitignored": true,
+  "collection_count": 1,
+  "collections": [
+    {
+      "name": "kuznica-bge-v1-d790e737453c3895",
+      "snapshot_file": "kuznica-bge-v1-d790e737453c3895.snapshot",
+      "snapshot_size_bytes": 7429632,
+      "qdrant_checksum": "fb08e6c10f4389fb32e41cf191d1e64cf111831b627af207af37f4cc56d1b16e",
+      "local_sha256": "fb08e6c10f4389fb32e41cf191d1e64cf111831b627af207af37f4cc56d1b16e",
+      "snapshot_created_at": "2026-11-27T16:09:31Z"
+    }
+  ],
+  "verification": {
+    "manifest_schema": true,
+    "exact_file_set": true,
+    "snapshot_size": true,
+    "local_sha256": true,
+    "server_checksum_matches_sha256": true,
+    "temporary_server_snapshot_deleted": true
+  },
+  "postgres_pairing": "not coordinated; the PostgreSQL artifact was created separately",
+  "restore_drill_performed": false,
+  "notes": [
+    "No collection writes were issued; only snapshot create, download, and delete operations ran.",
+    "Qdrant and PostgreSQL backups are not a cross-store atomic snapshot.",
+    "No credentials, vectors, payload text, or document contents are recorded."
+  ]
+}
