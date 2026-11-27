@@ -39,7 +39,7 @@ uv run --locked --extra retrieval --env-file .env python -m ai_kuznica.ingestion
 Запустите API и фронтенд в отдельных терминалах.
 
 ```sh
-uv run --locked --extra retrieval --env-file .env uvicorn ai_kuznica.bootstrap:app
+uv run --locked --extra retrieval --env-file .env uvicorn ai_kuznica.bootstrap:app --no-access-log
 ```
 
 ```sh

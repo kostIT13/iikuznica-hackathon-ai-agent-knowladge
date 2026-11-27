@@ -2,13 +2,12 @@
 
 Дата: 2026-11-27
 
-Статус: 31.1 готов; encoder-only CPU baseline и повторные профили Torch threads
-и внутреннего inference batch выполнены. Они показывают кандидатов для следующего
-quality gate, но не подтверждают production-настройку. Heldout quality check и API
-load acceptance ожидают доступный PostgreSQL/Qdrant стенд. Повторный preflight
-2026-11-27 подтвердил, что Docker Engine и порты PostgreSQL/Qdrant недоступны;
-[отчёт](runs/retrieval-quality-preflight-20261127.json). Production конфигурация
-не менялась.
+Статус: шаг 31 завершён на синтетическом стенде. Encoder-only CPU baseline,
+heldout retrieval/ACL evaluation и warm API load profile выполнены. BGE-M3 runtime
+параметры не менялись: batch 4 не прошёл сравнительный quality gate и был медленнее
+на query batch, который использует evaluator. Предыдущие quality baseline отчёты
+относились к chunking v1; они архивированы, а CI baseline переведён на свежий
+индекс chunking v3. Все прогоны и решения сохранены ниже и в `runs/`.
 
 ## Цель и разбиение работы
 
@@ -66,6 +65,11 @@ uv run --locked --extra retrieval --extra benchmark python scripts/benchmark_emb
 `2`, `4` и `8`. По умолчанию отчёт автоматически создаётся в
 `research/retrieval/runs/embedding-performance-<UTC>.json`.
 
+`scripts/evaluate_retrieval.py` принимает те же `--torch-threads` и
+`--inference-batch-size` параметры. В его отчёте сохраняются runtime-настройки и
+фактические версии chunking из PostgreSQL. Baseline и кандидат можно сравнивать
+только если совпадают split, corpus, модель, версия индекса и top-k.
+
 Критерии для оптимизации: повторяемое улучшение p95 или throughput на целевой
 конкурентности; нет ухудшения heldout Recall@5/10 и MRR@10 сверх шума малого
 набора; запрещённые источники остаются недоступными (leak rate = 0). Качество и
@@ -76,11 +80,11 @@ uv run --locked --extra retrieval --extra benchmark python scripts/benchmark_emb
 Предварительный разбор совместимости альтернатив записан в
 [embedding runtime options](embedding-runtime-options-20261127.md).
 
-Последний сохранённый heldout retrieval baseline содержит 100 запросов: первый
-encode занял 14,592.68 ms, оставшиеся batch encode — 12,633.12 ms; RRF MRR@10 —
-0.5383, p95 поиска — 408.65 ms. В JSON нет сведений о CPU, RAM, Torch thread
-count и пиковом RSS, поэтому результат остаётся историческим ориентиром, а не
-сопоставимым текущим performance baseline.
+Старые `baseline.json`, `tune.json` и `heldout.json` были созданы до structured
+parent/child chunking и не указывали версию индекса. Их копии сохранены как
+`*-pre-structured-chunking.json`; они не используются для сравнения с текущим
+индексом. Текущие файлы заменены отчётами с chunking v3. Причина и provenance:
+[baseline rebase](runs/baseline-rebase-20261127.json).
 
 Показательная демо-сборка ранее использовала CPU с четырьмя Torch threads и
 прогретую модель; гибридный API поиск на корпусе из 18 фрагментов имел p95
@@ -208,22 +212,58 @@ Raw run reports:
 [batch 4, repeat](runs/embedding-performance-20261127T063346Z.json),
 [batch 8, repeat](runs/embedding-performance-20261127T063514Z.json).
 
-Batch 4 — кандидат для следующей quality-backed проверки, не принятое изменение.
-Batching на внешнем API уровне, latency отдельных запросов и результаты на
-heldout корпусе требуют отдельной проверки.
+## Retrieval quality и решение по настройкам — 2026-11-27
 
-## Оставшиеся проверки
+Docker Engine был запущен; PostgreSQL и Qdrant подняты. Корпус заново импортирован
+в отдельную базу `kuznica_eval`; Qdrant до этого был пуст. Применена миграция
+`0019`; фактический `chunking_version` равен 3. Импорт сообщил 60 документов, 96
+редакций, 576 parent sections, 192 child chunks и 672 indexed chunks. Использован
+только синтетический корпус, без запросов к LLM. Состояние PostgreSQL/Qdrant
+записано в [indexing report](runs/retrieval-indexing-20261127.json). Полный отчёт:
+[all 180 queries](runs/retrieval-quality-20261127T2027+0700.json).
 
-1. Повторить heldout retrieval regression с зафиксированной BGE-M3 моделью и
-   сравнить Recall@5/10, MRR@10, latency и ACL leak rate.
-2. Для этого нужны PostgreSQL и Qdrant. Docker Desktop был запущен, но Docker
-   Engine pipe не появился; loopback ports 5432 и 6333 также не слушали. API/DB/Qdrant
-   acceptance не выполнялся.
-3. Повторить thread count в новом прогоне с большим числом образцов и сменить
-   порядок профилей. Внутренний FlagEmbedding batch 1/4/8/16 уже измерен
-   предварительно; результаты приведены ниже, batch 4 надо повторить на большем
-   числе вызовов после quality gate.
-4. Только после quality check решать, нужны ли dynamic batching, query cache,
-   отдельный сервис или альтернативный runtime.
+На heldout из 100 запросов RRF достиг Recall@5 **0.7063**, Recall@10 **0.7937**,
+MRR@10 **0.5694**, required-citation coverage **0.7545**, ACL leak rate **0**;
+точность проверки подписанта — **1.0**. All-split regression gate прошёл для
+exact/dense/sparse/RRF. Heldout отчёт: [current batch 8](runs/retrieval-heldout-20261127T2032+0700.json).
+Сводка gate, включая отказ batch 4: [quality-gate results](runs/retrieval-quality-gates-20261127.json).
 
-До этих проверок PyTorch/BGE-M3 production путь остаётся без изменений.
+Internal batch 4 проверен на heldout при 8 Torch threads. Recall@10 и coverage
+совпали с batch 8, но RRF MRR@10 составил **0.5383** против **0.5694** у batch 8;
+снижение превышает допуск 0.02. При query batches размера 32 encoder обработал
+100 heldout запросов за 14.98 s после cold start с batch 4 против 11.06 s с batch
+8. Поэтому batch 4 отклонён для текущего workload, production default **8**
+оставлен. Отчёт: [heldout batch 4](runs/retrieval-heldout-inference-batch4-20261127T2035+0700.json).
+
+## Сквозной API load profile
+
+Добавлен повторяемый HTTP harness `scripts/benchmark_api_search.py` с реализацией
+в `src/ai_kuznica/retrieval/evaluation/performance/api_load.py`. Он использует 100
+синтетических golden queries, employee/specialist demo-профили, endpoint
+`/api/v1/search`, фиксированные 40 запросов на конфигурацию и не вызывает LLM.
+Warm API показал:
+
+| Конкурентность | p50 | p95 | Запросов/с | Ошибки | Пик RSS API |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1.13 s | 1.52 s | 0.85 | 0% | 1.44 GiB |
+| 2 | 1.54 s | 1.97 s | 1.27 | 0% | 1.45 GiB |
+| 4 | 3.25 s | 3.52 s | 1.22 | 0% | 1.48 GiB |
+| 8 | 6.33 s | 6.64 s | 1.25 | 0% | 1.51 GiB |
+
+Конкурентность выше двух не дала throughput gain и увеличила latency, что
+согласуется с сериализацией inference. Run: [API load report](runs/api-search-20261127T1357Z.json).
+
+Первый невалидный HTTP замер вернул 401: harness переиспользовал cookie jar двух
+demo-профилей, и второй вход отзывал токен первого. Это исправлено отдельными
+login-сессиями и Bearer-токеном для каждого worker; невалидный прогон помечен
+отдельно. Также найдено, что стандартный Uvicorn access logger записывал query
+string. Access log отключён в Dockerfile, CI, Playwright и штатных командах API;
+последняя проверка не обнаружила query strings в логах. Временные логи первого
+запуска удалены; запросы были синтетическими.
+
+## Решение по шагу 31
+
+Оставить CPU BGE-M3 путь, inference batch 8 и текущую модель без изменений. Ни
+один кандидат не подтвердил выигрыш на целевом API workload без потери MRR. В
+следующем шаге можно оценивать batching queue/worker отдельно; модель,
+ONNX/квантизацию и query cache пока не менять.

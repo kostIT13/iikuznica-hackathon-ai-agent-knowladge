@@ -1,0 +1,282 @@
+{
+  "run_started_at_utc": "2026-11-27T13:38:20.003259+00:00",
+  "git_commit": "e2ae94f957dcc06949503aa89803057dd0393bb2",
+  "git_worktree_dirty": true,
+  "split": "heldout",
+  "embedding_model": "BAAI/bge-m3",
+  "embedding_revision": "5617a9f61b028005a4858fdac845db406aefb181",
+  "corpus_manifest_sha256": "a8621c0c749af7605a2de33f1e91168f88fced5dad98e91ca5187c7f2f367dcc",
+  "dataset_cases": {
+    "total": 180,
+    "tune": 80,
+    "heldout": 100
+  },
+  "runtime": {
+    "torch_threads": 8,
+    "inference_batch_size": 4
+  },
+  "embedding": {
+    "first_encode_ms": 19145.89,
+    "remaining_batches_ms": 14976.49,
+    "queries": 100
+  },
+  "top_k": 10,
+  "modes": {
+    "exact": {
+      "queries": 100,
+      "answerable_queries": 80,
+      "recall_at_5": 0.375,
+      "recall_at_10": 0.375,
+      "mrr_at_10": 0.375,
+      "required_citation_coverage": 0.2727,
+      "multi_evidence_complete_rate": 0,
+      "no_answer_empty_rate": 1,
+      "restricted_source_leak_rate": 0,
+      "latency_ms": {
+        "samples": 100,
+        "p50": 7.76,
+        "p95": 22.02
+      },
+      "categories": {
+        "conflicting_sources": {
+          "queries": 20,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        },
+        "date_edition": {
+          "queries": 10,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 1.0,
+          "required_citation_coverage": 1.0
+        },
+        "exact_number": {
+          "queries": 20,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 1.0,
+          "required_citation_coverage": 1.0
+        },
+        "multi_evidence": {
+          "queries": 10,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        },
+        "no_answer": {
+          "queries": 10,
+          "empty_rate": 1
+        },
+        "paraphrase": {
+          "queries": 10,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        },
+        "restricted_access": {
+          "queries": 10,
+          "source_leak_rate": 0
+        },
+        "signatory": {
+          "queries": 10,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        }
+      }
+    },
+    "dense": {
+      "queries": 100,
+      "answerable_queries": 80,
+      "recall_at_5": 0.6,
+      "recall_at_10": 0.725,
+      "mrr_at_10": 0.5189,
+      "required_citation_coverage": 0.7,
+      "multi_evidence_complete_rate": 0.6333,
+      "no_answer_empty_rate": 0,
+      "restricted_source_leak_rate": 0,
+      "latency_ms": {
+        "samples": 100,
+        "p50": 365.29,
+        "p95": 433.56
+      },
+      "categories": {
+        "conflicting_sources": {
+          "queries": 20,
+          "recall_at_10": 0.95,
+          "mrr_at_10": 0.835,
+          "required_citation_coverage": 0.95
+        },
+        "date_edition": {
+          "queries": 10,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.95,
+          "required_citation_coverage": 1.0
+        },
+        "exact_number": {
+          "queries": 20,
+          "recall_at_10": 0.8,
+          "mrr_at_10": 0.3636,
+          "required_citation_coverage": 0.8
+        },
+        "multi_evidence": {
+          "queries": 10,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        },
+        "no_answer": {
+          "queries": 10,
+          "empty_rate": 0
+        },
+        "paraphrase": {
+          "queries": 10,
+          "recall_at_10": 0.3,
+          "mrr_at_10": 0.0556,
+          "required_citation_coverage": 0.3
+        },
+        "restricted_access": {
+          "queries": 10,
+          "source_leak_rate": 0
+        },
+        "signatory": {
+          "queries": 10,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.7486,
+          "required_citation_coverage": 1.0
+        }
+      }
+    },
+    "sparse": {
+      "queries": 100,
+      "answerable_queries": 80,
+      "recall_at_5": 0.6125,
+      "recall_at_10": 0.7188,
+      "mrr_at_10": 0.5383,
+      "required_citation_coverage": 0.7,
+      "multi_evidence_complete_rate": 0.6333,
+      "no_answer_empty_rate": 0,
+      "restricted_source_leak_rate": 0,
+      "latency_ms": {
+        "samples": 100,
+        "p50": 370.95,
+        "p95": 459.12
+      },
+      "categories": {
+        "conflicting_sources": {
+          "queries": 20,
+          "recall_at_10": 0.975,
+          "mrr_at_10": 0.79,
+          "required_citation_coverage": 0.975
+        },
+        "date_edition": {
+          "queries": 10,
+          "recall_at_10": 0.3,
+          "mrr_at_10": 0.1243,
+          "required_citation_coverage": 0.3
+        },
+        "exact_number": {
+          "queries": 20,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.753,
+          "required_citation_coverage": 1.0
+        },
+        "multi_evidence": {
+          "queries": 10,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        },
+        "no_answer": {
+          "queries": 10,
+          "empty_rate": 0
+        },
+        "paraphrase": {
+          "queries": 10,
+          "recall_at_10": 0.5,
+          "mrr_at_10": 0.0958,
+          "required_citation_coverage": 0.5
+        },
+        "restricted_access": {
+          "queries": 10,
+          "source_leak_rate": 0
+        },
+        "signatory": {
+          "queries": 10,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 1.0,
+          "required_citation_coverage": 1.0
+        }
+      }
+    },
+    "rrf": {
+      "queries": 100,
+      "answerable_queries": 80,
+      "recall_at_5": 0.7063,
+      "recall_at_10": 0.7937,
+      "mrr_at_10": 0.5383,
+      "required_citation_coverage": 0.7545,
+      "multi_evidence_complete_rate": 0.6333,
+      "no_answer_empty_rate": 0,
+      "restricted_source_leak_rate": 0,
+      "latency_ms": {
+        "samples": 100,
+        "p50": 368.61,
+        "p95": 521.78
+      },
+      "categories": {
+        "conflicting_sources": {
+          "queries": 20,
+          "recall_at_10": 0.975,
+          "mrr_at_10": 0.8056,
+          "required_citation_coverage": 0.975
+        },
+        "date_edition": {
+          "queries": 10,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.5667,
+          "required_citation_coverage": 1.0
+        },
+        "exact_number": {
+          "queries": 20,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.5639,
+          "required_citation_coverage": 1.0
+        },
+        "multi_evidence": {
+          "queries": 10,
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
+        },
+        "no_answer": {
+          "queries": 10,
+          "empty_rate": 0
+        },
+        "paraphrase": {
+          "queries": 10,
+          "recall_at_10": 0.4,
+          "mrr_at_10": 0.0511,
+          "required_citation_coverage": 0.4
+        },
+        "restricted_access": {
+          "queries": 10,
+          "source_leak_rate": 0
+        },
+        "signatory": {
+          "queries": 10,
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.95,
+          "required_citation_coverage": 1.0
+        }
+      }
+    }
+  },
+  "signatory_accuracy": {
+    "queries": 10,
+    "accuracy": 1
+  },
+  "report_path": "research/retrieval/runs/retrieval-heldout-inference-batch4-20261127T2035+0700.json",
+  "index_chunking_versions": [
+    3
+  ]
+}

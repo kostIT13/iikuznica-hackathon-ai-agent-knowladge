@@ -1,0 +1,36 @@
+{
+  "checked_at_utc": "2026-11-27T14:14:29+00:00",
+  "dataset": "synthetic golden corpus; chunking version 3",
+  "policy": {
+    "allowed_metric_drop": 0.02,
+    "required_modes": [
+      "exact",
+      "dense",
+      "sparse",
+      "rrf"
+    ],
+    "required_leak_rate": 0
+  },
+  "gates": [
+    {
+      "baseline": "baseline.json",
+      "candidate": "retrieval-quality-20261127T2027+0700.json",
+      "status": "passed",
+      "failures": []
+    },
+    {
+      "baseline": "heldout.json",
+      "candidate": "retrieval-heldout-20261127T2032+0700.json",
+      "status": "passed",
+      "failures": []
+    },
+    {
+      "baseline": "heldout.json",
+      "candidate": "retrieval-heldout-inference-batch4-20261127T2035+0700.json",
+      "status": "failed",
+      "failures": [
+        "rrf.mrr_at_10=0.5383 is below baseline floor 0.5494 (baseline 0.5694, allowed drop 0.0200)"
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@ uv run --locked alembic upgrade head
 uv run --locked python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml
 ~~~
 
-Импорт должен показать 15 документов, 18 редакций и 18 фрагментов. Задайте два разных локальных кода `DEMO_EMPLOYEE_CODE` и `DEMO_SPECIALIST_CODE` в терминалах API и проверяющего скрипта. Запустите API командой `uv run --locked uvicorn ai_kuznica.bootstrap:app` и установите режим по [инструкции запуска](../README.md).
+Импорт должен показать 15 документов, 18 редакций и 18 фрагментов. Задайте два разных локальных кода `DEMO_EMPLOYEE_CODE` и `DEMO_SPECIALIST_CODE` в терминалах API и проверяющего скрипта. Запустите API командой `uv run --locked uvicorn ai_kuznica.bootstrap:app --no-access-log` и установите режим по [инструкции запуска](../README.md).
 
 ## Прогон по HTTP
 
@@ -33,7 +33,7 @@ uv run --locked --extra retrieval python scripts/evaluate_demo.py --search-mode 
 При локальном запуске с `.env` передайте этот файл обеим командам. Если гибридный индекс уже построен, запустите API и затем проверку в отдельном терминале.
 
 ~~~sh
-uv run --locked --extra retrieval --env-file .env uvicorn ai_kuznica.bootstrap:app
+uv run --locked --extra retrieval --env-file .env uvicorn ai_kuznica.bootstrap:app --no-access-log
 ~~~
 
 ~~~sh
@@ -54,7 +54,7 @@ New-Item -ItemType Directory -Path $demoTls -Force | Out-Null
 $demoCert = Join-Path $demoTls 'demo-cert.pem'
 $demoKey = Join-Path $demoTls 'demo-key.pem'
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1' -keyout $demoKey -out $demoCert
-uv run --locked uvicorn scripts.demo_llm_unavailable:app --port 8013 --ssl-keyfile $demoKey --ssl-certfile $demoCert
+uv run --locked uvicorn scripts.demo_llm_unavailable:app --port 8013 --no-access-log --ssl-keyfile $demoKey --ssl-certfile $demoCert
 ~~~
 
 В отдельном терминале с настроенными демо-кодами запустите API. Сертификат задаётся только для этого процесса.
@@ -64,7 +64,7 @@ $env:SSL_CERT_FILE = Join-Path ([IO.Path]::GetTempPath()) 'ai-kuznica-demo-tls/d
 $env:LLM_BASE_URL = 'https://127.0.0.1:8013/v1'
 $env:LLM_MODEL = 'unavailable'
 $env:LLM_API_KEY = 'local-stub'
-uv run --locked uvicorn ai_kuznica.bootstrap:app --port 8012
+uv run --locked uvicorn ai_kuznica.bootstrap:app --port 8012 --no-access-log
 ~~~
 
 Из терминала с демо-кодами запустите проверку. В логе заглушки появится ответ `503` на запрос Chat Completions. Чат покажет цитату из Р-18 после этапа генерации.

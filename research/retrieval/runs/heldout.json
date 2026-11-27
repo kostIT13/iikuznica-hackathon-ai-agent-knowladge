@@ -1,4 +1,7 @@
 {
+  "run_started_at_utc": "2026-11-27T13:33:03.605906+00:00",
+  "git_commit": "e2ae94f957dcc06949503aa89803057dd0393bb2",
+  "git_worktree_dirty": true,
   "split": "heldout",
   "embedding_model": "BAAI/bge-m3",
   "embedding_revision": "5617a9f61b028005a4858fdac845db406aefb181",
@@ -9,8 +12,8 @@
     "heldout": 100
   },
   "embedding": {
-    "first_encode_ms": 14592.68,
-    "remaining_batches_ms": 12633.12,
+    "first_encode_ms": 25154.8,
+    "remaining_batches_ms": 11064.7,
     "queries": 100
   },
   "top_k": 10,
@@ -27,8 +30,8 @@
       "restricted_source_leak_rate": 0,
       "latency_ms": {
         "samples": 100,
-        "p50": 6.69,
-        "p95": 18.43
+        "p50": 7.46,
+        "p95": 29.59
       },
       "categories": {
         "conflicting_sources": {
@@ -80,42 +83,42 @@
     "dense": {
       "queries": 100,
       "answerable_queries": 80,
-      "recall_at_5": 0.6188,
-      "recall_at_10": 0.7,
-      "mrr_at_10": 0.5563,
+      "recall_at_5": 0.6,
+      "recall_at_10": 0.725,
+      "mrr_at_10": 0.5189,
       "required_citation_coverage": 0.7,
-      "multi_evidence_complete_rate": 0.6667,
+      "multi_evidence_complete_rate": 0.6333,
       "no_answer_empty_rate": 0,
       "restricted_source_leak_rate": 0,
       "latency_ms": {
         "samples": 100,
-        "p50": 334.7,
-        "p95": 371.9
+        "p50": 360.63,
+        "p95": 443.07
       },
       "categories": {
         "conflicting_sources": {
           "queries": 20,
-          "recall_at_10": 1.0,
-          "mrr_at_10": 1.0,
-          "required_citation_coverage": 1.0
+          "recall_at_10": 0.95,
+          "mrr_at_10": 0.835,
+          "required_citation_coverage": 0.95
         },
         "date_edition": {
           "queries": 10,
           "recall_at_10": 1.0,
-          "mrr_at_10": 0.8167,
+          "mrr_at_10": 0.95,
           "required_citation_coverage": 1.0
         },
         "exact_number": {
           "queries": 20,
-          "recall_at_10": 0.6,
-          "mrr_at_10": 0.261,
-          "required_citation_coverage": 0.6
+          "recall_at_10": 0.8,
+          "mrr_at_10": 0.3636,
+          "required_citation_coverage": 0.8
         },
         "multi_evidence": {
           "queries": 10,
-          "recall_at_10": 0.1,
-          "mrr_at_10": 0.0444,
-          "required_citation_coverage": 0.1
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
         },
         "no_answer": {
           "queries": 10,
@@ -124,7 +127,7 @@
         "paraphrase": {
           "queries": 10,
           "recall_at_10": 0.3,
-          "mrr_at_10": 0.0676,
+          "mrr_at_10": 0.0556,
           "required_citation_coverage": 0.3
         },
         "restricted_access": {
@@ -134,7 +137,7 @@
         "signatory": {
           "queries": 10,
           "recall_at_10": 1.0,
-          "mrr_at_10": 1.0,
+          "mrr_at_10": 0.7486,
           "required_citation_coverage": 1.0
         }
       }
@@ -142,36 +145,36 @@
     "sparse": {
       "queries": 100,
       "answerable_queries": 80,
-      "recall_at_5": 0.4625,
-      "recall_at_10": 0.5312,
-      "mrr_at_10": 0.4344,
-      "required_citation_coverage": 0.5545,
-      "multi_evidence_complete_rate": 0.6,
+      "recall_at_5": 0.6125,
+      "recall_at_10": 0.7188,
+      "mrr_at_10": 0.5383,
+      "required_citation_coverage": 0.7,
+      "multi_evidence_complete_rate": 0.6333,
       "no_answer_empty_rate": 0,
       "restricted_source_leak_rate": 0,
       "latency_ms": {
         "samples": 100,
-        "p50": 346.02,
-        "p95": 428.95
+        "p50": 376.44,
+        "p95": 461.84
       },
       "categories": {
         "conflicting_sources": {
           "queries": 20,
-          "recall_at_10": 0.925,
-          "mrr_at_10": 0.905,
-          "required_citation_coverage": 0.925
+          "recall_at_10": 0.975,
+          "mrr_at_10": 0.79,
+          "required_citation_coverage": 0.975
         },
         "date_edition": {
           "queries": 10,
-          "recall_at_10": 0.2,
-          "mrr_at_10": 0.0236,
-          "required_citation_coverage": 0.2
+          "recall_at_10": 0.3,
+          "mrr_at_10": 0.1243,
+          "required_citation_coverage": 0.3
         },
         "exact_number": {
           "queries": 20,
-          "recall_at_10": 0.6,
-          "mrr_at_10": 0.321,
-          "required_citation_coverage": 0.6
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.753,
+          "required_citation_coverage": 1.0
         },
         "multi_evidence": {
           "queries": 10,
@@ -185,9 +188,9 @@
         },
         "paraphrase": {
           "queries": 10,
-          "recall_at_10": 0.0,
-          "mrr_at_10": 0.0,
-          "required_citation_coverage": 0.0
+          "recall_at_10": 0.5,
+          "mrr_at_10": 0.0958,
+          "required_citation_coverage": 0.5
         },
         "restricted_access": {
           "queries": 10,
@@ -204,42 +207,42 @@
     "rrf": {
       "queries": 100,
       "answerable_queries": 80,
-      "recall_at_5": 0.6062,
-      "recall_at_10": 0.6937,
-      "mrr_at_10": 0.5383,
-      "required_citation_coverage": 0.6909,
-      "multi_evidence_complete_rate": 0.6667,
+      "recall_at_5": 0.7063,
+      "recall_at_10": 0.7937,
+      "mrr_at_10": 0.5694,
+      "required_citation_coverage": 0.7545,
+      "multi_evidence_complete_rate": 0.6333,
       "no_answer_empty_rate": 0,
       "restricted_source_leak_rate": 0,
       "latency_ms": {
         "samples": 100,
-        "p50": 363.35,
-        "p95": 408.65
+        "p50": 365.67,
+        "p95": 466.62
       },
       "categories": {
         "conflicting_sources": {
           "queries": 20,
-          "recall_at_10": 1.0,
-          "mrr_at_10": 0.95,
-          "required_citation_coverage": 1.0
+          "recall_at_10": 0.975,
+          "mrr_at_10": 0.8556,
+          "required_citation_coverage": 0.975
         },
         "date_edition": {
           "queries": 10,
-          "recall_at_10": 0.9,
-          "mrr_at_10": 0.7167,
-          "required_citation_coverage": 0.9
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.6667,
+          "required_citation_coverage": 1.0
         },
         "exact_number": {
           "queries": 20,
-          "recall_at_10": 0.65,
-          "mrr_at_10": 0.3128,
-          "required_citation_coverage": 0.65
+          "recall_at_10": 1.0,
+          "mrr_at_10": 0.5889,
+          "required_citation_coverage": 1.0
         },
         "multi_evidence": {
           "queries": 10,
-          "recall_at_10": 0.05,
-          "mrr_at_10": 0.02,
-          "required_citation_coverage": 0.05
+          "recall_at_10": 0.0,
+          "mrr_at_10": 0.0,
+          "required_citation_coverage": 0.0
         },
         "no_answer": {
           "queries": 10,
@@ -247,9 +250,9 @@
         },
         "paraphrase": {
           "queries": 10,
-          "recall_at_10": 0.3,
-          "mrr_at_10": 0.0443,
-          "required_citation_coverage": 0.3
+          "recall_at_10": 0.4,
+          "mrr_at_10": 0.0493,
+          "required_citation_coverage": 0.4
         },
         "restricted_access": {
           "queries": 10,
@@ -258,7 +261,7 @@
         "signatory": {
           "queries": 10,
           "recall_at_10": 1.0,
-          "mrr_at_10": 1.0,
+          "mrr_at_10": 0.95,
           "required_citation_coverage": 1.0
         }
       }
@@ -267,5 +270,14 @@
   "signatory_accuracy": {
     "queries": 10,
     "accuracy": 1
-  }
+  },
+  "report_path": "research/retrieval/runs/retrieval-heldout-20261127T2032+0700.json",
+  "index_chunking_versions": [
+    3
+  ],
+  "runtime": {
+    "torch_threads": 8,
+    "inference_batch_size": 8
+  },
+  "runtime_metadata_note": "Recorded post-run: the evaluation environment defaulted to 8 Torch threads and BgeM3Encoder defaults to inference batch size 8."
 }

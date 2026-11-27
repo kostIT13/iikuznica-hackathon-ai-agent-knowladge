@@ -80,7 +80,7 @@ API также принимает активный непрозрачный sess
 ~~~sh
 uv sync --locked --extra retrieval
 uv run --locked --extra retrieval python -m ai_kuznica.ingestion fixtures/demo/manifest.yaml --index
-uv run --locked --extra retrieval uvicorn ai_kuznica.bootstrap:app
+uv run --locked --extra retrieval uvicorn ai_kuznica.bootstrap:app --no-access-log
 ~~~
 
 Индекс использует UUID фрагмента и ID редакции. Текст цитат и права остаются в PostgreSQL. Смена значения `BGE_M3_MODEL` требует индексации тем же значением. Если Qdrant недоступен, поиск выдаёт доступные точные совпадения при их наличии. [Гибридные запросы Qdrant](https://qdrant.tech/documentation/search/hybrid-queries/), [BGE-M3](https://huggingface.co/BAAI/bge-m3)

@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-27",
+  "status": "rebaselined",
+  "reason": "Previous retrieval baselines predated structured parent/child chunking and omitted index chunking version. Current evaluation uses a freshly indexed chunking-v3 corpus.",
+  "historical_reports": [
+    "baseline-pre-structured-chunking.json",
+    "heldout-pre-structured-chunking.json",
+    "tune-pre-structured-chunking.json"
+  ],
+  "current_reports": [
+    "retrieval-quality-20261127T2027+0700.json",
+    "retrieval-heldout-20261127T2032+0700.json",
+    "retrieval-tune-20261127T1404Z.json"
+  ],
+  "current_index_chunking_versions": [
+    3
+  ],
+  "historical_chunking_version": 1,
+  "historical_version_note": "Inferred from repository history: prior baseline was introduced before commit dadfb71 added structured chunks; the prior document version schema defaulted chunking_version to 1.",
+  "quality_regression_checker": "Now compares index_chunking_versions along with the corpus/model/split fields."
+}
