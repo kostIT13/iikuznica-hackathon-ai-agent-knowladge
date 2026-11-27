@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Literal, TypedDict
+from typing import Callable, Literal, TypedDict
 from uuid import UUID
 
 from sqlalchemy import Connection
@@ -29,6 +29,7 @@ class WorkflowInput:
 class WorkflowContext:
     connection: Connection
     profile: Profile
+    on_stage: Callable[[Stage], None] | None = None
 
 
 @dataclass(frozen=True)

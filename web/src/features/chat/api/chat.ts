@@ -53,7 +53,15 @@ export async function sendChat(
         }
         return event.result;
       }
-      if (event.type === "error") throw new ApiError(0, event.error.code, event.error.message);
+      if (event.type === "error") {
+        const status = event.error.code === "RUN_IN_PROGRESS" || event.error.code === "RUN_CANCELLED"
+          || event.error.code === "IDEMPOTENCY_CONFLICT" || event.error.code === "STALE_CLARIFICATION"
+          ? 409
+          : event.error.code === "NOT_FOUND" ? 404
+          : event.error.code === "INVALID_REQUEST" ? 422
+          : 503;
+        throw new ApiError(status, event.error.code, event.error.message, event.run_id);
+      }
     }
     throw new Error("Incomplete event stream");
   } catch (error) {

@@ -1,8 +1,10 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from hashlib import sha256
-from typing import Literal
+from typing import Callable, Literal
 from uuid import UUID, uuid4
 
 import httpx
@@ -25,7 +27,7 @@ from ai_kuznica.agent.runs.application.lifecycle import (
     RunIdempotencyConflict,
     RunLifecycle,
 )
-from ai_kuznica.agent.runs.domain import RunState
+from ai_kuznica.agent.runs.domain import RunState, StartedRun
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
@@ -110,6 +112,28 @@ class RunSnapshot:
     error_code: str | None = None
 
 
+@contextmanager
+def _session_lock(connection: Connection, owner: str) -> Iterator[None]:
+    """Serialize one demo owner's turns without holding a DB transaction over LLM I/O."""
+    key = 1179347280
+    connection.execute(select(func.pg_advisory_lock(key, func.hashtext(owner))))
+    connection.commit()
+    try:
+        yield
+    except BaseException:
+        if connection.in_transaction():
+            connection.rollback()
+        raise
+    else:
+        if connection.in_transaction():
+            connection.commit()
+    finally:
+        if connection.in_transaction():
+            connection.rollback()
+        connection.execute(select(func.pg_advisory_unlock(key, func.hashtext(owner))))
+        connection.commit()
+
+
 class Chat:
     def __init__(
         self,
@@ -136,7 +160,18 @@ class Chat:
         conversation_id: UUID | None,
         message: Question | ClarificationAnswer,
         today: date,
+        on_stage: Callable[[Stage], None] | None = None,
     ) -> CompletedRun:
+        started = self.prepare(owner, client_message_id, conversation_id, message)
+        return self.execute(owner, client_message_id, message, today, started, on_stage)
+
+    def prepare(
+        self,
+        owner: Principal,
+        client_message_id: UUID,
+        conversation_id: UUID | None,
+        message: Question | ClarificationAnswer,
+    ) -> StartedRun:
         request_hash = sha256(
             f"{conversation_id}:{message.model_dump_json()}".encode()
         ).hexdigest()
@@ -151,7 +186,17 @@ class Chat:
             )
         except RunIdempotencyConflict:
             raise ChatError("IDEMPOTENCY_CONFLICT") from None
+        return started
 
+    def execute(
+        self,
+        owner: Principal,
+        client_message_id: UUID,
+        message: Question | ClarificationAnswer,
+        today: date,
+        started: StartedRun,
+        on_stage: Callable[[Stage], None] | None = None,
+    ) -> CompletedRun:
         record = started.record
         if not started.created:
             if record.status is RunState.COMPLETED and record.result is not None:
@@ -175,11 +220,11 @@ class Chat:
             run = self._submit(
                 owner,
                 client_message_id,
-                conversation_id,
+                record.conversation_id,
                 message,
                 today,
                 record.run_id,
-                request_hash,
+                on_stage,
             )
             if run is None:
                 self._run_lifecycle.fail(
@@ -209,17 +254,12 @@ class Chat:
         message: Question | ClarificationAnswer,
         today: date,
         run_id: UUID,
-        request_hash: str,
+        on_stage: Callable[[Stage], None] | None,
     ) -> CompletedRun | None:
-        with self._engine.begin() as connection:
-            # Serialize writes in a single demo session, including clarification consumption.
-            connection.execute(
-                select(
-                    func.pg_advisory_xact_lock(
-                        1179347280, func.hashtext(owner.session_id)
-                    )
-                )
-            )
+        with (
+            self._engine.connect() as connection,
+            _session_lock(connection, owner.session_id),
+        ):
             previous = None
             question = None
             process_scope = None
@@ -262,14 +302,16 @@ class Chat:
 
             text = message.text if isinstance(message, Question) else question or ""
             try:
-                verified = (
-                    self._quality_answers.find(
+                verified = None
+                if self._quality_answers is not None and isinstance(message, Question):
+                    if on_stage is not None:
+                        on_stage("routing")
+                        on_stage("retrieving")
+                    verified = self._quality_answers.find(
                         text, owner.profile, on_date, connection=connection
                     )
-                    if self._quality_answers is not None
-                    and isinstance(message, Question)
-                    else None
-                )
+                    if verified is not None and on_stage is not None:
+                        on_stage("checking_versions")
                 if verified is not None:
                     answer, citations = verified
                     decision = WorkflowResult(
@@ -286,6 +328,7 @@ class Chat:
                             WorkflowInput(text, on_date, entity, amount, process_scope),
                             connection,
                             owner.profile,
+                            on_stage,
                         )
                         sub_results = []
                     else:
@@ -316,6 +359,7 @@ class Chat:
                                 ),
                                 connection,
                                 owner.profile,
+                                on_stage,
                             )
                             outcomes.append((part, part_decision))
                             all_stages.extend(part_stages)

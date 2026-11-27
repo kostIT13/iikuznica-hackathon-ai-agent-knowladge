@@ -4,14 +4,20 @@ Date: 2026-11-27
 
 ## Current state
 
-`POST /api/v1/chat/stream` still calls `Chat.submit()` before returning a
-`StreamingResponse`. The agent, retrieval, and LLM work therefore finishes
-before the first SSE frame is sent. `_frames()` replays `run_started`, the
-stages collected after execution, and one terminal event. Aborting `fetch`
-stops the browser from reading; it does not cancel work already running in the
-API process. Migration `0020` and the lifecycle repository now persist
+`POST /api/v1/chat/stream` now prepares the durable run before opening the SSE
+response, then sends `run_started` before starting work in a worker thread.
+LangGraph emits `stage_changed` callbacks when routing, retrieval, version
+checks, and generation actually begin. A terminal `result` or safe `error`
+event is sent after the work finishes. The browser already consumes stage
+events. Aborting `fetch` still stops only the browser reader; it does not cancel
+the worker. Migration `0020` and the lifecycle repository persist
 `running`, `completed`, `failed`, and `cancelled` states. `GET /runs` returns
 the owner-scoped state and revalidates citations for completed results.
+
+External LLM calls release the active PostgreSQL transaction before waiting on
+the provider. The worker keeps a PostgreSQL session-level advisory lock for the
+owner so clarification and conversation turns remain serialized. The lock is
+released in a `finally` block when the worker completes or fails.
 
 This is a replayable SSE response, not live streaming. The implementation plan
 must treat the feature as a cross-module lifecycle change, not as a router-only
@@ -145,8 +151,9 @@ database lifecycle record is authoritative.
    compare-and-set are implemented. Unit and PostgreSQL integration coverage is
    added; deployment environments still need to apply the migration.
 3. **32.3 — live stage streaming:** create the run before work; make the SSE
-   producer asynchronous; emit actual stage starts; support disconnect cleanup
-   and status recovery. No answer deltas yet.
+   producer asynchronous; emit actual stage starts; and provide status recovery.
+   Implemented. Disconnect cancellation and answer deltas remain separate
+   substeps.
 4. **32.4 — cooperative cancellation:** cancel endpoint, disconnect-to-cancel
    flow, provider request cancellation, and deterministic completion/cancel
    race behavior.
