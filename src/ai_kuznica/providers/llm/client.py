@@ -51,49 +51,63 @@ class LlmClient:
         ] = "enable_thinking",
     ) -> StructuredCompletion[T]:
         base_url = self._settings.base_url
-        endpoint = base_url.copy_with(
-            path=f"{base_url.path.rstrip('/')}/chat/completions"
-        )
         started = perf_counter()
-        payload = {
-            "model": self._settings.model,
-            "messages": [
-                {"role": "system", "content": instructions},
-                {"role": "user", "content": user_input},
-            ],
-            "max_completion_tokens": max_completion_tokens,
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": output_type.__name__,
-                    "strict": True,
-                    "schema": output_type.model_json_schema(),
+        providers = [(base_url, self._settings.model, self._settings.api_key)]
+        if self._settings.fallback is not None:
+            fallback = self._settings.fallback
+            providers.append((fallback.base_url, fallback.model, fallback.api_key))
+        response: httpx.Response | None = None
+        for index, (provider_url, model, api_key) in enumerate(providers):
+            endpoint = provider_url.copy_with(
+                path=f"{provider_url.path.rstrip('/')}/chat/completions"
+            )
+            payload = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": instructions},
+                    {"role": "user", "content": user_input},
+                ],
+                "max_completion_tokens": max_completion_tokens,
+                "response_format": {
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": output_type.__name__,
+                        "strict": True,
+                        "schema": output_type.model_json_schema(),
+                    },
                 },
-            },
-        }
-        if enable_thinking is not None:
-            if thinking_parameter == "chat_template_kwargs":
-                payload["chat_template_kwargs"] = {
-                    "enable_thinking": enable_thinking
-                }
-            else:
-                payload["enable_thinking"] = enable_thinking
-        try:
-            async with asyncio.timeout(self._settings.timeout_seconds):
-                response = await self._http.post(
-                    endpoint,
-                    headers={"Authorization": f"Bearer {self._settings.api_key}"},
-                    json=payload,
-                    timeout=self._settings.timeout_seconds,
-                    follow_redirects=False,
-                )
-        except (TimeoutError, httpx.TimeoutException):
-            raise LlmError("timeout") from None
-        except httpx.RequestError:
-            raise LlmError("unavailable") from None
+            }
+            if enable_thinking is not None:
+                if thinking_parameter == "chat_template_kwargs":
+                    payload["chat_template_kwargs"] = {
+                        "enable_thinking": enable_thinking
+                    }
+                else:
+                    payload["enable_thinking"] = enable_thinking
+            provider_error = None
+            try:
+                async with asyncio.timeout(self._settings.timeout_seconds):
+                    response = await self._http.post(
+                        endpoint,
+                        headers={"Authorization": f"Bearer {api_key}"},
+                        json=payload,
+                        timeout=self._settings.timeout_seconds,
+                        follow_redirects=False,
+                    )
+            except (TimeoutError, httpx.TimeoutException):
+                provider_error = LlmError("timeout")
+            except httpx.RequestError:
+                provider_error = LlmError("unavailable")
+            if response is not None and not response.is_success:
+                provider_error = LlmError("http_error", response.status_code)
+            if provider_error is None:
+                break
+            if index + 1 < len(providers) and _is_transient(provider_error):
+                response = None
+                continue
+            raise provider_error from None
 
-        if not response.is_success:
-            raise LlmError("http_error", response.status_code)
+        assert response is not None
 
         try:
             completion = _Completion.model_validate_json(response.content)
@@ -129,6 +143,14 @@ class LlmClient:
             elapsed_ms=(perf_counter() - started) * 1000,
             usage=completion.usage,
         )
+
+
+def _is_transient(error: LlmError) -> bool:
+    return error.kind in {"timeout", "unavailable"} or (
+        error.kind == "http_error"
+        and error.status_code is not None
+        and (error.status_code == 429 or error.status_code >= 500)
+    )
 
 
 @asynccontextmanager
