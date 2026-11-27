@@ -17,8 +17,11 @@ BGE_FILES = (
 
 
 class BgeM3Encoder:
-    def __init__(self, model_id: str) -> None:
+    def __init__(self, model_id: str, *, inference_batch_size: int = 8) -> None:
+        if inference_batch_size < 1:
+            raise ValueError("inference_batch_size must be positive")
         self._model_id = model_id
+        self._inference_batch_size = inference_batch_size
         self._model = None
         self._lock = Lock()
 
@@ -48,7 +51,7 @@ class BgeM3Encoder:
                     )
                 output = self._model.encode(
                     texts,
-                    batch_size=8,
+                    batch_size=self._inference_batch_size,
                     max_length=2048,
                     return_dense=True,
                     return_sparse=True,

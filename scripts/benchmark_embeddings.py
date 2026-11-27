@@ -120,6 +120,12 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--model", default=os.getenv("BGE_M3_MODEL") or BGE_MODEL)
     parser.add_argument("--calls", type=int, default=20, help="Fixed calls per profile")
+    parser.add_argument(
+        "--inference-batch-size",
+        type=int,
+        default=8,
+        help="FlagEmbedding's internal encode batch size (production default: 8).",
+    )
     parser.add_argument("--batch-sizes", type=int, nargs="+", default=[1, 4, 8, 16])
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 2, 4, 8])
     parser.add_argument(
@@ -130,8 +136,8 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--output", help="Optional report path; defaults to research/.")
     args = parser.parse_args()
-    if args.calls < 1 or args.torch_threads < 1:
-        parser.error("--calls and --torch-threads must be positive")
+    if args.calls < 1 or args.torch_threads < 1 or args.inference_batch_size < 1:
+        parser.error("calls, thread count, and inference batch size must be positive")
     if any(value < 1 for value in [*args.batch_sizes, *args.concurrency]):
         parser.error("batch sizes and concurrency levels must be positive")
     return args
@@ -162,6 +168,7 @@ def main() -> int:
         "environment": collect_environment(),
         "protocol": {
             "calls_per_profile": args.calls,
+            "inference_batch_size": args.inference_batch_size,
             "external_batch_sizes": args.batch_sizes,
             "request_concurrency": args.concurrency,
             "torch_threads": args.torch_threads,
@@ -186,7 +193,9 @@ def main() -> int:
         return 2
 
     try:
-        encoder = BgeM3Encoder(model_path)
+        encoder = BgeM3Encoder(
+            model_path, inference_batch_size=args.inference_batch_size
+        )
         process = psutil.Process()
         cold_rss_before = process.memory_info().rss
         cold_cpu_before = process_time()
