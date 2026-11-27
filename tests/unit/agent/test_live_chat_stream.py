@@ -19,7 +19,9 @@ pytestmark = pytest.mark.unit
 
 
 class SlowChat:
-    def execute(self, owner, message_id, message, today, started, on_stage):
+    def execute(
+        self, owner, message_id, message, today, started, on_stage, on_answer_delta
+    ):
         time.sleep(0.05)
         on_stage("retrieving")
         time.sleep(0.1)

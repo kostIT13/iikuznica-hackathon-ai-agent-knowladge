@@ -22,9 +22,14 @@ the provider. The worker keeps a PostgreSQL session-level advisory lock for the
 owner so clarification and conversation turns remain serialized. The lock is
 released in a `finally` block when the worker completes or fails.
 
-Stage progress is now live, while the verified answer is still delivered
-atomically as the final result. This remains a cross-module lifecycle feature;
-it is not a router-only change.
+Stage progress is live. The generator now returns individually grounded claims;
+after all claims have passed quote checks, configured semantic review, and a
+fresh source-visibility check, the SSE producer sends one `answer_delta` per
+claim. The final result remains authoritative, and the web client verifies the
+joined delta text and citation IDs against it. The provider currently returns
+one complete structured response, so these safe deltas arrive after generation
+and verification rather than as model tokens are produced. This remains a
+cross-module lifecycle feature; it is not a router-only change.
 
 ## Goals and non-goals
 
@@ -107,8 +112,7 @@ Event progression:
 
 1. `run_started`
 2. zero or more `stage_changed` events as work actually starts
-3. zero or more validated `answer_delta` events, if claim-level streaming is
-   implemented
+3. zero or more validated `answer_delta` events for accepted generated claims
 4. exactly one terminal event: `result`, `error`, or `cancelled`
 
 No event after a terminal event is valid. On EOF without a terminal event, the
@@ -163,12 +167,15 @@ database lifecycle record is authoritative.
    and disconnect cleanup share an atomic lifecycle transition; a lightweight
    database watcher feeds the worker cancellation token for cross-process
    requests.
-5. **32.5 — verified answer deltas:** only after async structured generation,
-   incremental parsing, grounding, citation checks, and semantic review can
-   prove each emitted unit safe. Otherwise keep atomic verified final answer.
-6. **32.6 — React interaction and acceptance:** typed SSE state machine, live
-   progress, stop/retry/EOF recovery, desktop/mobile E2E, and privacy-safe
-   research report.
+5. **32.5 — verified answer deltas:** implemented as post-validation claim
+   events because the provider returns complete structured output. Each claim
+   is checked for grounding and exact quote support, included in required
+   semantic review, and withheld unless citations remain accessible at the
+   requested date. No raw provider tokens are exposed. The client checks the
+   reconstructed answer and citation set against the terminal result.
+6. **32.6 — React interaction and acceptance:** stop action and live display of
+   verified claims are wired; finish the typed event-state review, recovery and
+   terminal behavior audit, desktop/mobile acceptance, and privacy-safe report.
 
 ## Acceptance matrix
 

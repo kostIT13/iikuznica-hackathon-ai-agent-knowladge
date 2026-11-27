@@ -9,7 +9,7 @@ from langsmith import tracing_context
 from sqlalchemy import Connection
 
 from ai_kuznica.access.domain.models import Profile
-from ai_kuznica.agent.generation.answer import AnswerGenerator
+from ai_kuznica.agent.generation.answer import AnswerGenerator, VerifiedClaim
 from ai_kuznica.agent.graph.state import (
     Stage,
     State,
@@ -122,6 +122,7 @@ class ChatWorkflow:
         profile: Profile,
         on_stage: Callable[[Stage], None] | None = None,
         cancellation_token: CancellationToken | None = None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None = None,
     ) -> tuple[WorkflowResult, tuple[Stage, ...]]:
         # Graph nodes execute linearly, with no concurrent use of this transaction.
         # Keep LangGraph's automatic LangSmith export disabled: this app records
@@ -131,7 +132,11 @@ class ChatWorkflow:
                 lambda: self._graph.invoke(
                     {"question": question},
                     context=WorkflowContext(
-                        connection, profile, on_stage, cancellation_token
+                        connection,
+                        profile,
+                        on_stage,
+                        cancellation_token,
+                        on_answer_delta,
                     ),
                 )
             )
@@ -332,6 +337,11 @@ class ChatWorkflow:
         ):
             grounded = self._matches([after[key] for key in ids if key in after])
         else:
+            if runtime.context.on_answer_delta is not None:
+                for claim in draft.claims:
+                    if runtime.context.cancellation_token is not None:
+                        runtime.context.cancellation_token.checkpoint()
+                    runtime.context.on_answer_delta(claim)
             grounded = WorkflowResult(
                 "answered",
                 citations=tuple(after[key] for key in draft.citation_ids),

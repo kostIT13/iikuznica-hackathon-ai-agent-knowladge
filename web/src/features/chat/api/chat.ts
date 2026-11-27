@@ -8,6 +8,7 @@ type Failure = { code: string; message: string };
 type StreamEvent = Ids & { sequence: number } & (
   | { type: "run_started" }
   | { type: "stage_changed"; stage: Stage }
+  | { type: "answer_delta"; text: string; citation_ids: string[] }
   | { type: "result"; result: Result }
   | { type: "cancelled" }
   | { type: "error"; error: Failure }
@@ -22,6 +23,7 @@ export async function sendChat(
   signal: AbortSignal,
   onStage: (stage: Stage) => void,
   onRunStarted?: (run: Ids) => void,
+  onAnswerDelta?: (delta: { text: string; citation_ids: string[] }) => void,
 ): Promise<Result> {
   let run: Ids | undefined;
   try {
@@ -36,6 +38,8 @@ export async function sendChat(
     }
 
     let sequence = 0;
+    const answerDeltas: string[] = [];
+    const answerCitationIds = new Set<string>();
     for await (const frame of readSse(response.body)) {
       const event: StreamEvent = JSON.parse(frame.data);
       if (frame.event !== event.type || event.sequence !== ++sequence) {
@@ -50,12 +54,29 @@ export async function sendChat(
         throw new Error("Unknown run");
       }
       if (event.type === "stage_changed") onStage(event.stage);
+      if (event.type === "answer_delta") {
+        if (!event.text || event.citation_ids.length === 0) {
+          throw new Error("Unverified answer delta");
+        }
+        answerDeltas.push(event.text);
+        event.citation_ids.forEach((id) => answerCitationIds.add(id));
+        onAnswerDelta?.({ text: event.text, citation_ids: event.citation_ids });
+      }
       if (event.type === "cancelled") {
         throw new ApiError(409, "RUN_CANCELLED", "Выполнение остановлено.", event.run_id);
       }
       if (event.type === "result") {
         if (event.result.run_id !== run.run_id || event.result.conversation_id !== run.conversation_id) {
           throw new Error("Result belongs to another run");
+        }
+        if (answerDeltas.length > 0) {
+          if (event.result.status !== "answered" || answerDeltas.join(" ") !== event.result.answer.summary) {
+            throw new Error("Verified deltas differ from the final answer");
+          }
+          const finalCitationIds = new Set(event.result.citations.map((citation) => citation.chunk_id));
+          if ([...answerCitationIds].some((id) => !finalCitationIds.has(id))) {
+            throw new Error("Answer delta refers to a missing citation");
+          }
         }
         return event.result;
       }

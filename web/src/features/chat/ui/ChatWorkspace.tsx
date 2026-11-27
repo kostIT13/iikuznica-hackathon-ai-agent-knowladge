@@ -38,6 +38,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
   const [pending, setPending] = useState<Submission | null>(null);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
+  const [streamedAnswer, setStreamedAnswer] = useState("");
   const [problem, setProblem] = useState("");
   const [retry, setRetry] = useState<Submission | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -56,6 +57,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
     setPending(submission);
     setActiveRunId(null);
     setStage(null);
+    setStreamedAnswer("");
     setRetry(null);
     setProblem("");
     setSelection(null);
@@ -65,6 +67,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
         request.signal,
         setStage,
         (run) => setActiveRunId(run.run_id),
+        (delta) => setStreamedAnswer((current) => current ? `${current} ${delta.text}` : delta.text),
       );
       if (request.signal.aborted) return;
       if (
@@ -76,7 +79,8 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
           conversation_id: result.conversation_id,
           clarification_id: result.clarification.id,
           value: submission.question.clarificationValue,
-        }, request.signal, setStage, (run) => setActiveRunId(run.run_id));
+        }, request.signal, setStage, (run) => setActiveRunId(run.run_id),
+        (delta) => setStreamedAnswer((current) => current ? `${current} ${delta.text}` : delta.text));
       }
       if (request.signal.aborted) return;
       setProblem("");
@@ -103,6 +107,7 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
       setPending(null);
       setActiveRunId(null);
       setStage(null);
+      setStreamedAnswer("");
     }
   }
 
@@ -203,7 +208,14 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
           {pending && (
             <div className="turn">
               <p className="question-bubble">{pending.text}</p>
-              <p className="muted" role="status">{stage ? STAGES[stage] : "Отправляем запрос…"}</p>
+              {streamedAnswer ? (
+                <>
+                  <p className="muted" role="status">Проверенные части ответа</p>
+                  <p className="answer-text" aria-live="polite">{streamedAnswer}</p>
+                </>
+              ) : (
+                <p className="muted" role="status">{stage ? STAGES[stage] : "Отправляем запрос…"}</p>
+              )}
             </div>
           )}
         </div>

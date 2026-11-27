@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.access.domain.models import Principal
 from ai_kuznica.agent.composite.decompose import decompose_question
+from ai_kuznica.agent.generation.answer import VerifiedClaim
 from ai_kuznica.agent.graph.state import RunStatus, Stage, WorkflowInput, WorkflowResult
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.persistence.schema import failures, runs
@@ -169,9 +170,18 @@ class Chat:
         message: Question | ClarificationAnswer,
         today: date,
         on_stage: Callable[[Stage], None] | None = None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None = None,
     ) -> CompletedRun:
         started = self.prepare(owner, client_message_id, conversation_id, message)
-        return self.execute(owner, client_message_id, message, today, started, on_stage)
+        return self.execute(
+            owner,
+            client_message_id,
+            message,
+            today,
+            started,
+            on_stage,
+            on_answer_delta,
+        )
 
     def prepare(
         self,
@@ -209,6 +219,7 @@ class Chat:
         today: date,
         started: StartedRun,
         on_stage: Callable[[Stage], None] | None = None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None = None,
     ) -> CompletedRun:
         record = started.record
         if not started.created:
@@ -251,6 +262,7 @@ class Chat:
                 today,
                 record.run_id,
                 on_stage,
+                on_answer_delta,
                 token,
             )
             if run is None:
@@ -290,6 +302,7 @@ class Chat:
         today: date,
         run_id: UUID,
         on_stage: Callable[[Stage], None] | None,
+        on_answer_delta: Callable[[VerifiedClaim], None] | None,
         cancellation_token: CancellationToken,
     ) -> CompletedRun | None:
         def report_stage(stage: Stage) -> None:
@@ -371,6 +384,7 @@ class Chat:
                             owner.profile,
                             report_stage,
                             cancellation_token,
+                            on_answer_delta,
                         )
                         sub_results = []
                     else:
@@ -403,6 +417,7 @@ class Chat:
                                 owner.profile,
                                 report_stage,
                                 cancellation_token,
+                                None,
                             )
                             outcomes.append((part, part_decision))
                             all_stages.extend(part_stages)

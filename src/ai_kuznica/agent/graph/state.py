@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import Connection
 
 from ai_kuznica.access.domain.models import Profile
+from ai_kuznica.agent.generation.answer import VerifiedClaim
 from ai_kuznica.agent.routing.intent import RoutedIntent
 from ai_kuznica.agent.runs.domain import CancellationToken
 from ai_kuznica.documents.domain.models import Citation
@@ -32,6 +33,7 @@ class WorkflowContext:
     profile: Profile
     on_stage: Callable[[Stage], None] | None = None
     cancellation_token: CancellationToken | None = None
+    on_answer_delta: Callable[[VerifiedClaim], None] | None = None
 
 
 @dataclass(frozen=True)

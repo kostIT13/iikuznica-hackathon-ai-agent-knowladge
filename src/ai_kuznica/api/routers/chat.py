@@ -237,6 +237,13 @@ async def _live_frames(
                 today,
                 started,
                 lambda stage: publish({"type": "stage_changed", "stage": stage}),
+                lambda claim: publish(
+                    {
+                        "type": "answer_delta",
+                        "text": claim.text,
+                        "citation_ids": [str(item) for item in claim.citation_ids],
+                    }
+                ),
             )
             publish({"type": "result", "result": _render(result, today)})
         except ChatError as error:

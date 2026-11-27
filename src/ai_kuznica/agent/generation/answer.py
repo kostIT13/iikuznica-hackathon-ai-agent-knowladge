@@ -1,6 +1,6 @@
 import asyncio
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date
 from uuid import UUID
 
@@ -77,9 +77,16 @@ REVIEW_INSTRUCTIONS = (
 
 
 @dataclass(frozen=True)
+class VerifiedClaim:
+    text: str
+    citation_ids: tuple[UUID, ...]
+
+
+@dataclass(frozen=True)
 class GeneratedAnswer:
     summary: str
     citation_ids: tuple[UUID, ...]
+    claims: tuple[VerifiedClaim, ...] = field(default=(), compare=False)
 
 
 class AnswerGenerator:
@@ -127,7 +134,7 @@ class AnswerGenerator:
             return None
         review_claims: list[tuple[Claim, list[str]]] = []
         citation_ids: dict[UUID, None] = {}
-        statements = []
+        verified_claims = []
         for claim in draft.claims:
             text = claim.text.strip()
             if (
@@ -141,11 +148,12 @@ class AnswerGenerator:
                 return None
             if self._settings.claim_review_enabled and requires_semantic_review(text):
                 review_claims.append((claim, claim.source_ids))
-            statements.append(text)
-            citation_ids.update(
+            claim_citations = tuple(
                 dict.fromkeys(sources[key].chunk_id for key in claim.source_ids)
             )
-        summary = " ".join(statements)
+            citation_ids.update(dict.fromkeys(claim_citations))
+            verified_claims.append(VerifiedClaim(text, claim_citations))
+        summary = " ".join(claim.text for claim in verified_claims)
         if len(summary) > 4000:
             return None
         if review_claims:
@@ -159,7 +167,7 @@ class AnswerGenerator:
                 list(review_result.decisions), len(review_claims)
             ):
                 return None
-        return GeneratedAnswer(summary, tuple(citation_ids))
+        return GeneratedAnswer(summary, tuple(citation_ids), tuple(verified_claims))
 
     async def _complete(
         self, request: str, cancellation_token: CancellationToken | None
