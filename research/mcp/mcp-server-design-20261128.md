@@ -42,8 +42,12 @@ References checked on 2026-11-28:
 - `find_signatory` delegates to the deterministic signatory resolver and
   returns its supporting citations.
 
-The MCP session exchange and server adapter are implemented. Remaining work is
-runtime interoperability smoke with an MCP client, ACL scenarios for employee
-and specialist profiles, error/latency behavior, and deployment documentation
-for a non-local endpoint. Do not mark the overall MCP plan item complete until
-those checks are recorded.
+The MCP session exchange and server adapter are implemented. The local MCP
+client smoke passed all 13 checks, including discovery, tool schemas, visible
+search, specialist-only edition and citation access, employee denial, signatory
+tool execution, and missing/invalid/expired/revoked bearer tokens. The
+redacted run record is
+[`runs/mcp-smoke-20261128.json`](runs/mcp-smoke-20261128.json); the executable
+scenario is [`evaluate_mcp_smoke.py`](evaluate_mcp_smoke.py). Remaining work is
+public endpoint/deployment hardening and external-client compatibility; the
+local full UI and remote hosted endpoint were not exercised.

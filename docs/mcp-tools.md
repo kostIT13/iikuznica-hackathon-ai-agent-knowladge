@@ -47,3 +47,13 @@ metadata publication or arbitrary SQL tools over MCP.
 
 For Docker Compose deployments, connect to the API service over the Compose
 network using `http://api:8000/mcp`; for clients on the host, use port 8000.
+
+## Local verification
+
+The synthetic local MCP client smoke discovered exactly the four documented
+tools and called search, edition, citation and signatory operations. The
+specialist could read the specialist-only P-07 edition and its citation; the
+employee received `not_found` for both lookups. Missing, invalid, expired and
+revoked bearer tokens were rejected. All 13 checks passed; the report records
+only booleans and counts, without tokens or document excerpts:
+[`MCP smoke run`](../research/mcp/runs/mcp-smoke-20261128.json).
