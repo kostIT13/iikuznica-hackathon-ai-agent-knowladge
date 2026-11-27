@@ -14,13 +14,19 @@ class ErrorDetails(BaseModel):
 
 class ErrorResponse(BaseModel):
     error: ErrorDetails
+    run_id: str | None = None
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
+    def __init__(
+        self, status: int, code: str, message: str, run_id: str | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
-        self.payload = ErrorResponse(error=ErrorDetails(code=code, message=message))
+        self.payload = ErrorResponse(
+            error=ErrorDetails(code=code, message=message), run_id=run_id
+        )
+        self.run_id = run_id
 
 
 def not_found() -> ApiError:
@@ -39,7 +45,7 @@ def register_api_errors(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def handle_error(_: Request, error: ApiError) -> JSONResponse:
         return JSONResponse(
-            error.payload.model_dump(),
+            error.payload.model_dump(exclude_none=True),
             status_code=error.status,
             headers={"Cache-Control": "no-store"},
         )
@@ -69,5 +75,16 @@ def register_api_errors(app: FastAPI) -> None:
             "STALE_CLARIFICATION": (409, "Это уточнение больше не актуально."),
             "INVALID_REQUEST": (422, "Введите корректную сумму в рублях."),
             "SERVICE_UNAVAILABLE": (503, "Поиск временно недоступен."),
+            "RUN_IN_PROGRESS": (409, "Запрос ещё выполняется."),
+            "RUN_FAILED": (503, "Не удалось выполнить запрос."),
+            "RUN_CANCELLED": (409, "Выполнение запроса остановлено."),
         }[error.code]
-        return await handle_error(request, ApiError(status, error.code, message))
+        return await handle_error(
+            request,
+            ApiError(
+                status,
+                error.code,
+                message,
+                str(error.run_id) if error.run_id else None,
+            ),
+        )

@@ -21,6 +21,11 @@ from ai_kuznica.agent.routing.signatory_input import (
     clarification_amount,
     question_entity,
 )
+from ai_kuznica.agent.runs.application.lifecycle import (
+    RunIdempotencyConflict,
+    RunLifecycle,
+)
+from ai_kuznica.agent.runs.domain import RunState
 from ai_kuznica.documents.adapters.postgres.registry import DocumentRegistry
 from ai_kuznica.documents.domain.models import Citation
 from ai_kuznica.feedback.contracts import Vote
@@ -39,9 +44,14 @@ class ChatError(Exception):
             "STALE_CLARIFICATION",
             "INVALID_REQUEST",
             "SERVICE_UNAVAILABLE",
+            "RUN_IN_PROGRESS",
+            "RUN_FAILED",
+            "RUN_CANCELLED",
         ],
+        run_id: UUID | None = None,
     ) -> None:
         self.code = code
+        self.run_id = run_id
         super().__init__(code)
 
 
@@ -91,6 +101,15 @@ class CompletedRun:
     stages: tuple[Stage, ...] = ()
 
 
+@dataclass(frozen=True)
+class RunSnapshot:
+    run_id: UUID
+    conversation_id: UUID
+    status: RunState
+    result: CompletedRun | None = None
+    error_code: str | None = None
+
+
 class Chat:
     def __init__(
         self,
@@ -99,12 +118,16 @@ class Chat:
         workflow: ChatWorkflow,
         quality_issues: CaptureQualityIssue | None = None,
         quality_answers: QualityAnswers | None = None,
+        run_lifecycle: RunLifecycle | None = None,
     ) -> None:
         self._engine = engine
         self._registry = registry
         self._workflow = workflow
         self._quality_issues = quality_issues
         self._quality_answers = quality_answers
+        if run_lifecycle is None:
+            raise ValueError("run_lifecycle service must be provided")
+        self._run_lifecycle = run_lifecycle
 
     def submit(
         self,
@@ -114,10 +137,69 @@ class Chat:
         message: Question | ClarificationAnswer,
         today: date,
     ) -> CompletedRun:
-        run = self._submit(owner, client_message_id, conversation_id, message, today)
-        if run is None:
-            raise ChatError("SERVICE_UNAVAILABLE")
-        return run
+        request_hash = sha256(
+            f"{conversation_id}:{message.model_dump_json()}".encode()
+        ).hexdigest()
+        conversation_id = conversation_id or uuid4()
+        try:
+            started = self._run_lifecycle.start(
+                owner=owner.session_id,
+                client_message_id=client_message_id,
+                conversation_id=conversation_id,
+                request_hash=request_hash,
+                question=message.text if isinstance(message, Question) else None,
+            )
+        except RunIdempotencyConflict:
+            raise ChatError("IDEMPOTENCY_CONFLICT") from None
+
+        record = started.record
+        if not started.created:
+            if record.status is RunState.COMPLETED and record.result is not None:
+                with self._engine.connect() as connection:
+                    return self._restore(connection, owner, record.result)
+            if record.status is RunState.RUNNING:
+                raise ChatError("RUN_IN_PROGRESS", record.run_id)
+            if record.status is RunState.CANCELLED:
+                raise ChatError("RUN_CANCELLED", record.run_id)
+            if record.error_code in {
+                "NOT_FOUND",
+                "IDEMPOTENCY_CONFLICT",
+                "STALE_CLARIFICATION",
+                "INVALID_REQUEST",
+                "SERVICE_UNAVAILABLE",
+            }:
+                raise ChatError(record.error_code, record.run_id)
+            raise ChatError("RUN_FAILED", record.run_id)
+
+        try:
+            run = self._submit(
+                owner,
+                client_message_id,
+                conversation_id,
+                message,
+                today,
+                record.run_id,
+                request_hash,
+            )
+            if run is None:
+                self._run_lifecycle.fail(
+                    owner.session_id, record.run_id, "SERVICE_UNAVAILABLE"
+                )
+                raise ChatError("SERVICE_UNAVAILABLE")
+            final = self._run_lifecycle.complete(
+                owner.session_id,
+                record.run_id,
+                run.result.model_dump(mode="json"),
+            )
+            if final is not None and final.status is RunState.CANCELLED:
+                raise ChatError("RUN_CANCELLED", record.run_id)
+            return run
+        except ChatError as error:
+            self._run_lifecycle.fail(owner.session_id, record.run_id, error.code)
+            raise
+        except Exception:
+            self._run_lifecycle.fail(owner.session_id, record.run_id, "INTERNAL_ERROR")
+            raise
 
     def _submit(
         self,
@@ -126,10 +208,9 @@ class Chat:
         conversation_id: UUID | None,
         message: Question | ClarificationAnswer,
         today: date,
+        run_id: UUID,
+        request_hash: str,
     ) -> CompletedRun | None:
-        request_hash = sha256(
-            f"{conversation_id}:{message.model_dump_json()}".encode()
-        ).hexdigest()
         with self._engine.begin() as connection:
             # Serialize writes in a single demo session, including clarification consumption.
             connection.execute(
@@ -139,17 +220,6 @@ class Chat:
                     )
                 )
             )
-            existing = connection.execute(
-                select(runs.c.request_hash, runs.c.result).where(
-                    runs.c.owner == owner.session_id,
-                    runs.c.client_message_id == client_message_id,
-                )
-            ).one_or_none()
-            if existing is not None:
-                if request_hash != existing.request_hash:
-                    raise ChatError("IDEMPOTENCY_CONFLICT")
-                return self._restore(connection, owner, existing.result)
-
             previous = None
             question = None
             process_scope = None
@@ -159,6 +229,9 @@ class Chat:
                     .where(
                         runs.c.owner == owner.session_id,
                         runs.c.conversation_id == conversation_id,
+                        runs.c.id != run_id,
+                        runs.c.status == RunState.COMPLETED.value,
+                        runs.c.result.is_not(None),
                     )
                     .order_by(runs.c.created_at.desc(), runs.c.id.desc())
                     .limit(1)
@@ -278,8 +351,8 @@ class Chat:
                 )
                 return None
             result = RunResult(
-                run_id=uuid4(),
-                conversation_id=conversation_id or uuid4(),
+                run_id=run_id,
+                conversation_id=conversation_id,
                 as_of=on_date,
                 status=decision.status,
                 legal_entity=entity,
@@ -302,17 +375,22 @@ class Chat:
                 answer_mode=decision.answer_mode,
                 sub_results=sub_results if verified is None else [],
             )
-            connection.execute(
-                runs.insert().values(
-                    id=result.run_id,
-                    owner=owner.session_id,
-                    client_message_id=client_message_id,
-                    conversation_id=result.conversation_id,
-                    request_hash=request_hash,
+            completed = connection.execute(
+                update(runs)
+                .where(
+                    runs.c.id == run_id,
+                    runs.c.owner == owner.session_id,
+                    runs.c.status == RunState.RUNNING.value,
+                )
+                .values(
                     result=result.model_dump(mode="json"),
                     question=question,
+                    status=RunState.COMPLETED.value,
+                    finished_at=func.clock_timestamp(),
                 )
             )
+            if completed.rowcount != 1:
+                raise ChatError("RUN_CANCELLED", run_id)
             if self._quality_issues is not None:
                 result.escalated_for_review = self._quality_issues.after_run(
                     connection,
@@ -381,9 +459,21 @@ class Chat:
                 return match.model_copy(update={"citations": citations})
         return WorkflowResult("insufficient_evidence", citations=citations)
 
-    def get(self, owner: Principal, run_id: UUID) -> CompletedRun:
-        with self._engine.connect() as connection:
-            return self._get(connection, owner, run_id)
+    def get(self, owner: Principal, run_id: UUID) -> RunSnapshot:
+        record = self._run_lifecycle.get(owner.session_id, run_id)
+        if record is None:
+            raise ChatError("NOT_FOUND")
+        result = None
+        if record.status is RunState.COMPLETED and record.result is not None:
+            with self._engine.connect() as connection:
+                result = self._restore(connection, owner, record.result)
+        return RunSnapshot(
+            run_id=record.run_id,
+            conversation_id=record.conversation_id,
+            status=record.status,
+            result=result,
+            error_code=record.error_code,
+        )
 
     def rate(self, owner: Principal, run_id: UUID, vote: Vote) -> None:
         with self._engine.begin() as connection:

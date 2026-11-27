@@ -4,13 +4,14 @@ Date: 2026-11-27
 
 ## Current state
 
-`POST /api/v1/chat/stream` currently calls `Chat.submit()` before returning a
+`POST /api/v1/chat/stream` still calls `Chat.submit()` before returning a
 `StreamingResponse`. The agent, retrieval, and LLM work therefore finishes
 before the first SSE frame is sent. `_frames()` replays `run_started`, the
 stages collected after execution, and one terminal event. Aborting `fetch`
 stops the browser from reading; it does not cancel work already running in the
-API process. The API has no durable `running`, `failed`, or `cancelled` run
-state. `GET /api/v1/runs/{run_id}` only restores completed results.
+API process. Migration `0020` and the lifecycle repository now persist
+`running`, `completed`, `failed`, and `cancelled` states. `GET /runs` returns
+the owner-scoped state and revalidates citations for completed results.
 
 This is a replayable SSE response, not live streaming. The implementation plan
 must treat the feature as a cross-module lifecycle change, not as a router-only
@@ -139,9 +140,10 @@ database lifecycle record is authoritative.
 1. **32.1 — contract and lifecycle design:** this document; reconcile API docs,
    domain statuses, migration strategy, cancellation race rules, and typed UI
    events. Done.
-2. **32.2 — persistent run lifecycle:** migration, repository/application
+2. **32.2 — persistent run lifecycle:** migration `0020`, repository/application
    operations, owner-scoped status lookup, idempotent start, and terminal
-   compare-and-set. Unit and PostgreSQL integration coverage.
+   compare-and-set are implemented. Unit and PostgreSQL integration coverage is
+   added; deployment environments still need to apply the migration.
 3. **32.3 — live stage streaming:** create the run before work; make the SSE
    producer asynchronous; emit actual stage starts; support disconnect cleanup
    and status recovery. No answer deltas yet.

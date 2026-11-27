@@ -12,6 +12,8 @@ from ai_kuznica.agent.application.chat import Chat
 from ai_kuznica.agent.generation.answer import AnswerGenerator
 from ai_kuznica.agent.graph.workflow import ChatWorkflow
 from ai_kuznica.agent.routing.intent import LlmIntentRouter
+from ai_kuznica.agent.runs.adapters.postgres.repository import PostgresRunRepository
+from ai_kuznica.agent.runs.application.lifecycle import RunLifecycle
 from ai_kuznica.api.errors import register_api_errors
 from ai_kuznica.api.routers.chat import create_chat_router
 from ai_kuznica.api.routers.contract_review import create_contract_review_router
@@ -136,6 +138,7 @@ def create_app(
         ),
         CaptureQualityIssue(quality_issue_store),
         quality_answers,
+        RunLifecycle(PostgresRunRepository(engine)),
     )
     app.include_router(create_chat_router(chat, sessions, timezone))
     app.include_router(create_contract_review_router(sessions, search, timezone))

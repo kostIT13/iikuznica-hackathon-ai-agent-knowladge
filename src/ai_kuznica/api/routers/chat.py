@@ -18,6 +18,7 @@ from ai_kuznica.agent.application.chat import (
     CompletedRun,
     Question,
 )
+from ai_kuznica.agent.runs.domain import RunState
 from ai_kuznica.api.dependencies import require_principal
 from ai_kuznica.api.errors import ErrorResponse
 from ai_kuznica.api.schemas.citations import render_citation
@@ -96,14 +97,21 @@ def create_chat_router(
     def status(
         run_id: UUID, principal: AuthenticatedPrincipal, response: Response
     ) -> dict:
-        run = chat.get(principal, run_id)
+        snapshot = chat.get(principal, run_id)
         response.headers["Cache-Control"] = "no-store"
-        return {
-            "run_id": str(run.result.run_id),
-            "conversation_id": str(run.result.conversation_id),
-            "status": "completed",
-            "result": _render(run, datetime.now(timezone).date()),
+        payload = {
+            "run_id": str(snapshot.run_id),
+            "conversation_id": str(snapshot.conversation_id),
+            "status": snapshot.status.value,
         }
+        if snapshot.status is RunState.COMPLETED and snapshot.result is not None:
+            payload["result"] = _render(snapshot.result, datetime.now(timezone).date())
+        elif snapshot.status is RunState.FAILED:
+            payload["error"] = {
+                "code": snapshot.error_code or "INTERNAL_ERROR",
+                "message": "Не удалось выполнить запрос.",
+            }
+        return payload
 
     return router
 
