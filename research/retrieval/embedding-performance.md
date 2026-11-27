@@ -62,6 +62,9 @@ uv run --locked --extra retrieval --extra benchmark python scripts/benchmark_emb
 
 ## Исторические точки сравнения
 
+Предварительный разбор совместимости альтернатив записан в
+[embedding runtime options](embedding-runtime-options-20261127.md).
+
 Последний сохранённый heldout retrieval baseline содержит 100 запросов: первый
 encode занял 14,592.68 ms, оставшиеся batch encode — 12,633.12 ms; RRF MRR@10 —
 0.5383, p95 поиска — 408.65 ms. В JSON нет сведений о CPU, RAM, Torch thread
