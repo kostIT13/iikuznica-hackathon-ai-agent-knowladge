@@ -42,15 +42,16 @@ PostgreSQL/Qdrant стенд. Production конфигурация не меня�
 cold load и per-profile RSS до/после/пик, p50/p95 задержки вызова и элемента,
 items/second, process CPU time и эквивалент занятых CPU-ядер. CPU thread count
 задаётся для всего отдельного процесса; каждый вариант thread count нужно
-запускать заново.
-Размеры в профиле — размер запроса к адаптеру; внутренний `batch_size=8` в
-FlagEmbedding остаётся неизменным и проверяется отдельно на следующем подшаге.
+запускать заново. `--batch-sizes` задаёт размер запроса к адаптеру,
+`--inference-batch-size` — внутренний batch FlagEmbedding. В приложении значение
+по умолчанию остаётся `8`; tuning параметр задаёт только в изолированном профиле.
 
 Команда после подготовки локального кэша:
 
 ```powershell
 uv run --locked --extra retrieval --extra benchmark python scripts/benchmark_embeddings.py `
-  --calls 20 --batch-sizes 1 4 8 16 --concurrency 1 2 4 8 --torch-threads 4
+  --calls 20 --batch-sizes 1 4 8 16 --concurrency 1 2 4 8 `
+  --torch-threads 4 --inference-batch-size 8
 ```
 
 `--calls` задаёт фиксированное число запросов для каждого профиля; оно не
@@ -148,6 +149,33 @@ benchmark был остановлен до завершения, и его ча�
 кандидат на повтор, не принятое production значение: cold load у него медленнее,
 а качество и более длинные серии ещё не проверены.
 
+## Internal inference batch разведка
+
+Для сравнения добавлен constructor-only `inference_batch_size` в `BgeM3Encoder`;
+значение приложения по умолчанию осталось 8. Измерялось в отдельных процессах:
+внешний query batch 8, Torch threads 8, три вызова на профиль.
+
+| Внутренний batch | Входов/с | p50 на 8-item вызов | Peak RSS |
+| ---: | ---: | ---: | ---: |
+| 1 | 1.97 | 4.06 с | 1.84 GiB |
+| 4 | 2.84 | 2.82 с | 1.86 GiB |
+| 8 | 2.48 | 3.21 с | 1.87 GiB |
+| 16 | 2.46 | 3.29 с | 1.87 GiB |
+
+Затем batch 4 и 8 повторены по 10 вызовов: batch 4 — **2.67 inputs/s**, p50
+**3.00 s**, p95 **3.26 s**; batch 8 — **2.46 inputs/s**, p50 **3.26 s**, p95
+**3.35 s**. Эти короткие синтетические серии дают batch 4 небольшое преимущество
+и почти одинаковый RSS. Отчёты: [batch 1](runs/embedding-performance-20261127T062909Z.json),
+[batch 4, initial](runs/embedding-performance-20261127T063011Z.json),
+[batch 8, initial](runs/embedding-performance-20261127T063110Z.json),
+[batch 16](runs/embedding-performance-20261127T063211Z.json),
+[batch 4, repeat](runs/embedding-performance-20261127T063346Z.json),
+[batch 8, repeat](runs/embedding-performance-20261127T063514Z.json).
+
+Batch 4 — кандидат для следующей quality-backed проверки, не принятое изменение.
+Batching на внешнем API уровне, latency отдельных запросов и результаты на
+heldout корпусе требуют отдельной проверки.
+
 ## Оставшиеся проверки
 
 1. Повторить heldout retrieval regression с зафиксированной BGE-M3 моделью и
@@ -156,8 +184,9 @@ benchmark был остановлен до завершения, и его ча�
    Engine pipe не появился; loopback ports 5432 и 6333 также не слушали. API/DB/Qdrant
    acceptance не выполнялся.
 3. Повторить thread count в новом прогоне с большим числом образцов и сменить
-   порядок профилей; отдельно измерить внутренний FlagEmbedding `batch_size` — в
-   текущем baseline он оставался равен 8.
+   порядок профилей. Внутренний FlagEmbedding batch 1/4/8/16 уже измерен
+   предварительно; результаты приведены ниже, batch 4 надо повторить на большем
+   числе вызовов после quality gate.
 4. Только после quality check решать, нужны ли dynamic batching, query cache,
    отдельный сервис или альтернативный runtime.
 
