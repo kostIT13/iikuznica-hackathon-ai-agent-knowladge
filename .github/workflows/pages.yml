@@ -29,7 +29,7 @@ jobs:
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir web build
         env:
-          VITE_BASE_PATH: /AI-kuznica-corp-docs/
+          VITE_BASE_PATH: /iikuznica-hackathon-ai-agent-knowladge/
           VITE_STATIC_DEMO: "true"
       - uses: actions/upload-pages-artifact@v4
         with:
