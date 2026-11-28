@@ -13,6 +13,7 @@ FROM nginx:alpine
 
 ENV API_UPSTREAM=api:8000
 ENV API_SCHEME=http
+ENV API_RESOLVER=127.0.0.11
 COPY web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
