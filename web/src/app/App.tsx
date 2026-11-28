@@ -17,6 +17,7 @@ type View = "chat" | "wizard" | "contract" | "metadata" | "processes" | "duplica
 type NavigationItem = { id: View; label: string; icon: string };
 
 const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник", specialist: "Специалист" };
+const staticDemo = import.meta.env.VITE_STATIC_DEMO === "true";
 const COMMON_ITEMS: NavigationItem[] = [
   { id: "chat", label: "Вопросы по документам", icon: "search" },
   { id: "wizard", label: "Мастер процесса", icon: "flow" },
@@ -91,7 +92,7 @@ export function App() {
             <span className="brand-copy"><strong>ИИ Кузница</strong><small>корпоративный помощник</small></span>
           </a>
           <div className="topbar-right">
-            <span className="environment-pill"><span />Демо-среда</span>
+            <span className="environment-pill"><span />{staticDemo ? "Статичный показ" : "Демо-среда"}</span>
             {profile && <div className="account">
               <span className="avatar" aria-hidden="true">{PROFILE_NAMES[profile].slice(0, 1)}</span>
               <span className="account-copy"><strong>{PROFILE_NAMES[profile]}</strong><small>Текущая сессия</small></span>
@@ -152,12 +153,14 @@ export function App() {
         </div>
       ) : (
         <main className="login-shell shell" id="main">
-          <div className="login-intro"><p className="eyebrow">Внутренние знания — в одном месте</p><h1>Найдите ответ.<br /><span>Проверьте источник.</span></h1><p>Помощник по корпоративным документам, процессам и договорным правилам.</p><div className="login-benefits"><span><b>01</b> Поиск по смыслу и точным реквизитам</span><span><b>02</b> Ответы с цитатами и датами редакций</span><span><b>03</b> Доступ с учётом роли пользователя</span></div></div>
+          <div className="login-intro"><p className="eyebrow">Внутренние знания — в одном месте</p><h1>Найдите ответ.<br /><span>Проверьте источник.</span></h1><p>Помощник по корпоративным документам, процессам и договорным правилам.</p>{staticDemo && <p className="static-demo-notice" role="status"><strong>Статическая версия фронтенда.</strong> Для входа и работы с запросами нужен backend, который на GitHub Pages не запущен.</p>}<div className="login-benefits"><span><b>01</b> Поиск по смыслу и точным реквизитам</span><span><b>02</b> Ответы с цитатами и датами редакций</span><span><b>03</b> Доступ с учётом роли пользователя</span></div></div>
           <div className="login-card-wrap">
             {expired && <p className="problem alert-banner" role="alert">Сессия истекла. Войдите снова.</p>}
             {logoutError && <p className="problem alert-banner" role="alert">{logoutError}</p>}
-            <DemoLogin onSignIn={(nextProfile) => { setExpired(false); setView("chat"); setProfile(nextProfile); }} />
-            <p className="login-caption">Доступ предоставляется организатором демо-стенда</p>
+            {staticDemo ? <section className="login panel" aria-labelledby="static-title"><h2 id="static-title">Интерактивный стенд пока не развёрнут</h2><p className="muted">Эта страница показывает интерфейс. Полный сценарий доступен при локальном запуске проекта вместе с FastAPI, PostgreSQL и Qdrant.</p></section> : <>
+              <DemoLogin onSignIn={(nextProfile) => { setExpired(false); setView("chat"); setProfile(nextProfile); }} />
+              <p className="login-caption">Доступ предоставляется организатором демо-стенда</p>
+            </>}
           </div>
           <div className="login-health"><ServiceHealth /></div>
         </main>

@@ -88,6 +88,7 @@ body {
 .page-heading p { max-width: 58rem; margin-top: 0.65rem; }
 .muted { color: var(--muted); line-height: 1.55; }
 .problem { color: var(--error); line-height: 1.5; }
+.static-demo-notice { margin-top: 1.25rem; padding: 0.9rem 1rem; border: 1px solid #c8d8ed; border-radius: 0.8rem; background: #f1f6fc; color: #284668; line-height: 1.55; }
 .shell > .problem { margin-bottom: 1rem; }
 
 .app-tabs {
