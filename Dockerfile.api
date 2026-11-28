@@ -13,7 +13,7 @@ COPY pyproject.toml uv.lock README.md alembic.ini ./
 COPY src ./src
 COPY migrations ./migrations
 
-RUN uv sync --locked --no-dev --extra document-parsing --no-cache
+RUN uv sync --locked --no-dev --no-cache
 
 COPY fixtures/demo ./fixtures/demo
 
