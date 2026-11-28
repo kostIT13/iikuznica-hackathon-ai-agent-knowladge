@@ -1,0 +1,24 @@
+flowchart LR
+  Employee[Сотрудник] --> Browser
+  Specialist[Специалист] --> Browser
+  MCPClient[MCP-клиент] -->|Bearer token / Streamable HTTP| MCP
+  Browser[React 19 + TypeScript SPA] -->|HTTP| Web[Nginx web container]
+  Web -->|/api и /health proxy| API[FastAPI API]
+  MCP --> API
+  API --> Routes[API routers и схемы]
+  Routes --> Access[Сессии и ACL]
+  Routes --> Agent[LangGraph agent]
+  Routes --> Reviews[Expert workflows]
+  Agent --> Processes[Правила и процессы]
+  Agent --> Search[Retrieval service]
+  Agent --> LLM[Внешний OpenAI-compatible API]
+  Search -->|Разрешённые редакции и цитаты| PG[(PostgreSQL 17)]
+  Search -->|Dense + sparse vectors| Qdrant[(Qdrant)]
+  Search --> BGE[BGE-M3 CPU encoder]
+  Ingestion[Импорт и индексация CLI] --> PG
+  Ingestion --> Qdrant
+  PG --> Files[Оригиналы в локальном каталоге]
+  API -. structured logs / metrics / safe traces .-> Obs[Observability overlay]
+  Obs --> Prom[Prometheus]
+  Obs --> Grafana[Grafana]
+  Obs --> Langfuse[Self-hosted Langfuse]

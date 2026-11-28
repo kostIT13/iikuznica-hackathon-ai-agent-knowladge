@@ -1,0 +1,15 @@
+flowchart TD
+  Manifest[manifest.yaml] --> Validate[Проверка схемы, путей, ID и ACL]
+  Source[Markdown / optional DOCX-PDF parser] --> Parse[Извлечение структуры и локаторов]
+  Validate --> Parse
+  Parse --> Chunk[Нормализация и chunking по пунктам]
+  Chunk --> Stable[Стабильные chunk IDs + SHA-256]
+  Stable --> PGWrite[Транзакционная публикация реестра, редакций, ACL и правил]
+  Stable --> Index{Опция --index}
+  Index -->|нет| PGWrite
+  Index -->|да| Embed[BGE-M3 dense и sparse embeddings]
+  Embed --> QWrite[Запись/обновление Qdrant projection]
+  QWrite --> Commit[Завершить публикацию после проверок]
+  PGWrite --> Canonical[(PostgreSQL canonical data)]
+  Commit --> Canonical
+  Canonical --> Query[Поиск повторно валидирует версии и доступ]

@@ -1,0 +1,30 @@
+sequenceDiagram
+  actor U as Пользователь
+  participant UI as React UI
+  participant API as FastAPI
+  participant G as LangGraph
+  participant PG as PostgreSQL
+  participant R as Retrieval / Qdrant
+  participant L as LLM API (optional)
+  U->>UI: Вопрос, профильная сессия, дата
+  UI->>API: POST /api/v1/chat/stream (SSE)
+  API->>PG: Проверить сессию и principal
+  API->>G: Запустить сценарий
+  G->>PG: Определить маршрут и разрешённую область
+  G->>R: Exact и/или hybrid retrieval
+  R->>PG: Ограничить версии ACL и датой
+  R->>Qdrant: Dense/sparse поиск по разрешённым version IDs
+  Qdrant-->>R: Ранжированные ID фрагментов
+  R->>PG: Повторно проверить и получить цитаты
+  PG-->>R: Дословные источники и метаданные
+  R-->>G: Доказательства
+  alt Данных достаточно и нужен связный ответ
+    G->>L: Вопрос и только разрешённые выдержки
+    L-->>G: Структурированный ответ
+    G->>PG: Проверить claim/citation grounding и актуальность
+  else Уточнение, конфликт или отказ модели
+    G->>G: Сформировать безопасный статус/уточнение/выдержки
+  end
+  G-->>API: События прогресса и проверенный итог
+  API-->>UI: SSE events и citations
+  UI-->>U: Ответ, статус и панели источников

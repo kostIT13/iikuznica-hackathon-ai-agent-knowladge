@@ -1,0 +1,26 @@
+flowchart LR
+  subgraph Main[Основной docker-compose.yml]
+    Web[Nginx + built React SPA]
+    API[FastAPI]
+    PG[(PostgreSQL volume)]
+    Q[(Qdrant volume)]
+    Web --> API
+    API --> PG
+    API --> Q
+  end
+  subgraph Overlay[Опциональный docker-compose.observability.yml]
+    LF[Langfuse web + worker]
+    LFDB[(Langfuse PostgreSQL)]
+    CH[(ClickHouse)]
+    Redis[(Redis)]
+    MinIO[(MinIO)]
+    Prom[Prometheus]
+    Graf[Grafana]
+    LF --> LFDB
+    LF --> CH
+    LF --> Redis
+    LF --> MinIO
+    Prom --> Graf
+  end
+  API -. metrics/traces .-> Prom
+  API -. optional sanitized tracing .-> LF
