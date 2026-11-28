@@ -54,6 +54,7 @@ test-results/
 blob-report/
 
 # Local databases, logs, and generated runtime files
+/tmp/
 *.db
 *.sqlite
 *.sqlite3

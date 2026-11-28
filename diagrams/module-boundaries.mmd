@@ -1,0 +1,11 @@
+flowchart TB
+  UI[web/src app + features] --> HTTP[api routers / schemas]
+  MCP[MCP tools] --> UseCases[Application use cases]
+  HTTP --> UseCases
+  UseCases --> Domain[Domain rules and typed contracts]
+  UseCases --> Ports[Ports / storage contracts]
+  Ports --> PGAdapters[PostgreSQL adapters]
+  Ports --> QAdapters[Qdrant and embedding adapters]
+  UseCases --> Providers[LLM provider adapter]
+  Agent[agent/graph LangGraph] --> UseCases
+  Agent --> Domain
