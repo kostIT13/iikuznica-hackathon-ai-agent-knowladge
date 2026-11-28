@@ -223,7 +223,10 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
               <div className="prompt-suggestions" aria-label="Примеры вопросов">
                 <button type="button" onClick={() => choosePrompt(EXAMPLE, "2026-11-15")}>Заполнить пример · подписант договора</button>
                 <button type="button" onClick={() => choosePrompt("Какая редакция регламента действовала на 15 ноября 2026 года?", "2026-11-15")}>Проверить редакцию на дату</button>
-                <button type="button" onClick={() => choosePrompt("Найди документы о порядке согласования договора")}>Найти документы по теме</button>
+                <button type="button" onClick={() => choosePrompt("Что делать при просрочке согласования?", "2026-11-15")}>Просрочка согласования · Р-28</button>
+                <button type="button" onClick={() => choosePrompt("Какой срок передачи проекта в архив по регламенту Р-33, пункт 2.2?", "2026-11-15")}>Срок передачи в архив · Р-33</button>
+                <button type="button" onClick={() => choosePrompt("Что нужно передать бухгалтерии для выставления счета по регламенту Р-25, пункт 2.4?", "2026-11-15")}>Документы для счета · Р-25</button>
+                <button type="button" onClick={() => choosePrompt("Что указано в пункте 4.2 регламента Р-12 об агентском договоре?", "2026-11-15")}>Пункт регламента · Р-12</button>
               </div>
             </div>
           )}
