@@ -48,7 +48,7 @@ function HealthStatus() {
       <p role="status">{summary}</p>
       {health && health !== "error" && <dl>
         <div><dt>PostgreSQL</dt><dd>{health.postgres === "ok" ? "Доступен" : "Недоступен"}</dd></div>
-        <div><dt>Qdrant</dt><dd>{health.qdrant === "ok" ? "Доступен" : "Недоступен"}</dd></div>
+        <div><dt>Qdrant</dt><dd>{health.qdrant === "ok" ? "Доступен" : health.qdrant === "disabled" ? "Отключён для демо" : "Недоступен"}</dd></div>
         <div><dt>BGE‑M3</dt><dd>{embeddingStatus[health.embeddings]}</dd></div>
       </dl>}
       <button type="button" className="secondary" disabled={!health} onClick={() => {
