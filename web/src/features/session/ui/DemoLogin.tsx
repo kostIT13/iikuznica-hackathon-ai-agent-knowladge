@@ -43,6 +43,15 @@ export function DemoLogin({ onSignIn }: { onSignIn: (profile: Profile) => void }
           onChange={(event) => setCode(event.target.value)}
           required maxLength={250} disabled={pending} autoComplete="off"
         />
+        <div className="demo-code-list" aria-label="Демо-коды для жюри">
+          <span>Коды для жюри — нажмите, чтобы подставить:</span>
+          <button type="button" className="demo-code-button" disabled={pending} aria-pressed={code === "demo-employee"} onClick={() => { setCode("demo-employee"); setProblem(""); }}>
+            <span>Сотрудник</span><code>demo-employee</code>
+          </button>
+          <button type="button" className="demo-code-button" disabled={pending} aria-pressed={code === "demo-specialist"} onClick={() => { setCode("demo-specialist"); setProblem(""); }}>
+            <span>Специалист</span><code>demo-specialist</code>
+          </button>
+        </div>
         {problem && <p className="problem" role="alert">{problem}</p>}
         <button type="submit" className="primary" disabled={pending}>
           {pending ? "Входим…" : "Войти"}
