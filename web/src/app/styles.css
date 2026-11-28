@@ -88,7 +88,13 @@ body {
 .page-heading p { max-width: 58rem; margin-top: 0.65rem; }
 .muted { color: var(--muted); line-height: 1.55; }
 .problem { color: var(--error); line-height: 1.5; }
-.static-demo-notice { margin-top: 1.25rem; padding: 0.9rem 1rem; border: 1px solid #c8d8ed; border-radius: 0.8rem; background: #f1f6fc; color: #284668; line-height: 1.55; }
+.jury-notice { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; margin-top: 1.25rem; padding: 1rem 1.2rem; border: 1px solid #e8d69a; border-radius: 0.9rem; background: #fff9e8; color: #594919; }
+.jury-notice > div { display: grid; gap: 0.25rem; }
+.jury-notice p { color: #6b5b32; font-size: 0.9rem; line-height: 1.5; }
+.jury-notice a, .static-demo-actions > a:not(.button) { color: var(--accent-strong); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.jury-notice a:hover, .static-demo-actions > a:not(.button):hover { text-decoration: underline; }
+.static-demo-actions { display: grid; justify-items: start; gap: 0.9rem; margin-top: 1.25rem; }
+.static-demo-actions .button { gap: 0.5rem; }
 .shell > .problem { margin-bottom: 1rem; }
 
 .app-tabs {
@@ -453,6 +459,10 @@ button:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
 .login-caption { color: var(--muted); font-size: 0.76rem; text-align: center; }
 .login-health { grid-column: 1 / -1; justify-self: end; }
 .login-health .health { margin: 0; }
+
+@media (max-width: 42rem) {
+  .jury-notice { align-items: flex-start; flex-direction: column; }
+}
 
 .chat-panel > h2 { padding: 1rem 1.2rem; }
 .chat-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line); }
