@@ -18,6 +18,8 @@ type NavigationItem = { id: View; label: string; icon: string };
 
 const PROFILE_NAMES: Record<Profile, string> = { employee: "Сотрудник", specialist: "Специалист" };
 const staticDemo = import.meta.env.VITE_STATIC_DEMO === "true";
+const DEMO_STAND_URL = "https://perceptive-learning-production-f9cef881.up.railway.app/";
+const LOCAL_RUN_URL = "https://github.com/kostIT13/AI-kuznica-corp-docs#локальный-запуск";
 const COMMON_ITEMS: NavigationItem[] = [
   { id: "chat", label: "Вопросы по документам", icon: "search" },
   { id: "wizard", label: "Мастер процесса", icon: "flow" },
@@ -102,6 +104,14 @@ export function App() {
         </div>
       </header>
 
+      {!staticDemo && <aside className="jury-notice shell" aria-label="Информация для жюри">
+        <div>
+          <strong>Информация для жюри</strong>
+          <p>В онлайн-стенде часть сценариев пока работает не полностью. Для более полного показа запустите проект локально — инструкция есть в README.</p>
+        </div>
+        <a href={LOCAL_RUN_URL} target="_blank" rel="noreferrer">Локальный запуск <span aria-hidden="true">↗</span></a>
+      </aside>}
+
       {profile ? (
         <div className="app-layout shell">
           <aside className="sidebar" aria-label="Навигация приложения">
@@ -153,11 +163,18 @@ export function App() {
         </div>
       ) : (
         <main className="login-shell shell" id="main">
-          <div className="login-intro"><p className="eyebrow">Внутренние знания — в одном месте</p><h1>Найдите ответ.<br /><span>Проверьте источник.</span></h1><p>Помощник по корпоративным документам, процессам и договорным правилам.</p>{staticDemo && <p className="static-demo-notice" role="status"><strong>Статическая версия фронтенда.</strong> Для входа и работы с запросами нужен backend, который на GitHub Pages не запущен.</p>}<div className="login-benefits"><span><b>01</b> Поиск по смыслу и точным реквизитам</span><span><b>02</b> Ответы с цитатами и датами редакций</span><span><b>03</b> Доступ с учётом роли пользователя</span></div></div>
+          <div className="login-intro"><p className="eyebrow">Внутренние знания — в одном месте</p><h1>Найдите ответ.<br /><span>Проверьте источник.</span></h1><p>Помощник по корпоративным документам, процессам и договорным правилам.</p><div className="login-benefits"><span><b>01</b> Поиск по смыслу и точным реквизитам</span><span><b>02</b> Ответы с цитатами и датами редакций</span><span><b>03</b> Доступ с учётом роли пользователя</span></div></div>
           <div className="login-card-wrap">
             {expired && <p className="problem alert-banner" role="alert">Сессия истекла. Войдите снова.</p>}
             {logoutError && <p className="problem alert-banner" role="alert">{logoutError}</p>}
-            {staticDemo ? <section className="login panel" aria-labelledby="static-title"><h2 id="static-title">Интерактивный стенд пока не развёрнут</h2><p className="muted">Эта страница показывает интерфейс. Полный сценарий доступен при локальном запуске проекта вместе с FastAPI, PostgreSQL и Qdrant.</p></section> : <>
+            {staticDemo ? <section className="login panel" aria-labelledby="static-title">
+              <h2 id="static-title">GitHub Pages: статическая версия</h2>
+              <p className="muted">На GitHub Pages backend не запущен, поэтому вход и запросы здесь недоступны. Онлайн-стенд работает частично; для более полного показа используйте локальный запуск проекта.</p>
+              <div className="static-demo-actions">
+                <a className="button primary" href={DEMO_STAND_URL} target="_blank" rel="noreferrer">Открыть онлайн-стенд <span aria-hidden="true">↗</span></a>
+                <a href={LOCAL_RUN_URL} target="_blank" rel="noreferrer">Инструкция по локальному запуску</a>
+              </div>
+            </section> : <>
               <DemoLogin onSignIn={(nextProfile) => { setExpired(false); setView("chat"); setProfile(nextProfile); }} />
               <p className="login-caption">Доступ предоставляется организатором демо-стенда</p>
             </>}
