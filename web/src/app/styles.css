@@ -229,6 +229,9 @@ blockquote { border-inline-start: 3px solid var(--accent); border-radius: 0 0.65
 .version-preview h4 { margin: 0; }
 .version-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .quality-issue { margin-bottom: 0.8rem; }
+.quality-issue-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.55rem; }
+.quality-repeat-count { padding: 0.2rem 0.55rem; border-radius: 999px; color: var(--accent-strong); background: #fff1f4; font-size: 0.72rem; font-weight: 700; }
+.quality-grouping-note { margin-top: -0.55rem; font-size: 0.78rem; }
 .quality-question { margin: 0; font-weight: 650; color: var(--navy); }
 .quality-evidence-search, .quality-answer-form { display: grid; gap: 0.7rem; }
 .quality-evidence-search label, .quality-answer-form > label { display: grid; gap: 0.35rem; }

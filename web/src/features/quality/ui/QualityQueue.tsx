@@ -58,18 +58,21 @@ export function QualityQueue({ onSessionExpired }: { onSessionExpired: () => voi
     </section>
   );
   if (!report) return <p className="muted" role="status">Загружаем очередь вопросов…</p>;
+  const groupedIssues = groupQualityIssues(report.issues);
 
   return (
     <section className="panel" aria-labelledby="quality-title">
       <h2 id="quality-title">Очередь вопросов без ответа</h2>
       <p className="muted">Ответ публикуется только с действующими цитатами, доступными выбранным профилям. Повторный точный вопрос получит эту проверенную формулировку.</p>
+      <p className="muted quality-grouping-note">Одинаковые вопросы с одной причиной сгруппированы; счётчик показывает число открытых обращений.</p>
       {success && <p className="metadata-success" role="status">{success}</p>}
-      {report.issues.length ? (
+      {groupedIssues.length ? (
         <ul className="version-list">
-          {report.issues.map((issue) => (
+          {groupedIssues.map(({ issue, count }) => (
             <IssueCard
               key={issue.id}
               issue={issue}
+              repeatCount={count}
               onPublished={() => {
                 setSuccess("Проверенный ответ опубликован.");
                 setAttempt((value) => value + 1);
@@ -94,8 +97,9 @@ export function QualityQueue({ onSessionExpired }: { onSessionExpired: () => voi
   );
 }
 
-function IssueCard({ issue, onPublished, onSessionExpired, onDismissed }: {
+function IssueCard({ issue, repeatCount, onPublished, onSessionExpired, onDismissed }: {
   issue: QualityIssue;
+  repeatCount: number;
   onPublished: () => void;
   onSessionExpired: () => void;
   onDismissed: () => void;
@@ -185,7 +189,10 @@ function IssueCard({ issue, onPublished, onSessionExpired, onDismissed }: {
 
   return (
     <li className="version-card quality-issue">
-      <strong>{reasonLabels[issue.reason]}</strong>
+      <div className="quality-issue-heading">
+        <strong>{reasonLabels[issue.reason]}</strong>
+        {repeatCount > 1 && <span className="quality-repeat-count">{repeatCount} одинаковых обращений</span>}
+      </div>
       <p className="quality-question">{issue.question}</p>
       <time className="muted" dateTime={issue.created_at}>{dateTime.format(new Date(issue.created_at))}</time>
       <form onSubmit={searchEvidence} className="quality-evidence-search">
@@ -327,4 +334,26 @@ function mergeCitations(current: Citation[], incoming: Citation[]): Citation[] {
   const byId = new Map(current.map((citation) => [citation.chunk_id, citation]));
   for (const citation of incoming) byId.set(citation.chunk_id, citation);
   return [...byId.values()];
+}
+
+function groupQualityIssues(issues: QualityIssue[]): { issue: QualityIssue; count: number }[] {
+  const groups = new Map<string, QualityIssue[]>();
+  for (const issue of issues) {
+    const normalizedQuestion = issue.question.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase("ru-RU");
+    const key = `${issue.reason}:${normalizedQuestion}`;
+    groups.set(key, [...(groups.get(key) ?? []), issue]);
+  }
+
+  return [...groups.values()].map((group) => {
+    const latest = group.reduce((current, candidate) =>
+      Date.parse(candidate.created_at) > Date.parse(current.created_at) ? candidate : current,
+    );
+    return {
+      issue: {
+        ...latest,
+        source_chunk_ids: [...new Set(group.flatMap((item) => item.source_chunk_ids))],
+      },
+      count: group.length,
+    };
+  });
 }
