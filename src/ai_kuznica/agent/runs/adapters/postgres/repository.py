@@ -1,7 +1,7 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine, func, select, update
+from sqlalchemy import Engine, func, null, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from ai_kuznica.agent.persistence.schema import runs
@@ -32,7 +32,9 @@ class PostgresRunRepository:
                 request_hash=request_hash,
                 question=question,
                 status=RunState.RUNNING.value,
-                result=None,
+                result=null(),
+                started_at=func.clock_timestamp(),
+                finished_at=None,
             )
             .on_conflict_do_nothing(
                 index_elements=[runs.c.owner, runs.c.client_message_id]
@@ -88,7 +90,7 @@ class PostgresRunRepository:
             )
             .values(
                 status=status.value,
-                result=result,
+                result=null() if result is None else result,
                 error_code=error_code,
                 finished_at=func.clock_timestamp(),
             )

@@ -331,10 +331,9 @@ class Chat:
                     .order_by(runs.c.created_at.desc(), runs.c.id.desc())
                     .limit(1)
                 ).one_or_none()
-                if saved is None:
-                    raise ChatError("NOT_FOUND")
-                previous = RunResult.model_validate(saved.result)
-                question = saved.question
+                if saved is not None:
+                    previous = RunResult.model_validate(saved.result)
+                    question = saved.question
             if isinstance(message, Question):
                 question = message.text
                 on_date = message.as_of or today
