@@ -12,6 +12,7 @@ RUN pnpm build
 FROM nginx:alpine
 
 ENV API_UPSTREAM=api:8000
+ENV API_SCHEME=http
 COPY web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
