@@ -7,8 +7,18 @@ import { ApiError, errorText } from "../../../shared/api/http";
 import { formatRubles } from "../model/format";
 import { SignatoryTrace } from "./SignatoryTrace";
 import { RunRating } from "../../feedback/ui/RunRating";
+import type { Profile } from "../../../entities/session";
 
-const EXAMPLE = "Кто подписывает агентский договор для ООО «Альфа»?";
+const VERIFIED_EXAMPLES: Record<Profile, string[]> = {
+  employee: [
+    "Что бухгалтер должен проверить после согласования тарифа?",
+    "Что указано в пункте 4.2 регламента Р-12 об агентском договоре?",
+  ],
+  specialist: [
+    "Что бухгалтер должен проверить после согласования тарифа?",
+    "Кто подписывает агентский договор от имени ООО «Альфа» на сумму 5 000 000 рублей и более?",
+  ],
+};
 const STAGES: Record<Stage, string> = {
   routing: "Определяем параметры вопроса…",
   retrieving: "Ищем источники…",
@@ -25,7 +35,8 @@ type Submission = {
 type Turn = { text: string; question: ReplayQuestion; result: Result };
 type SourceSelection = { id: string; asOf: string; question: ReplayQuestion };
 
-export function ChatWorkspace({ onSessionExpired, onActivity }: {
+export function ChatWorkspace({ profile, onSessionExpired, onActivity }: {
+  profile: Profile;
   onSessionExpired: () => void;
   onActivity: () => void;
 }) {
@@ -219,11 +230,11 @@ export function ChatWorkspace({ onSessionExpired, onActivity }: {
           {turns.length === 0 && !pending && (
             <div className="empty-chat">
               <p>С чего начнём?</p>
-              <span className="muted">Попробуйте один из примеров или сформулируйте свой вопрос.</span>
-              <div className="prompt-suggestions" aria-label="Примеры вопросов">
-                <button type="button" onClick={() => choosePrompt(EXAMPLE, "2026-11-15")}>Заполнить пример · подписант договора</button>
-                <button type="button" onClick={() => choosePrompt("Какая редакция регламента действовала на 15 ноября 2026 года?", "2026-11-15")}>Проверить редакцию на дату</button>
-                <button type="button" onClick={() => choosePrompt("Найди документы о порядке согласования договора")}>Найти документы по теме</button>
+              <span className="muted">Проверенные примеры для роли: {profile === "employee" ? "Сотрудник" : "Специалист"}.</span>
+              <div className="prompt-suggestions" aria-label="Проверенные примеры вопросов">
+                {VERIFIED_EXAMPLES[profile].map((example) => (
+                  <button key={example} type="button" onClick={() => choosePrompt(example)}>{example}</button>
+                ))}
               </div>
             </div>
           )}

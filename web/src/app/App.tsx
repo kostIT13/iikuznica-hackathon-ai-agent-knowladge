@@ -156,7 +156,7 @@ export function App() {
               ) : <>
                 <EditionConflictReport onSessionExpired={onSessionExpired} />
                 <FeedbackJournal revision={activity} onSessionExpired={onSessionExpired} />
-                <ChatWorkspace onSessionExpired={onSessionExpired} onActivity={onActivity} />
+                <ChatWorkspace profile={profile} onSessionExpired={onSessionExpired} onActivity={onActivity} />
               </>}
             </div>
           </main>
