@@ -1,0 +1,122 @@
+name: ai-kuznica
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: kuznica
+      POSTGRES_USER: kuznica
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.oci}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../..
+      dockerfile: Dockerfile.api
+    env_file:
+      - ../../.env.oci
+    environment:
+      DATABASE_URL: postgresql+psycopg://kuznica:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.oci}@postgres:5432/kuznica
+      QDRANT_URL: http://qdrant:6333
+      DOCUMENT_FILES_ROOT: /app/fixtures/demo
+      BGE_M3_MODEL: ${BGE_M3_MODEL:-BAAI/bge-m3}
+      HF_HOME: /models/huggingface
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      FASTMCP_HTTP_HOST_ORIGIN_PROTECTION: "true"
+      FASTMCP_HTTP_ALLOWED_HOSTS: "[\"${PUBLIC_HOST}:*\", \"${PUBLIC_HOST}\"]"
+      FASTMCP_HTTP_ALLOWED_ORIGINS: "[\"https://${PUBLIC_HOST}\"]"
+    volumes:
+      - model_cache:/models
+    networks:
+      - app
+      - data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/live', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 180s
+    restart: unless-stopped
+    init: true
+
+  web:
+    build:
+      context: ../../web
+      dockerfile: Dockerfile
+    networks:
+      - edge
+      - app
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set PUBLIC_HOST to the VM public IPv4 address}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge:
+        ipv4_address: 172.30.0.2
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  app:
+  data:
+    internal: true
+
+volumes:
+  postgres_data:
+  qdrant_data:
+  model_cache:
+  caddy_data:
+  caddy_config:

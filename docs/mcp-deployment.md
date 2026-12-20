@@ -1,8 +1,9 @@
 # MCP deployment and operations
 
-**Status:** design in progress. No public host, domain, credentials or production
-environment has been selected. The current MCP server is local-only as part of
-the FastAPI Compose service at `http://localhost:8000/mcp`.
+**Status:** an OCI Always Free ARM64 profile is prepared for a synthetic demo.
+No OCI account, VM, region or public URL has been provisioned. The current MCP
+server is local-only as part of the FastAPI Compose service at
+`http://localhost:8000/mcp`.
 
 This document records the deployment architecture and security gates for step
 34.4. It does not publish a service or create cloud credentials.
@@ -14,15 +15,15 @@ CPU-based BGE‑M3 inference, PostgreSQL, Qdrant and source files. Keep the MCP
 route in the same API process so it reuses the existing session resolver,
 document ACL, date filters and application services.
 
-### Candidate topology
+### Initial demo topology
 
 | Component | Candidate | Decision status |
 | --- | --- | --- |
-| Static React/Vite web | Vercel static deployment | Candidate only; repository UI is a Vite SPA. |
-| FastAPI + MCP + BGE‑M3 | Docker-capable web/container service, with Render Web Service as a first comparison target | Candidate only; measure image size, startup, resident model memory, CPU latency, SSE/MCP behavior and regional connectivity before selecting. |
-| PostgreSQL | Managed PostgreSQL, private networking only | Provider/region/backup tier not selected. |
-| Qdrant | Qdrant Cloud or a separately operated private Qdrant service | Provider/region/backup tier not selected. Never expose the collection directly to browser/MCP clients. |
-| Original documents | Private object storage or durable service volume | Not configured; current `fixtures/demo` is local app content. |
+| Static React/Vite web | GitHub Pages for static preview; complete UI served by Nginx on OCI VM | Pages remains UI-only; full mode uses same-origin API proxy. |
+| FastAPI + MCP + BGE‑M3 | OCI Always Free `VM.Standard.A1.Flex` (ARM64), Docker Compose | Provisional hackathon target; ARM64 image build and VM capacity must be verified. No SLA. |
+| PostgreSQL | PostgreSQL 17 container on the same VM | Private Docker data network and persistent volume; no public port. |
+| Qdrant | Qdrant 1.15.5 container on the same VM | Private Docker data network and persistent volume; no public port. |
+| Original documents | Synthetic `fixtures/demo` corpus in the API image | No real corporate documents; backup and restore still need an operational rehearsal. |
 
 Vercel documents Python/FastAPI support and streamed Python function responses,
 so it remains suitable to evaluate for the static frontend and can be tested as
@@ -45,11 +46,18 @@ the only copy of documents, model weights or backups in the service layer.
 [Render Web Services](https://render.com/docs/web-services),
 [Render Persistent Disks](https://render.com/docs/disks).
 
-**Recommendation to evaluate first:** Vercel for the static web client and a
-Docker web service for FastAPI/MCP, backed by private managed PostgreSQL and
-Qdrant. This is a candidate topology, not a provider decision. Compare data
-region, total monthly cost, build size, CPU/memory, cold starts, SSE/MCP
-transport compatibility and backup/restore guarantees before committing.
+**Initial deployment choice:** for a no-monthly-cost synthetic demo, use one
+OCI Always Free ARM64 VM for the complete Compose stack. The current free
+tenancy limit is 2 OCPU and 12 GB RAM; capacity may be unavailable, idle
+instances may be reclaimed, and the VM has no high availability. This is a demo
+target, not a production recommendation. Research and constraints are recorded
+in [`research/deployment/free-hosting-options-2026-11-28.md`](../research/deployment/free-hosting-options-2026-11-28.md); the VM setup is in [`deploy/oci/README.md`](../deploy/oci/README.md).
+
+The Vite UI, API and MCP endpoint share one origin through Caddy and Nginx,
+preserving SSE without separate CORS configuration. A temporary
+`<public-ip>.nip.io` hostname avoids buying a domain, but creates a third-party
+DNS dependency. The default local Compose stack remains separate from this OCI
+profile.
 
 ## 2. Public URL and network rules
 
@@ -62,8 +70,10 @@ Before launch:
 
 - Terminate TLS at the hosting edge; redirect HTTP to HTTPS and configure the
   application/proxy trust chain so secure cookies are issued correctly.
-- Configure FastMCP host/origin protection and exact public host/origin allow
-  lists for the deployed domain. Do not trust arbitrary forwarded-host headers.
+- The OCI profile enables FastMCP host/origin protection with exact
+  `PUBLIC_HOST` allowlists. Caddy accepts that host and forwards the original
+  host; Nginx trusts forwarded client addresses only from its private proxy
+  subnet. Do not trust arbitrary forwarded-host headers.
 - Do not publish PostgreSQL, Qdrant, Langfuse, Prometheus, Grafana or object
   storage administration ports on the public interface.
 - Restrict API-to-database/vector-store traffic to private network paths. MCP
@@ -103,17 +113,21 @@ is for the local Compose default only.
 
 ## 4. Abuse controls and service limits
 
-The current app does not implement an application-wide rate limiter. This is a
-deployment blocker for an internet-reachable endpoint because `/mcp-session`
-accepts reusable shared demo codes.
+The FastAPI app does not implement a distributed rate limiter. The single-VM
+OCI profile adds Nginx per-IP limits: 10 requests/minute (burst 5) on demo
+session issuance, and 60 requests/minute (burst 30) on other API and MCP
+routes. These thresholds still need a public smoke check and are not per-user
+limits; they assume one Nginx instance. The shared demo codes make edge limits
+important.
 
 Before making the service public, apply and verify at the chosen edge or in the
 API:
 
-- Rate-limit `/api/v1/demo/mcp-session` by source IP and failed attempts, with
-  bounded lockout/backoff and monitoring for repeated failures.
-- Limit authenticated MCP tool calls by session and source IP; add concurrency
-  limits for expensive hybrid search, signatory resolution and generation.
+- Verify rate limits on `/api/v1/demo/session` and `/api/v1/demo/mcp-session`
+  by source IP and failed attempts, with monitoring for repeated failures.
+- The current Nginx profile limits MCP/API requests by source IP. Per-session
+  limits and concurrency controls for expensive hybrid search, signatory
+  resolution and generation remain future work.
 - Keep tool-level bounds: search query up to 4,000 characters, result count
   1–20, decimal amount validation and one document/citation identifier per
   call. Add an explicit request body cap at the proxy.
@@ -156,8 +170,8 @@ Split the remaining work into smaller deployment modules:
 
 1. **34.4.1 — Deployment architecture record:** document target topology and
    compare total cost, region, container support, SSE/MCP compatibility,
-   model-resource needs, secrets and data stores. Started here; provider and
-   region remain open.
+   model-resource needs, secrets and data stores. OCI is selected provisionally;
+   account, region, capacity and ARM64 build remain unverified.
 2. **34.4.2 — Runtime configuration:** add platform-specific port, public host,
    CORS/trusted-host/proxy settings and secret names after the host is selected.
 3. **34.4.3 — Abuse controls:** implement or configure token-issuance and MCP

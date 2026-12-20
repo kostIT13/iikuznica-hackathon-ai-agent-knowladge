@@ -119,7 +119,7 @@ class DocumentSearch:
                 if numbers and versions
                 else []
             )
-        mode: Literal["exact", "hybrid"] = "exact"
+        mode: Literal["exact", "lexical", "hybrid"] = "exact"
         ranked = []
         if (
             self._hybrid
@@ -134,6 +134,18 @@ class DocumentSearch:
             except (httpx.HTTPError, EmbeddingUnavailable):
                 if not exact:
                     raise
+
+        if self._hybrid is None and not exact and versions:
+            with (
+                nullcontext(connection)
+                if connection is not None
+                else self._engine.connect()
+            ) as db:
+                ranked = self._registry.search_lexical(
+                    db, profile, versions, text, 20
+                )
+            if ranked:
+                mode = "lexical"
 
         ids = list(dict.fromkeys([*exact, *ranked]))
         if not ids:

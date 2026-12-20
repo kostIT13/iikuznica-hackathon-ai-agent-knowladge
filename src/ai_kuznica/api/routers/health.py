@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ai_kuznica.retrieval.adapters.embeddings.warmup import StartupEncoder, WarmupStatus
 
-DependencyStatus = Literal["ok", "unavailable"]
+DependencyStatus = Literal["ok", "unavailable", "disabled"]
 
 
 class Readiness(BaseModel):
@@ -36,14 +36,15 @@ def create_health_router(
         except SQLAlchemyError:
             postgres = "unavailable"
 
-        qdrant: DependencyStatus = "ok"
-        try:
-            httpx.get(f"{qdrant_url.rstrip('/')}/readyz", timeout=2).raise_for_status()
-        except httpx.HTTPError:
-            qdrant = "unavailable"
+        qdrant: DependencyStatus = "disabled" if encoder is None else "ok"
+        if encoder is not None:
+            try:
+                httpx.get(f"{qdrant_url.rstrip('/')}/readyz", timeout=2).raise_for_status()
+            except httpx.HTTPError:
+                qdrant = "unavailable"
 
         embeddings = encoder.status if encoder is not None else "disabled"
-        available = postgres == qdrant == "ok" and embeddings in {"ready", "disabled"}
+        available = postgres == "ok" and qdrant != "unavailable" and embeddings in {"ready", "disabled"}
         if not available:
             response.status_code = 503
         response.headers["Cache-Control"] = "no-store"

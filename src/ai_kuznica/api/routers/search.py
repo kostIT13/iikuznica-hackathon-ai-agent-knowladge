@@ -16,7 +16,7 @@ from ai_kuznica.retrieval.domain.models import EmbeddingUnavailable
 
 
 class SearchResponse(BaseModel):
-    mode: Literal["exact", "hybrid"]
+    mode: Literal["exact", "lexical", "hybrid"]
     as_of: date
     citations: list[CitationResponse]
 

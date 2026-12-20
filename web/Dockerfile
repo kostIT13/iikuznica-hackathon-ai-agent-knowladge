@@ -3,15 +3,21 @@ FROM node:24-alpine AS build
 WORKDIR /app
 
 RUN corepack enable
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
-COPY . .
+COPY web/ ./
 RUN pnpm build
 
 FROM nginx:alpine
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV API_UPSTREAM=api:8000
+ENV API_SCHEME=http
+ENV API_RESOLVER=127.0.0.11
+ENV PORT=8080
+COPY web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
-EXPOSE 80
+RUN nginx -t
+
+EXPOSE 8080

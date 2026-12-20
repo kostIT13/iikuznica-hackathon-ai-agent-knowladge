@@ -286,6 +286,41 @@ class DocumentRegistry:
         ).limit(limit)
         return list(connection.scalars(query))
 
+    def search_lexical(
+        self,
+        connection: Connection,
+        profile: Profile,
+        versions: list[str],
+        text: str,
+        limit: int,
+    ) -> list[UUID]:
+        """Search Russian full text while applying the same document ACL scope."""
+        # Extract stemmed, non-stopword terms first, then OR them so natural
+        # questions still find a passage when some words are absent from it.
+        terms = func.tsvector_to_array(func.to_tsvector("russian", text))
+        query = func.to_tsquery(
+            "russian", func.array_to_string(terms, " | ")
+        )
+        vector = func.to_tsvector("russian", func.coalesce(chunks.c.index_text, ""))
+        rank = func.ts_rank_cd(vector, query).label("rank")
+        statement = (
+            self._authorized_versions(
+                profile,
+                chunks.c.id,
+                rank,
+                document_versions.c.effective_from,
+                chunks.c.position,
+            )
+            .join(chunks, chunks.c.version_id == document_versions.c.id)
+            .where(
+                document_versions.c.id.in_(versions),
+                vector.op("@@")(query),
+            )
+            .order_by(rank.desc(), document_versions.c.effective_from.desc(), chunks.c.position, chunks.c.id)
+            .limit(limit)
+        )
+        return list(connection.scalars(statement))
+
     def get_source(
         self, document_id: str, version_id: str, profile: Profile
     ) -> DocumentSource | None:
